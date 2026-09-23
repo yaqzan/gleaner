@@ -1,0 +1,7 @@
+Video: A Gentle Introduction to Bayesian Updating
+Channel: Chalkboard Hour
+URL: https://www.youtube.com/watch?v=sample00006
+Captions: en (auto-generated)
+Size: ~21:58 of video, 3,620 words (~5,430 tokens)
+
+Bayesian updating sounds intimidating, but the idea is simple. You start with a belief, which we call the prior. You see some evidence. Then you ask how much more likely that evidence is if your belief is true than if it is false. That ratio is what moves you. Strong evidence moves you a lot; weak evidence barely nudges you. Let us do a concrete example with a medical test, because it is the classic case where intuition fails.

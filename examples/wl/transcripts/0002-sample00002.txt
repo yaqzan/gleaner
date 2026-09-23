@@ -1,0 +1,7 @@
+Video: Ten Shell Aliases I Use Every Day
+Channel: Terminal Tricks
+URL: https://www.youtube.com/watch?v=sample00002
+Captions: en (auto-generated)
+Size: ~9:11 of video, 1,540 words (~2,310 tokens)
+
+I spend most of my day in a terminal, so here are the ten aliases that save me the most typing. First, a short alias for listing files with human readable sizes, sorted by modification time, because I almost always want the newest thing first. Second, a one letter alias for git status. Third, an alias that jumps to the root of the current git repository, which is great when you are five folders deep. Fourth, a safe remove that moves files to a trash folder instead of deleting them. Fifth, a quick way to start a throwaway web server in the current folder. I will put all ten in the description so you can copy them.

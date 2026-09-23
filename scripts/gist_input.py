@@ -1,0 +1,60 @@
+"""Build one Phase-4 gist input bundle (metadata header + full transcript).
+
+    python scripts/gist_input.py <video_id>
+Writes wl/gistq/input-<rank>-<id>.txt and prints its path.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path("wl")
+
+
+def main(video_id: str) -> int:
+    idx = {r["video_id"]: r for r in csv.DictReader(
+        (ROOT / "index_enriched.csv").open(newline="", encoding="utf-8-sig"))}
+    tiers = {r["video_id"]: r for r in csv.DictReader(
+        (ROOT / "tiers.csv").open(newline="", encoding="utf-8-sig"))}
+    ratings = json.loads((ROOT / "ratings.json").read_text(encoding="utf-8"))
+
+    r = idx.get(video_id)
+    if not r or r.get("status") != "ok" or not r.get("transcript_file"):
+        print(f"ERROR: no transcript for {video_id}")
+        return 2
+    t = tiers.get(video_id, {})
+    u = ratings.get(video_id, {})
+    dur = float(r["duration_s"]) if r.get("duration_s") else 0
+    words = int(r["words"]) if r.get("words") else 0
+    wpm = round(words / (dur / 60), 1) if dur and words else "?"
+
+    text = (ROOT / r["transcript_file"]).read_text(encoding="utf-8")
+    body = text.split("\n\n", 1)[1] if "\n\n" in text else text
+    w = body.split()
+    if len(w) > 30000:
+        body = " ".join(w[:30000]) + " [...transcript truncated at 30k words]"
+
+    header = (
+        f"VIDEO: {r.get('title') or '(unknown)'}\nCHANNEL: {r.get('channel') or '(unknown)'}\n"
+        f"RUNTIME: {int(dur // 60)} min ({int(dur)}s)  |  WPM: {wpm}\n"
+        f"UPLOADED: {r.get('upload_date') or '?'}  |  ADDED~: {r.get('inferred_added') or '?'}"
+        f"  |  SOUGHT_OUT: {r.get('sought_out') or '?'}\n"
+        f"PRE-GIST PREDICTION: grade {t.get('grade', '?')} | mode {t.get('mode', '?')}"
+        f" | score {t.get('score', '?')} | reason {t.get('reason', '?')}\n"
+        f"USER PRE-RATING: {u.get('rating') or '(none)'}"
+        f"{(' | user mode: ' + u['mode']) if u.get('mode') else ''}\n"
+        f"VIDEO_ID: {video_id}\n"
+    )
+    rank = int(r["wl_rank"])
+    out_dir = ROOT / "gistq"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"input-{rank:04d}-{video_id}.txt"
+    out.write_text(header + "\n" + body, encoding="utf-8")
+    print(str(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1]))

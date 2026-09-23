@@ -1,0 +1,7 @@
+Video: Why Rockets Stage: The Tyranny of the Rocket Equation
+Channel: Orbit Notes
+URL: https://www.youtube.com/watch?v=sample00001
+Captions: en (auto-generated)
+Size: ~14:02 of video, 2,150 words (~3,225 tokens)
+
+Every rocket you have ever seen launch throws most of itself away on the way up, and today I want to show you why that is not wasteful but necessary. It comes down to one equation, written by Konstantin Tsiolkovsky in 1903. The change in velocity a rocket can achieve equals the exhaust velocity times the natural log of the ratio between its full mass and its empty mass. That logarithm is the whole problem. Doubling your fuel does not double your speed. To reach orbit you need roughly nine and a half kilometers per second once you add gravity and drag losses, and with good chemical engines that means a mass ratio somewhere around ten to one or worse. Almost the whole vehicle has to be propellant. So the trick is staging: once a tank is empty, it is dead weight, and dropping it resets the equation with a much lighter vehicle.

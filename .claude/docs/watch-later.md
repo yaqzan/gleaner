@@ -1,0 +1,86 @@
+# Watch-Later pipeline (wl/)
+
+Backlog system over a watch-later corpus. Everything is file-state; every
+stage is resumable and rerunnable.
+
+## Data location (plug-and-play contract)
+
+- `wl/` at the repo root is the owner's corpus and is gitignored wholesale
+  (incl. taste.md + channels.md). `gleaner/data.py` decides the board's root
+  once at server start: `wl/` if it exists, else the read-only fictional
+  sample in `examples/wl/` (8 videos, ids `sample000NN`).
+- On the sample, every POST under `/api/wl/` returns 409 `sample_data`
+  (middleware guard in server.py); `/api/health` reports `sample_data`.
+- `gleaner init` creates `wl/` with template taste/channels + empty stores;
+  `init --sample` copies the whole sample. Never overwrites an existing `wl/`.
+- Pipeline scripts use CWD-relative `wl/`: run them from the repo root.
+- Never put real titles/channels/ids into `examples/` or tracked docs.
+
+## Data files (wl/)
+
+| File | Owner | Contents |
+|---|---|---|
+| index_enriched.csv | wlrun + infer_added | per-video extraction row: rank (1=newest add), status, title/channel/upload_date, words, wpm inputs, inferred_added, sought_out |
+| transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
+| tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
+| ratings.json | board | user pre-ratings: rating, mode, stage pre/post, watched, user_score |
+| evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
+| summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
+| gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
+| rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
+| anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
+
+Also in wl/: `taste.md` (the rubric — grade=appeal, mode, datedness,
+visual-necessity, already-known discount, fickle-human rule),
+`channels.md` (per-channel priors incl. `assess=prior-only` = skip gist).
+
+## Scripts (run order for a fresh corpus)
+
+wlrun (sweep) → backfill_meta → infer_added → gen_worksheet →
+inherit_priors (free channel-prior fill) → meta_prep + Haiku agents →
+merge_meta → batch_prep/calib_prep + Sonnet agents (excerpt tiering) →
+curate_queue → /gist-run skill (gists) → pilot_select/analyze_ratings as needed.
+
+## Gist system (Phase 4)
+
+- Prompt contract: `gleaner/prompts/gist.md`. Output sections TITLE → WATCH
+  VERDICT → GIST → TAKEAWAYS → CREDIBILITY → VISUALS AUDIT → CLAUDE'S TAKE →
+  RATINGS json (claude_interest 1–5, claude_score 0–100, predicted_user
+  E/I/U, post_grade, post_mode, watch_need + watch_why, expect, purpose,
+  visual_reconstructible, confidence).
+- **post supplants pre**: once a gist exists its verdicts replace tiers.csv
+  values everywhere (board shows "was X" ghost).
+- `/gist-run` skill: schedules its own +5h10m "continue" wake-up (rate-limit
+  survival), then one Sonnet agent per queue video, sequential, resumable.
+
+## Calibration principles (do not regress)
+
+- PRE-gist grade = predicted APPEAL (user's own pre-ratings are the
+  reference, knowingly clickbait-gameable). Substance authority = POST-gist.
+- User's rating/eval always wins display; Claude's stays as its own track —
+  never blend the two, the mapping between them IS the product.
+- User evals are suggestions from a self-described fickle human: single
+  outliers don't move the model, repeated signals do.
+- Everything on the list passed the user's interest bar once: grade asks
+  "how interesting", never "whether". `taste-mismatch` is rare.
+
+## Worth-Elo engine
+
+- `gleaner/recelo.py`: batch Bradley-Terry MAP + Plackett-Luce set
+  decomposition, sigma posterior, priors seeded from evals→predictions→bands
+  on an 800–1200 ladder (PRIOR_SD 0.6 logit). NEVER score a ranking set's
+  stored pairs as independent duels — see the Archivist doc for why.
+- Endpoints: GET /api/wl/rank-set (consumed-only pool, uncertainty-anchored,
+  boundary-bias 0.65, ±1 band fence), POST rank-set-result (C(n,2) rows,
+  full-history refit), POST rank-set-undo (drops whole set).
+- Placement-first flow: consumed videos need no hand scores — comparisons
+  place them; E/L/U taps are optional dimension signal.
+
+## Rec-curve plan (staged)
+
+Stage 0: unification re-pass over legacy gists (claude_score +
+predicted_user_score 0–100 for all, gist-only reads). Stage 1: zero-token
+script — calibrate predictions vs evals, percentile-normalize, quantile
+tiers → wl/rec.csv. Stage 2 optional: strict-rank tournament over the head.
+Stage 3: rerun stage 1 on schedule. Elo posterior supersedes forced
+quantiles wherever comparison coverage exists.

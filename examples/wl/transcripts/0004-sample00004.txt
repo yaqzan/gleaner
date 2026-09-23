@@ -1,0 +1,7 @@
+Video: The Physics of a Perfect Sear
+Channel: Kitchen Physics
+URL: https://www.youtube.com/watch?v=sample00004
+Captions: en (auto-generated)
+Size: ~12:13 of video, 1,820 words (~2,730 tokens)
+
+Why does a steak brown in a hot pan but turn gray in a crowded one? The browning you want is the Maillard reaction, a family of reactions between amino acids and sugars that really gets going above about 140 degrees Celsius. The catch is water. As long as the surface is wet, it cannot get much hotter than 100 degrees, because the energy goes into boiling that water off. So the whole game of searing is getting the surface dry and keeping the pan hot. Pat the meat dry, salt it ahead of time, and do not crowd the pan, because every piece you add dumps moisture and pulls heat out of the metal.

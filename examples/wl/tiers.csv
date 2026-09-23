@@ -1,0 +1,9 @@
+video_id,grade,mode,score,reason,pitch,confidence
+sample00001,A,either,72,evergreen-keeper,Clear walk through the rocket equation and why staging exists.,0.7
+sample00002,B,gist,60,practical,Handy terminal aliases; the list is the whole value.,0.8
+sample00003,A,either,70,learning-for-joy,"Long, well-sourced history of urban fire rules.",0.6
+sample00004,B,gist,58,practical,Food science explainer with a usable technique at the end.,0.7
+sample00005,B,watch,55,visual-essential,Film-room breakdown; the telestrator work is the point.,0.6
+sample00006,B,gist,62,learning-for-joy,Friendly intro to Bayes with a worked medical-test example.,0.7
+sample00007,C,either,38,low-substance,Desk tour; mostly personal preference.,0.5
+sample00008,B,watch,50,mood-pick,Game trailer; no transcript can judge this.,0.4

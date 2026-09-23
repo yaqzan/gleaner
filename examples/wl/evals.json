@@ -1,0 +1,27 @@
+{
+  "sample00001": {
+    "consumed_via": "watched",
+    "enjoyment": 4,
+    "evaluated_at": "2026-07-22T19:10:00",
+    "interest": 5,
+    "utility": 2,
+    "watch_need": "watch-added"
+  },
+  "sample00002": {
+    "consumed_via": "gisted",
+    "enjoyment": 3,
+    "evaluated_at": "2026-07-23T08:30:00",
+    "interest": 3,
+    "note": "Stole three of these.",
+    "utility": 5,
+    "watch_need": "gist-was-enough"
+  },
+  "sample00003": {
+    "consumed_via": "watched",
+    "enjoyment": 4,
+    "evaluated_at": "2026-07-24T21:05:00",
+    "interest": 4,
+    "utility": 1,
+    "watch_need": "watch-added"
+  }
+}
