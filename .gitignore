@@ -19,10 +19,3 @@ ops/cloudflared-config.yml
 
 # Claude Code local permissions (can capture keys from past commands)
 .claude/settings.local.json
-
-# Pre-rename copy of the package that the running service still imports.
-# Delete it once the service has been restarted as `python -m gleaner`.
-/scribe/
-
-# Stray artifact of an unquoted `pip install x>=1.26`
-=1.26
