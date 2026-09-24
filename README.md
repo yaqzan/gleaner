@@ -195,7 +195,8 @@ Extraction runs on your own machine, so YouTube's blocking of datacenter IPs nev
 ```
 gleaner/            the Python package: CLI, extractors, web app, Elo scorer
 gleaner/static/     the transcript page and the /wl board (plain HTML and JS)
-gleaner/prompts/    the triage and gist prompts Claude works from
+gleaner/prompts/    the triage and gist prompts Claude works from (copy triage.example.md
+                    to triage.md to make it your own; triage.md is gitignored)
 examples/wl/        the sample corpus
 wl/                 your corpus (gitignored)
 scripts/            the Watch Later pipeline

@@ -69,7 +69,8 @@ watch-later.md "Data location".
   short-circuit the browser. Selectors live in `browser.py` (fix there when
   YouTube changes markup).
 - `gleaner/prompt.py` + `gleaner/prompts/triage.md` — clipboard/triage payloads;
-  triage.md mirrors the owner's Claude-project instructions (keep in sync).
+  triage.md mirrors the owner's Claude-project instructions (keep in sync); it is
+  gitignored, the public repo ships `triage.example.md` and prompt.py falls back to it.
 - `gleaner/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json).
 - `gleaner/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `gleaner/static/wl.html` — the board (single file, vanilla JS).

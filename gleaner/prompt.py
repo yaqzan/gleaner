@@ -10,11 +10,14 @@ from pathlib import Path
 
 from .models import TranscriptResult, fmt_duration
 
-_TRIAGE_PATH = Path(__file__).parent / "prompts" / "triage.md"
+_PROMPTS = Path(__file__).parent / "prompts"
+_TRIAGE_PATH = _PROMPTS / "triage.md"            # your own copy, gitignored
+_TRIAGE_EXAMPLE = _PROMPTS / "triage.example.md"  # shipped default
 
 
 def triage_instructions() -> str:
-    return _TRIAGE_PATH.read_text(encoding="utf-8")
+    path = _TRIAGE_PATH if _TRIAGE_PATH.exists() else _TRIAGE_EXAMPLE
+    return path.read_text(encoding="utf-8")
 
 
 def build_header(r: TranscriptResult) -> str:
