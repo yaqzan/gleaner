@@ -42,6 +42,9 @@ services:
       - RUNDOWN_TAILNET_HOST=${RUNDOWN_TAILNET_HOST:?set RUNDOWN_TAILNET_HOST in ops/tailscale/.env}
     volumes:
       - ./relay.caddy:/etc/caddy/Caddyfile:ro
+    # A fixed entry: Docker's own lookup of this name times out when the PC is busy.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     logging: *logs
     restart: unless-stopped
 
