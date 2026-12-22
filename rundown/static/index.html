@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rundown</title>
-<meta name="theme-color" content="#15171A">
+<meta name="theme-color" content="#161412">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,77 +14,84 @@
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,850&family=Roboto:wght@400..700&display=swap">
+<script>
+  // Before the first paint: warm unless the header button was switched to grey.
+  try { if (localStorage.getItem('rundown-tint') === 'grey') { document.documentElement.dataset.tint = 'grey'; document.querySelector('meta[name=theme-color]').content = '#0F0F0F'; } } catch (e) { /* storage blocked: warm */ }
+</script>
 <style>
   :root {
-    color-scheme: light;
-    --ground: #ECEEF0; --paper: #fff; --ink: #15171A; --grey: #50565E;
-    --line: #CDD1D6; --edge: #9AA0A8; --red: #D41C1A; --red-dark: #A81412;
+    color-scheme: dark;
+    --ground: #161412; --paper: #1F1C19; --raised: #2B2723; --ink: #E9E1D6; --grey: #A89E91;
+    --line: #2E2925; --edge: #7E7365; --bar: #4E463E; --seg: #40392F; --fill: #D8CBB6; --onfill: #1B1815;
+    --red: #C23B2E; --red-hover: #A93226; --onred: #FFF5F0; --red-text: #EC8B78; /* red as text needs the lighter one */
+  }
+  :root[data-tint=grey] {
+    --ground: #0F0F0F; --paper: #1A1A1A; --raised: #272727; --ink: #E6E6E6; --grey: #A5A5A5;
+    --line: #2A2A2A; --edge: #757575; --bar: #4A4A4A; --seg: #3A3A3A; --fill: #D4D4D4; --onfill: #141414;
+    --red: #C8322B; --red-hover: #AE2A24; --red-text: #F08A82;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 Archivo, "Helvetica Neue", Arial, sans-serif; }
+  html { -webkit-text-size-adjust: 100%; background: var(--ground); }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   button, input, select, textarea { font: inherit; color: inherit; }
   h1, p { margin: 0; }
-  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--red-text); outline-offset: 2px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .top { background: var(--ink); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: calc(12px + env(safe-area-inset-top)) 28px 12px; }
-  .top :focus-visible { outline-color: #fff; }
-  .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-size: 29px; line-height: 1; font-weight: 850; font-stretch: 75%; letter-spacing: -.01em; }
-  .brand img { width: 40px; height: 40px; display: block; }
-  .top nav { display: flex; gap: 24px; }
-  .top nav a { height: 44px; display: inline-flex; align-items: center; color: #C9CED4; text-decoration: none; font-weight: 500; }
-  .top nav a:hover { color: #fff; }
-  .top nav a[aria-current] { color: #fff; font-weight: 800; box-shadow: inset 0 -3px 0 var(--red); }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: calc(12px + env(safe-area-inset-top)) 28px 10px; }
+  .top :focus-visible { outline-color: var(--ink); }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 850 25px/1 Archivo, Roboto, sans-serif; font-stretch: 75%; letter-spacing: -.01em; }
+  .brand img { width: 34px; height: 34px; display: block; }
+  .top nav { display: flex; gap: 10px; }
+  .top nav a { height: 36px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; background: var(--raised); color: var(--ink); text-decoration: none; font-size: 15px; font-weight: 500; }
+  .top nav a:hover { background: var(--seg); }
+  .top nav a[aria-current] { background: var(--fill); color: var(--onfill); font-weight: 600; }
 
   .wrap { max-width: 860px; margin: 0 auto; padding: 40px 28px calc(48px + env(safe-area-inset-bottom)); }
-  h1 { font-size: 40px; line-height: 1.05; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; }
+  h1 { font-size: 30px; line-height: 1.2; font-weight: 700; }
   .row { display: flex; gap: 8px; margin-top: 18px; }
-  #url { flex: 1; min-width: 0; height: 50px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); }
+  #url { flex: 1; min-width: 0; height: 48px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 24px; background: var(--paper); }
   #url::placeholder { color: var(--grey); opacity: 1; }
-  button { height: 50px; padding: 0 20px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); font-weight: 700; cursor: pointer; white-space: nowrap; }
-  button:hover { background: #F6F7F8; }
-  button.main { border-color: var(--red); background: var(--red); color: #fff; }
-  button.main:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  button { height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 24px; background: var(--raised); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--edge); }
+  button.main { background: var(--red); color: var(--onred); }
+  button.main:hover { background: var(--red-hover); border-color: transparent; }
   button:disabled { opacity: .55; cursor: default; }
   .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; font-size: 15px; color: var(--grey); }
   .opts label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
   .opts label[hidden] { display: none; }
-  .opts select, #apikey { font-size: 16px; height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 2px; background: transparent; color: var(--ink); }
+  .opts select, #apikey { font-size: 16px; height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 9px; background: var(--paper); color: var(--ink); }
   #apikey { width: 150px; }
-  .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+  .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--fill); }
   #status { display: none; margin-top: 18px; font-weight: 650; }
-  #error { display: none; margin-top: 24px; padding: 18px 20px; background: var(--paper); border-left: 6px solid var(--red); }
+  #error { display: none; margin-top: 24px; padding: 18px 20px; border-radius: 12px; background: var(--raised); border-left: 6px solid var(--red); }
   #error .msg { font-size: 18px; font-weight: 700; }
   #error ul { margin: 8px 0 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
   #error ul:empty { display: none; }
-  #result { display: none; margin-top: 32px; padding: 28px; background: var(--paper); }
+  #result { display: none; margin-top: 32px; padding: 28px; border-radius: 14px; background: var(--paper); }
   .vid { display: flex; gap: 18px; align-items: flex-start; }
   .vid > div { flex: 1; min-width: 0; }
-  .vid img { flex: none; width: 168px; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--ground); }
-  #title { font-size: 27px; line-height: 1.08; font-weight: 800; font-stretch: 75%; overflow-wrap: anywhere; }
+  .vid img { flex: none; width: 168px; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 10px; background: var(--ground); filter: brightness(.88); }
+  #title { font-size: 22px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
   .facts { margin-top: 6px; font-size: 15px; color: var(--grey); }
   .hint { margin-top: 12px; padding-left: 12px; border-left: 4px solid var(--red); font-size: 15px; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .actions .main { flex: 1 1 200px; }
-  textarea { width: 100%; height: 340px; margin-top: 20px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: 0; background: var(--paper); font-size: 16px; line-height: 1.55; }
+  textarea { width: 100%; height: 340px; margin-top: 20px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); font-size: 16px; line-height: 1.55; }
   details { margin-top: 14px; font-size: 15px; color: var(--grey); }
   summary { min-height: 40px; cursor: pointer; display: list-item; line-height: 40px; }
   details ul { margin: 0; padding-left: 20px; }
   @media (max-width: 899px) {
-    .top { padding: calc(8px + env(safe-area-inset-top)) 16px 0; }
-    .brand { font-size: 26px; gap: 10px; }
-    .brand img { width: 34px; height: 34px; }
-    .top nav { flex-basis: 100%; }
+    .top { padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
     .wrap { padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }
-    h1 { font-size: 32px; }
-    #result { margin-left: -16px; margin-right: -16px; padding: 20px 16px; }
+    h1 { font-size: 26px; }
+    #result { margin-left: -16px; margin-right: -16px; padding: 20px 16px; border-radius: 0; }
   }
   @media (max-width: 560px) {
     .row { flex-direction: column; }
     #url { flex: none; }
     .vid img { width: 112px; }
-    #title { font-size: 24px; }
+    #title { font-size: 19px; }
   }
 </style>
 </head>

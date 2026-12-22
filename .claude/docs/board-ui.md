@@ -1,16 +1,32 @@
 # /wl board conventions (rundown/static/wl.html)
 
-Single-file vanilla JS, light only. Design C, "the run sheet" (owner's pick, 2026-12-22): the
-ranked list on the left, an always-open reader on the right. Below 900px the reader is a full-screen
-sheet over the same list, with a Back button. One row markup for both; CSS decides the shape.
+Single-file vanilla JS, dark only. **Two views over one list** (owner's pick, 2026-12-22): the
+**home feed**, a full-width wall of cards with nothing beside it, and the **watch page** that a click
+opens. `body.reading` is the switch; one row markup serves both and CSS decides the shape.
+
+- **Feed:** thumbnail with the length on it, grade box where YouTube puts the channel picture. Nothing is
+  open until you click. Below 620px the pictures run edge to edge.
+- **Watch page (900px and up):** the gist takes the player's place on the left, the same list is "Up next" on
+  the right and keeps the open video in sight. Below 900px it covers the screen.
+- **Leaving:** Back button, Escape, browser Back or a phone swipe, all to the same scroll position (`feedY`).
+  Any tab, Compare or a new search leaves it too. It costs one history entry (`history.state.watch`)
+  however many videos you go through, so one Back is always the list; a reload stays on the video.
+  `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
+  close-then-open (or Enter on a pasted link) would shut the video just opened.
+- Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: dragging needs one column.
 
 ## Look
 
-- Archivo (Google Fonts), condensed (`font-stretch:75%`) for the wordmark, numbers and titles.
-- Ground #ECEEF0, ink #15171A, white reader, red #D41C1A. Red means S, "what the gist costs you" in
-  the time bar, and the one main action. Don't spend it elsewhere.
-- Square corners. The icon stays (owner), and its two halves are the glyphs: triangle = watch,
-  shrinking lines = read.
+- YouTube-like: Roboto, pills and rounded cards. Archivo condensed is only the wordmark.
+- All colours are tokens in `:root`, so a tint is one block. **Warm** (default) or **YouTube grey**
+  (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
+  the head before the first paint. The transcript page (`index.html`) follows the same setting with the
+  same token values: change both files together. No light mode (owner: "bright mode sucks").
+- Red means S, "what the gist costs you" in the time bar, the play button and the one main action. Don't
+  spend it elsewhere. Red text uses `--red-text`; `--red` is too dark to read on these grounds.
+- Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists;
+  the watch page swaps in `hq720` when there is one.
+- The icon stays (owner), and its two halves are the glyphs: triangle = watch, shrinking lines = read.
 - Plain words, sentence case, no emoji. "Done", not "consumed"; "Use", not "Utility". Data keys keep
   their old names (`consumed`, `interest`, `utility`, `watched`).
 
@@ -20,15 +36,15 @@ sheet over the same list, with a Back button. One row markup for both; CSS decid
   videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and
   always offers its transcript (`/?url=`). Enter on a link that isn't listed goes straight there.
-- Tools row: count, sort, Filter. New controls go in Filter, not the header.
+- Tools row: count, sort, Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - Default sort is **Best first**: done videos sink, then grade, then score inside the grade. In Done,
   one axis at a time (Worth / Enjoy / Learn / Use / Claude) replaces the sort menu.
 
 ## Row
 
-No. (position on screen), grade box, title + channel · age · flags, your time.
+Thumbnail with length, grade box, title + channel · age · flags, your time. The draggable list adds the position number.
 
-**Grade box**: colour and weight are the tier (S red, A ink, B ink outline, C and D grey outline).
+**Grade box**: colour and weight are the tier (S red, A filled, B outlined, C and D grey outline).
 The edge says who gave it; never mix the two up:
 - **dashed** = a guess before reading. A small square on the corner = the user's own guess. It is a
   button that opens the guess picker.
@@ -42,7 +58,7 @@ disagree (box showed Claude's, sort used the guess). The guess stays on file; se
 
 **Your time**: bar length = video length, full width = this list's 95th percentile (longer gets a
 cut end, so one 11-hour stream doesn't flatten the rest). Readable: grey bar, red part = the gist's
-`read_min`, "Read 3, not 14". Watch-type (`watch_need` essential or mode watch): solid ink, "Watch
+`read_min`, "Read 3, not 14". Watch-type (`watch_need` essential or mode watch): solid light bar, "Watch
 31 min". No gist: grey, "14 min, no gist".
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
@@ -50,7 +66,7 @@ not a fixed cutoff); `gone` (private/deleted: no Watch button, no thumbnail beca
 grey image for dead ids, left out of Watch, kept in Read); `likely watched` (`left: removed`, dropped
 if the user puts it back).
 
-## Reader
+## Reader (the watch page's left side)
 
 Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch_why` +
 `verdict_note`), gist, three meters (Claude's guess for you until you score), "Score it yourself"
@@ -63,15 +79,16 @@ Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch
   unfinished video in the order on screen. `consumed_via` is `watched` if Watch was pressed for that
   video in this browser, else `gisted`; the button and the score form both show it, the form changes it.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere, then opens the next one, with
-  Undo for 8 seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
+  Undo for 8 seconds (or until another toast; from the feed it only puts the video back, on the watch page it reopens it). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
   Compare. The "not for me" filter shows them, each with "Bring it back?"; a pasted link finds one too.
 - Scores on an unfinished video are saved by Done; "Save scores" exists only on done ones (scores
   without `consumed_via` land in Backfill).
 - Only touched score fields are sent. Fractions from dragging (3.5) match no button, so sending the
   whole form would wipe them.
-- A failed save rolls back and says so in the foot; if they've moved on, it names the video there
+- A failed save rolls back and says so in the foot; if they've moved on or gone back, it names the video there
   and at the top of the list. The Done lock is per video, so a slow save never swallows the next Done.
-- The second half of a double click is ignored (it would undo the first).
+- The second half of a double click is ignored, in the reader (it would undo the first) and in the list (it
+  would land on Up next).
 - From 4 done videos, Done shows "Compare now" (anchors that video). The toast (shared with Undo) sits under the header: at the
   bottom it covered Done and Watch.
 - A failed gist load is not cached.
@@ -79,6 +96,7 @@ Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch
 
 ## Drag to reorder (Done, under Enjoy / Learn / Use)
 
+Thumbnails need `pointer-events: none`: otherwise the browser drags the picture and cancels the reorder.
 Press and hold, then move: a hold without movement is a slow click and must write nothing. The new value is the midpoint of the neighbours' (the values they are sorted by,
 Claude's guess included). The list runs high to low: last place is `prev - 0.5`, first is
 `next + 0.5` (it was the other way round, which stored a wrong score).

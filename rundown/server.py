@@ -185,8 +185,8 @@ def manifest():
             "start_url": "/",
             "scope": "/",
             "display": "standalone",
-            "background_color": "#ECEEF0",
-            "theme_color": "#15171A",
+            "background_color": "#161412",
+            "theme_color": "#161412",
             "icons": [
                 {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                 {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
