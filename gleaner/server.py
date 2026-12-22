@@ -239,6 +239,8 @@ _WL_ROOT = data.wl_root()
 _WL_RATINGS = _WL_ROOT / "ratings.json"
 _WL_EVALS = _WL_ROOT / "evals.json"
 _WL_GIST_QUEUE = _WL_ROOT / "gist-queue.json"
+# Videos no longer on the list (scripts/mark_left.py): {id: {state: removed|gone}}
+_WL_LEFT = _WL_ROOT / "left.json"
 # rec-elo state (increment 18b) - unlike ratings/evals/gist-queue, Gleaner OWNS
 # these outright (no other process writes them), so no re-read-under-lock-for-
 # concurrent-writer-tolerance is needed - just a lock against Gleaner's own
@@ -324,6 +326,13 @@ def _wl_load_ratings() -> dict:
     try:
         return json.loads(_WL_RATINGS.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def _wl_load_left() -> dict[str, str]:
+    try:
+        return {k: v.get("state") for k, v in json.loads(_WL_LEFT.read_text(encoding="utf-8")).items()}
+    except (FileNotFoundError, json.JSONDecodeError, AttributeError):
         return {}
 
 
@@ -810,7 +819,7 @@ def _wl_sig() -> tuple:
     paths = (
         _WL_ROOT / "index_enriched.csv", _WL_ROOT / "index.csv", _WL_ROOT / "tiers.csv",
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
-        _WL_REC_ELO, _WL_REC_MATCHES,
+        _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
     )
     sig = []
     for p in paths:
@@ -839,6 +848,7 @@ def _wl_build_payload() -> dict:
     }
     rec_elo_map = _wl_load_rec_elo()
     rec_match_counts = _wl_rec_match_counts()
+    left = _wl_load_left()
 
     videos = []
     by_status: dict[str, int] = {}
@@ -951,6 +961,8 @@ def _wl_build_payload() -> dict:
             "words": words,
             "wpm": wpm,
             "status": status,
+            # "removed" (owner took it off Watch Later) | "gone" (private/deleted) | None
+            "left": left.get(vid),
             "hints": row.get("hints") or "",
             # agent verdict (tiers.csv), None until tiering has run for this video
             "grade": grade,

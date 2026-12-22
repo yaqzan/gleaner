@@ -39,6 +39,14 @@ active). New controls go in Filters, not the bar.
   tier fill (never flattens to amber) plus the locked ring; dimmed out of
   active queues, lives under Consumed.
 
+- **Left the list** (`left` from the API, wl/left.json): `removed` reads as
+  consumed plus a "likely watched" chip on the meta line, dropped if the user
+  un-marks consumed. `gone` (private/deleted) is dimmed with a red "gone" chip
+  and "gone" in place of the thumbnail (YouTube serves a grey image for dead
+  ids, so onerror never fires). No Watch button or play badge, tap shows
+  details, left out of Watch picks but kept in Ready to read: the gist still
+  works. Filter chip `gone`, state group.
+
 ### Divider-gap bug — three layers, don't re-break
 
 Symptom: dead vertical gap above/below tile content, worse at ~500-900px.

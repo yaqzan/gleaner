@@ -1,0 +1,39 @@
+"""Leaving Watch Later marks a video watched for good, so the two ways that could be wrong are pinned."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import mark_left  # noqa: E402
+
+
+class TestMarkLeft(unittest.TestCase):
+    def test_half_loaded_list_is_refused(self):
+        """Rule: a truncated grab must never mark the rest of the backlog watched."""
+        known = [f"video{i:06d}" for i in range(500)]
+        with self.assertRaises(ValueError):
+            mark_left.plan(known, set(known[:100]), {})
+        with self.assertRaises(ValueError):
+            mark_left.plan(known[:5], set(), {})
+        with self.assertRaises(ValueError):  # last page of 5 never loaded
+            mark_left.plan(known, set(known[:-5]), {})
+        self.assertEqual(mark_left.plan(known, set(known[1:]), {}), known[:1])
+
+    def test_only_removed_counts_as_watched_and_the_users_value_wins(self):
+        """Rule (owner 2026-12-22): removed = watched, private/deleted = gone, human edits win."""
+        left, ratings = {}, {"mine": {"watched": False}, "rated": {"rating": "B"}}
+        mark_left.apply_labels(
+            {"mine": "removed", "rated": "removed", "dead": "gone", "odd": "unknown"},
+            left, ratings, "2026-12-22")
+        self.assertEqual(ratings, {"mine": {"watched": False}, "rated": {"rating": "B", "watched": True}})
+        self.assertEqual({k: v["state"] for k, v in left.items()},
+                         {"mine": "removed", "rated": "removed", "dead": "gone"})
+        # Re-added to the list: only the mark this script made is taken back.
+        ratings["mine"]["watched"] = True
+        mark_left.undo_labels(["mine", "rated", "dead"], left, ratings)
+        self.assertEqual((left, ratings), ({}, {"mine": {"watched": True}, "rated": {"rating": "B"}}))
+
+
+if __name__ == "__main__":
+    unittest.main()

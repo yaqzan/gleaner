@@ -254,7 +254,8 @@
      negative offset. .thumbwrap rounds its own top corners instead, so the
      thumbnail still reads as flush-rounded without the card clipping it. */
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; position: relative; }
-  .card.watched, .rrow.watched { opacity: .55; }
+  .card.watched, .rrow.watched, .card.gone, .rrow.gone { opacity: .55; }
+  .pacechip.leftchip-gone { color: var(--err); }
   .card.state-evaluated { filter: saturate(.97); }
   .thumbwrap { position: relative; aspect-ratio: 16/9; background: var(--panel2); cursor: pointer; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; }
   .thumbwrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1202,13 +1203,16 @@
   // counts.backfill > 0, so it's appended/removed live in renderPresetPills.
   const PRESET_PILLS = [
     { key: 'ready', label: '✨ Ready to read', predicate: v => v.has_gist === true && !v.watched },
-    { key: 'watch', label: '▶ Watch picks', predicate: v => !v.watched && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')) },
+    { key: 'watch', label: '▶ Watch picks', predicate: v => !v.watched && !isGone(v) && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')) },
     { key: 'consumed', label: '✓ Consumed', predicate: v => v.watched === true },
     { key: 'all', label: 'All', predicate: null },
   ];
   const BACKFILL_PILL = { key: 'backfill', label: '⚠ Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via };
   let selectedPreset = localStorage.getItem('gleaner-wl-preset') || 'all';
   if (!PRESET_PILLS.some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_PILL.key) selectedPreset = 'all';
+
+  // Private or deleted on YouTube (wl/left.json) - nothing left to play.
+  function isGone(v) { return v.left === 'gone'; }
 
   function activePreset() {
     if (selectedPreset === BACKFILL_PILL.key) return BACKFILL_PILL;
@@ -1382,6 +1386,14 @@
     return '<span class="pacechip pace-visual" title="' + Math.round(v.wpm) + ' wpm - bottom 15% of the corpus">visual-heavy</span>';
   }
 
+  // Why a video is no longer on Watch Later. "likely watched" goes away if the
+  // user un-marks it consumed: their call beats the inference.
+  function leftChipHTML(v) {
+    if (isGone(v)) return ' <span class="pacechip leftchip-gone" title="private or deleted on YouTube">gone</span>';
+    if (v.left === 'removed' && v.watched) return ' <span class="pacechip" title="you took it off Watch Later">likely watched</span>';
+    return '';
+  }
+
   // Raw watch_need vocabulary (agent's, from the RATINGS json) -> badge
   // presentations. Distinct from the USER eval form's own watch_need enum
   // (gist-was-enough/watch-added/watch-essential) - same key name, different
@@ -1470,6 +1482,7 @@
     rated: v => !!v.rating,
     unrated: v => !v.rating,
     watched: v => v.watched === true,
+    gone: v => isGone(v),
     gists: v => v.has_gist === true,
     evaluated: v => hasEval(v),
     unevaled: v => v.has_gist === true && !hasEval(v),
@@ -1492,6 +1505,7 @@
     status: ['ok', 'no-transcript'],
     rated: ['rated', 'unrated'],
     done: ['watched'],
+    gone: ['gone'],
     gist: ['gists', 'evaluated', 'unevaled'],
     queue: ['queued'],
     grade: ['S', 'A', 'B', 'C', 'D'],
@@ -1504,7 +1518,7 @@
   DIM_KEYS.forEach(dim => CHIP_DIMENSIONS[dim].forEach(k => { KEY_TO_DIM[k] = dim; }));
 
   const CHIP_BASE_ORDER = [
-    'ok', 'no-transcript', 'rated', 'unrated', 'watched',
+    'ok', 'no-transcript', 'rated', 'unrated', 'watched', 'gone',
     'gists', 'evaluated', 'unevaled', 'queued',
     'S', 'A', 'B', 'C', 'D',
     'wn-essential', 'wn-adds', 'wn-covered', 'claude-hi',
@@ -1518,7 +1532,7 @@
   const CHIP_GROUP_LABELS = ['state', 'grade', 'mode', 'gist'];
   const CHIP_GROUP_OF = {
     ok: 'state', 'no-transcript': 'state', rated: 'state', unrated: 'state',
-    watched: 'state', gists: 'state', evaluated: 'state', unevaled: 'state', queued: 'state',
+    watched: 'state', gone: 'state', gists: 'state', evaluated: 'state', unevaled: 'state', queued: 'state',
     S: 'grade', A: 'grade', B: 'grade', C: 'grade', D: 'grade',
     watch: 'mode', gist: 'mode', either: 'mode',
     'wn-essential': 'gist', 'wn-adds': 'gist', 'wn-covered': 'gist', 'claude-hi': 'gist',
@@ -2277,7 +2291,7 @@
   // Gisted tiles fold the "open YouTube" affordance into this same badge
   // (increment 12 removed the separate Watch button there).
   function thumbDurBadgeHTML(v, dur) {
-    if (v.has_gist) {
+    if (v.has_gist && !isGone(v)) {
       return '<button type="button" class="badge-dur thumbplay" data-action="open" aria-label="watch on YouTube">&#9654;' + (dur ? ' ' + esc(dur) : '') + '</button>';
     }
     return dur ? '<span class="badge-dur">' + esc(dur) + '</span>' : '';
@@ -2468,7 +2482,7 @@
   // wrapper class per context, so this stays a single source of truth
   // instead of two near-identical inline copies drifting apart.
   function tileMetaLineHTML(v, metaText, cls) {
-    return '<div class="' + cls + '">' + metaText + timeSavedHTML(v, true) + '</div>';
+    return '<div class="' + cls + '">' + metaText + timeSavedHTML(v, true) + leftChipHTML(v) + '</div>';
   }
 
   function cardHTML(v) {
@@ -2476,14 +2490,14 @@
     const state = tileState(v);
     const gisted = state !== 'provisional';
     const title = esc(v.title || v.id);
-    const watchedCls = v.watched ? ' watched' : '';
+    const watchedCls = (v.watched ? ' watched' : '') + (isGone(v) ? ' gone' : '');
     const dur = fmtDuration(v.duration_s);
     const age = fmtAge(v.upload_date);
     const metaParts = [];
     if (v.channel) metaParts.push(esc(v.channel));
     if (age) metaParts.push(age);
     const metaText = metaParts.join(' &middot; ') + wasGhostHTML(v);
-    const fallbackText = esc((v.status || 'unavailable').replace(/_/g, ' '));
+    const fallbackText = isGone(v) ? 'gone' : esc((v.status || 'unavailable').replace(/_/g, ' '));
     const watchedBadge = v.watched ? '<span class="badge-watched" title="watched">&#10003;</span>' : '';
     const soughtBadge = v.sought_out === 'yes'
       ? '<span class="badge-sought" title="sought out - uploaded long before it was added">&#128269;</span>'
@@ -2508,16 +2522,16 @@
     }
 
     const actionRow = gisted ? '' :
-      '<div class="action-row"><button type="button" class="actionbtn watchbtn" data-action="open">&#9654; Watch</button>' +
+      '<div class="action-row">' + (isGone(v) ? '' : '<button type="button" class="actionbtn watchbtn" data-action="open">&#9654; Watch</button>') +
       '<button type="button" class="actionbtn detailsbtn" data-action="details">details</button></div>' +
       '<div class="action-row secondary">' + queueButtonHTML(v) + '</div>';
 
     return '<div class="card state-' + state + watchedCls + '" data-id="' + id + '">' +
       cornerGemHTML(v) +
       '<div class="thumbwrap"' + (gisted ? '' : ' data-action="open"') + '>' +
-      '<img loading="lazy" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="' + title + '" ' +
-      'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
-      '<div class="thumb-fallback">' + fallbackText + '</div>' +
+      (isGone(v) ? '' : '<img loading="lazy" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="' + title + '" ' +
+      'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">') +
+      '<div class="thumb-fallback"' + (isGone(v) ? ' style="display:flex"' : '') + '>' + fallbackText + '</div>' +
       thumbDurBadgeHTML(v, dur) + soughtBadge + watchedBadge +
       (state === 'evaluated' ? '<span class="completed-ring"></span>' : '') +
       '</div>' +
@@ -2588,21 +2602,21 @@
     const state = tileState(v);
     const gisted = state !== 'provisional';
     const title = esc(v.title || v.id);
-    const watchedCls = v.watched ? ' watched' : '';
+    const watchedCls = (v.watched ? ' watched' : '') + (isGone(v) ? ' gone' : '');
     const dur = fmtDuration(v.duration_s);
     const age = fmtAge(v.upload_date);
     const metaParts = [];
     if (v.channel) metaParts.push(esc(v.channel));
     if (age) metaParts.push(age);
     const metaText = metaParts.join(' &middot; ') + wasGhostHTML(v);
-    const fallbackText = esc((v.status || 'unavailable').replace(/_/g, ' '));
+    const fallbackText = isGone(v) ? 'gone' : esc((v.status || 'unavailable').replace(/_/g, ' '));
     const caption = '<div class="rcaption"><div class="rtitle">' + title + '</div>' + tileMetaLineHTML(v, metaText, 'rmeta') + '</div>';
 
     let infoHTML;
     if (!gisted) {
       const flag = visualHeavyChipHTML(v);
       infoHTML = caption +
-        '<div class="action-row"><button type="button" class="actionbtn watchbtn" data-action="open">&#9654; Watch</button>' +
+        '<div class="action-row">' + (isGone(v) ? '' : '<button type="button" class="actionbtn watchbtn" data-action="open">&#9654; Watch</button>') +
         '<button type="button" class="actionbtn detailsbtn" data-action="details">details</button></div>' +
         '<div class="action-row secondary">' + queueButtonHTML(v) + '</div>' +
         (flag ? '<div class="tile-meta-row">' + flag + '</div>' : '');
@@ -2617,9 +2631,9 @@
       '<div class="rrow-top">' +
       '<div class="rrow-media">' +
       '<div class="rthumb"' + (gisted ? '' : ' data-action="open"') + '>' +
-      '<img loading="lazy" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" ' +
-      'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
-      '<div class="thumb-fallback">' + fallbackText + '</div>' +
+      (isGone(v) ? '' : '<img loading="lazy" src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" ' +
+      'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">') +
+      '<div class="thumb-fallback"' + (isGone(v) ? ' style="display:flex"' : '') + '>' + fallbackText + '</div>' +
       thumbDurBadgeHTML(v, dur) +
       '</div>' +
       '</div>' +
@@ -3271,10 +3285,12 @@
 
     // ONE header band now, same on every breakpoint (increment 20 - no more
     // separate mobile/desktop population).
-    $('gistHeadTitle').href = url;
+    const gone = isGone(v); // nothing to link to or show (panel is reused: always set all three)
+    if (gone) $('gistHeadTitle').removeAttribute('href'); else $('gistHeadTitle').href = url;
     $('gistHeadTitle').textContent = v.title || v.id;
-    $('gistHeadMeta').textContent = scorecardHeadMetaHTML(v);
-    $('gistHeadImg').src = 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/mqdefault.jpg';
+    $('gistHeadMeta').textContent = scorecardHeadMetaHTML(v) + (gone ? ' · gone from YouTube' : '');
+    $('gistHeadImg').style.display = gone ? 'none' : '';
+    $('gistHeadImg').src = gone ? '' : 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/mqdefault.jpg';
     $('gistHeadGem').innerHTML = cornerGemHTML(v, { small: true });
     $('gistHeadDur').innerHTML = thumbDurBadgeHTML(v, dur);
     $('gistHeadRow2').innerHTML = v.post ? scorecardHeadRow2HTML(v) : '';
@@ -3566,7 +3582,12 @@
   }
 
   function handleTileClick(e, root, id) {
-    if (e.target.closest('[data-action="open"]')) {
+    // Nearest action wins: a phone row's details/queue buttons sit inside an
+    // "open" area and must not open YouTube.
+    const act = e.target.closest('[data-action]');
+    if (act && act.dataset.action === 'open') {
+      const gv = allVideos.find(x => x.id === id);
+      if (gv && isGone(gv)) { toggleDetails(root, id, true, { variant: 'card', clamp: 1200 }); return; }
       window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(id), '_blank', 'noopener');
       return;
     }

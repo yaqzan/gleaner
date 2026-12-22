@@ -27,6 +27,7 @@ stage is resumable and rerunnable.
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
+| left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
 
@@ -40,6 +41,20 @@ wlrun (sweep) → backfill_meta → infer_added → gen_worksheet →
 inherit_priors (free channel-prior fill) → meta_prep + Haiku agents →
 merge_meta → batch_prep/calib_prep + Sonnet agents (excerpt tiering) →
 curate_queue → /gist-run skill (gists) → pilot_select/analyze_ratings as needed.
+
+## Regrabbing the list
+
+New saves go on top, so wl_rank (1 = newest) shifts. Before `wlrun` on a fresh
+wl.txt, add the number of new videos to every existing wl_rank in index.csv, or
+new and old rows share ranks. Then `python scripts/mark_left.py [--apply]`.
+
+Owner rule (2026-12-22): a video that left the list was watched, unless YouTube
+took it down, which is `gone` and not watched. Both vanish from the list the same
+way, so mark_left asks YouTube about each one. A half-loaded list would mark the
+backlog watched, so it refuses when the oldest known video is missing (a short
+load always loses that end; `--tail-ok` if it really is gone) or over 100 left at
+once. An existing `watched` value is never changed, and a video that is re-added
+loses only a mark this script made (`set_watched` in left.json).
 
 ## Gist system (Phase 4)
 
