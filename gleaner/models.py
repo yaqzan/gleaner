@@ -46,6 +46,7 @@ class TranscriptResult:
     duration: float | None = None  # seconds, if a strategy reported it
     segments: list[Segment] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    details: dict = field(default_factory=dict)  # description, chapters...: see details.py
 
     # ---- derived ----
     @property

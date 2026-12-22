@@ -13,6 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from .details import write_details
 from .extractors import ExtractionError, extract
 from .prompt import build_header, build_output
 from .videoid import canonical_url, parse_video_id
@@ -231,6 +232,7 @@ def run(argv: list[str] | None = None) -> int:
         (excerpts_dir / fname).write_text(
             build_header(r) + "\n\n" + _excerpt(r.text), encoding="utf-8"
         )
+        write_details(out_dir, vid, r.strategy, r.details, r.segments)
         _append_row(index_path, {
             "wl_rank": rank, "video_id": vid, "url": canonical_url(vid),
             "title": r.title, "channel": r.channel, "upload_date": r.upload_date,

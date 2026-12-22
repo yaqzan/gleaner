@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from gleaner.details import FIELDS, write_details  # noqa: E402
 from gleaner.extractors.browser import _ts_to_seconds  # noqa: E402
 from gleaner.models import Segment, TranscriptResult  # noqa: E402
 from gleaner.prompt import build_header, build_output  # noqa: E402
@@ -41,9 +42,12 @@ def grabbed() -> dict[str, dict]:
 
 
 def pending() -> list[str]:
-    """Still on the list, not finished in the index, not already grabbed; newest first."""
+    """Still on the list and not finished here or in the index; newest first. A
+    transcript grabbed before descriptions were kept is handed out once more."""
+    got = grabbed()
     done = {v for v, s in _load_resume(INDEX).items() if s in _TERMINAL}
-    done |= {v for v, r in grabbed().items() if r["status"] in _TERMINAL}
+    done |= {v for v, r in got.items() if r["status"] in _TERMINAL}
+    done -= {v for v, r in got.items() if r["status"] == "ok" and "description" not in r}
     return [v for _, _, v in _read_sources(Path("wl.txt")) if v and v not in done]
 
 
@@ -52,6 +56,9 @@ def save(res: dict) -> str | None:
     vid = res.get("id") or ""
     if not _ID.match(vid) or vid not in pending():
         return f"not a pending video: {vid[:20]}"
+    old = grabbed().get(vid)
+    if old and old["status"] == "ok" and res.get("status") != "ok":
+        return f"kept the transcript already stored; this try said {res.get('status')}"
     if res.get("status") == "ok":
         segs = res.get("segments") or []
         if not segs:
@@ -96,12 +103,19 @@ def doubts(r: dict) -> str:
     return ", ".join(out)
 
 
+def _segments(r: dict) -> list[Segment]:
+    return [Segment(_ts_to_seconds(s["ts"]), " ".join(s["text"].split())) for s in r.get("segments") or []]
+
+
 def do_import(apply: bool) -> None:
     status = _load_resume(INDEX)
     ranks = {v: rank for rank, _, v in _read_sources(Path("wl.txt")) if v}
     todo = {v: r for v, r in grabbed().items()
             if r["status"] in _TERMINAL and status.get(v) not in _TERMINAL and v in ranks}
-    print(f"{len(todo)} to import: {dict(Counter(r['status'] for r in todo.values()))}")
+    extra = {v: r for v, r in grabbed().items()
+             if "description" in r and not (ROOT / "details" / f"{v}.json").exists()}
+    print(f"{len(todo)} to import: {dict(Counter(r['status'] for r in todo.values()))}; "
+          f"{len(extra)} details files to write")
     for vid, r in todo.items():
         why = doubts(r) if r["status"] == "ok" else r.get("note") if r["status"] == "unavailable" else ""
         if why:
@@ -109,6 +123,8 @@ def do_import(apply: bool) -> None:
     if not apply:
         print("DRY RUN - nothing written (--apply to write)")
         return
+    for vid, r in extra.items():
+        write_details(ROOT, vid, "edge", {k: r[k] for k in FIELDS if k in r}, _segments(r))
     if not todo:
         return
     shutil.copy2(INDEX, ROOT / f"index-before-edge-{datetime.now():%Y%m%d-%H%M%S}.csv")
@@ -123,7 +139,7 @@ def do_import(apply: bool) -> None:
                 video_id=vid, url=row["url"], strategy="edge", language=r.get("language", ""),
                 is_generated=r.get("generated"), title=row["title"], channel=row["channel"],
                 upload_date=row["upload_date"], duration=r.get("duration"),
-                segments=[Segment(_ts_to_seconds(s["ts"]), " ".join(s["text"].split())) for s in r["segments"]])
+                segments=_segments(r))
             fname = f"{ranks[vid]:04d}-{vid}.txt"
             (ROOT / "transcripts" / fname).write_text(build_output(t), encoding="utf-8")
             (ROOT / "excerpts" / fname).write_text(build_header(t) + "\n\n" + _excerpt(t.text), encoding="utf-8")

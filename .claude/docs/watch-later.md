@@ -22,6 +22,7 @@ stage is resumable and rerunnable.
 |---|---|---|
 | index_enriched.csv | wlrun + infer_added | per-video extraction row: rank (1=newest add), status, title/channel/upload_date, words, wpm inputs, inferred_added, sought_out |
 | transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
+| details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`gleaner/details.py`). Fetched since 2026-12-22 only; nothing reads it yet |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
 | ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
@@ -62,11 +63,12 @@ loses only a mark this script made (`set_watched` in left.json).
 still shows transcripts. Only with the owner's OK for that run: it is their
 account. It also adds the videos to their YouTube watch history.
 
-`scripts/edge-grab.js` reads the transcript panel in one tab, a video about every
-75 s; `scripts/edge_grab.py` hands out ids, checks results and imports them.
+`scripts/edge-grab.js` reads the transcript panel in one tab, 15-35 s between videos;
+`scripts/edge_grab.py` hands out ids, checks results and imports them.
 1. Open a youtube.com/watch page in a new tab, paste edge-grab.js.
 2. `edge_grab.py next -n 25`, then `gleanerGrab.run([...])`. Poll
-   `gleanerGrab.state` and `.log`. A hidden tab runs slower, not wrong.
+   `gleanerGrab.state` and `.log`. The log ends with each video's
+   seconds: about 10-20. Minutes mean the hidden tab's timers are being slowed again.
 3. On `chunk done`: `gleanerGrab.link('gleaner-batch-NN.json')`, click the yellow
    link, `edge_grab.py take <file>`, delete the file. Reload and paste again for
    the next chunk (clears old results).

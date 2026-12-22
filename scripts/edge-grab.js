@@ -4,12 +4,20 @@
 // gleanerGrab.link('name.json') adds a download link for `edge_grab.py take`.
 // It stops on the first sign of a bot check and never retries by itself.
 (() => {
-  const GAP = [40, 75];           // seconds between videos
+  const GAP = [15, 35];           // seconds between videos
   // Only the open panel: YouTube has two kinds, and a hidden one can still hold
   // the last video's lines.
   const OPEN = 'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"] ';
   const SEG = OPEN + 'transcript-segment-view-model, ' + OPEN + 'ytd-transcript-segment-renderer';
-  const sleep = s => new Promise(r => setTimeout(r, s * 1000));
+  // After a few minutes hidden, a tab's chained timers fire once a minute, which
+  // made a video take 5 minutes. A timer started from a message is not chained,
+  // so it keeps to about a second. (YouTube's page rules block a worker.)
+  const hops = [], line = new MessageChannel();
+  line.port1.onmessage = () => hops.shift()();
+  const sleep = async s => {
+    await new Promise(r => { hops.push(r); line.port2.postMessage(0); });
+    await new Promise(r => setTimeout(r, s * 1000));
+  };
   const rand = (a, b) => a + Math.random() * (b - a);
   const player = () => document.querySelector('#movie_player');
   const resp = () => { try { return player().getPlayerResponse(); } catch (e) { return null; } };
@@ -33,6 +41,29 @@
   // Two transcripts in one always jump back to the start somewhere.
   const inOrder = segs => segs.every((s, i) => !i || secs(s.ts) >= secs(segs[i - 1].ts));
   const joined = segs => segs.map(s => s.text).join('\n');
+
+  const find = (o, key, out = []) => {
+    if (o && typeof o === 'object') for (const k in o) k === key ? out.push(o[k]) : find(o[k], key, out);
+    return out;
+  };
+  const label = t => t?.simpleText || (t?.runs || []).map(r => r.text).join('');
+  // Chapters and the most-replayed curve are only in the page's own data, not in
+  // the player answer. Read it on arrival: YouTube empties the curve once used.
+  function pageExtras(d) {
+    const maps = find(d.playerOverlays, 'markersMap').flat();
+    const own = maps.find(m => m.key === 'DESCRIPTION_CHAPTERS'), auto = maps.find(m => m.key === 'AUTO_CHAPTERS');
+    const heat = find(d.frameworkUpdates, 'markersList').find(m => m.markerType === 'MARKER_TYPE_HEATMAP');
+    return {
+      chapters: find((own || auto)?.value, 'chapterRenderer')
+        .map(c => ({ start: c.timeRangeStartMillis / 1000, title: label(c.title) })),
+      chapters_auto: !own && !!auto,
+      heatmap: (heat?.markers || []).map(m => [m.startMillis / 1000, m.intensityScoreNormalized]),
+    };
+  }
+  const extras = {};
+  const keep = d => { const v = d?.currentVideoEndpoint?.watchEndpoint?.videoId; if (v) extras[v] = pageExtras(d); };
+  keep(window.ytInitialData);
+  document.addEventListener('yt-page-data-fetched', e => keep(e.detail?.pageData?.response));
 
   async function grab(id) {
     const before = joined(readPanel()), old = JSON.stringify(resp());
@@ -58,6 +89,8 @@
     const m = r.microformat?.playerMicroformatRenderer || {};
     Object.assign(out, { title: d.title || '', channel: d.author || '', duration: +d.lengthSeconds || null,
       upload_date: (m.uploadDate || m.publishDate || '').slice(0, 10).replace(/-/g, '') });
+    if (r.videoDetails) Object.assign(out, { description: d.shortDescription || '', tags: d.keywords || [],
+      category: m.category || null, view_count: +d.viewCount || null, like_count: +m.likeCount || null });
     if (p.status !== 'OK') {
       const why = (p.reason || p.status || '').replace(/[‘’]/g, "'");
       // "Try again later" is YouTube rate-limiting the account. Only wlrun's own
@@ -73,7 +106,7 @@
     const track = tracks[cap.audioTracks?.[cap.defaultAudioTrackIndex || 0]?.defaultCaptionTrackIndex ?? 0] || tracks[0];
     out.language = track.languageCode; out.generated = track.kind === 'asr';
 
-    await sleep(rand(4, 8));
+    await sleep(rand(2, 4));
     const btn = await until(() => document.querySelector('ytd-video-description-transcript-section-renderer button'), 15);
     if (!btn) return { ...out, status: 'error', note: 'no transcript button' };
     btn.click();
@@ -88,7 +121,7 @@
     }, 30);
     if (!segs) return { ...out, status: 'error', note: 'no clean transcript in the panel' };
     if (resp()?.videoDetails?.videoId !== id) return { ...out, status: 'error', note: 'tab moved to another video' };
-    return { ...out, status: 'ok', segments: segs };
+    return { ...out, ...extras[id], status: 'ok', segments: segs };
   }
 
   G.run = async ids => {
@@ -98,9 +131,11 @@
     try {
       for (const [i, id] of ids.entries()) {
         if (G.stop) { G.state = 'stopped by request'; return; }
+        const began = performance.now();
         const res = await grab(id);
         G.results[id] = { ...res, grabbed_at: new Date().toISOString() };
-        G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || ''));
+        G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || '') + ' '
+          + Math.round((performance.now() - began) / 1000) + 's');
         if (res.status === 'blocked') { G.state = 'STOPPED: bot check'; return; }
         errors = res.status === 'error' ? errors + 1 : 0;
         if (errors >= 2) { G.state = 'STOPPED: two errors in a row'; return; }

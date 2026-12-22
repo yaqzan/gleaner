@@ -21,4 +21,4 @@ class StrategyOutput:
     segments: list[Segment]
     language: str = ""
     is_generated: bool | None = None
-    meta: dict = field(default_factory=dict)  # title / channel / duration if known
+    meta: dict = field(default_factory=dict)  # title / channel / duration / details if known

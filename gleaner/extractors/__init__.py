@@ -86,4 +86,5 @@ def extract(
         duration=meta.get("duration"),
         segments=out.segments,
         notes=notes,
+        details=meta.get("details") or {},
     )
