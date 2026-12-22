@@ -28,22 +28,23 @@ def _lookup(name: str) -> str | None:
 
 
 def get(name: str, default: str | None = None) -> str | None:
-    """GLEANER_* settings also answer to their pre-rename SCRIBE_* spelling,
-    so an existing .env keeps working unchanged."""
+    """RUNDOWN_* settings also answer to their older GLEANER_* and SCRIBE_*
+    spellings: an ignored key would silently leave the API open."""
     value = _lookup(name)
-    if not value and name.startswith("GLEANER_"):
-        value = _lookup("SCRIBE_" + name[len("GLEANER_"):])
+    if name.startswith("RUNDOWN_"):
+        for old in ("GLEANER_", "SCRIBE_"):
+            value = value or _lookup(old + name[len("RUNDOWN_"):])
     return value or default
 
 
 def api_key() -> str | None:
     """If set, /api/transcript and /go require it (X-API-Key or Bearer)."""
-    return get("GLEANER_API_KEY")
+    return get("RUNDOWN_API_KEY")
 
 
 def cookies_path() -> Path | None:
     """Netscape cookies.txt for YouTube auth (Watch Later, age-restricted)."""
-    raw = get("GLEANER_COOKIES")
+    raw = get("RUNDOWN_COOKIES")
     if not raw:
         return None
     p = Path(raw)

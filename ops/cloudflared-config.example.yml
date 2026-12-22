@@ -1,16 +1,16 @@
-# Optional: publish Gleaner through a Cloudflare tunnel.
+# Optional: publish Rundown through a Cloudflare tunnel.
 # Copy to ops/cloudflared-config.yml (gitignored) and fill in your own tunnel:
-#   cloudflared tunnel create gleaner
-#   cloudflared tunnel route dns gleaner gleaner.example.com
+#   cloudflared tunnel create rundown
+#   cloudflared tunnel route dns rundown rundown.example.com
 #
-# Set GLEANER_API_KEY in .env before you expose it: the key guards the
+# Set RUNDOWN_API_KEY in .env before you expose it: the key guards the
 # transcript API and the whole /api/wl board API.
 #
-# Run: cloudflared tunnel --config ops/cloudflared-config.yml run gleaner
+# Run: cloudflared tunnel --config ops/cloudflared-config.yml run rundown
 tunnel: <tunnel-uuid>
 credentials-file: <path-to-your-.cloudflared>/<tunnel-uuid>.json
 
 ingress:
-  - hostname: gleaner.example.com
+  - hostname: rundown.example.com
     service: http://127.0.0.1:7778
   - service: http_status:404

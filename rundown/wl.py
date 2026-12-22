@@ -2,10 +2,10 @@
 
 The official YouTube Data API has deliberately returned an empty list for WL
 since ~2016, so cookies + yt-dlp is the sanctioned-adjacent path. Export
-cookies once (see README "Watch Later"), set GLEANER_COOKIES in .env, then:
+cookies once (see README "Watch Later"), set RUNDOWN_COOKIES in .env, then:
 
-    gleaner wl                # list + write wl-<date>.txt
-    gleaner wl --batch        # ...and extract every transcript immediately
+    rundown wl                # list + write wl-<date>.txt
+    rundown wl --batch        # ...and extract every transcript immediately
 """
 from __future__ import annotations
 
@@ -42,13 +42,13 @@ def fetch_wl(cookies: Path, limit: int = 0) -> list[dict]:
 
 def run(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="gleaner wl",
+        prog="rundown wl",
         description="List your Watch Later playlist via cookies; optionally batch-extract it.",
     )
-    p.add_argument("--cookies", help="path to cookies.txt (default: GLEANER_COOKIES from .env)")
+    p.add_argument("--cookies", help="path to cookies.txt (default: RUNDOWN_COOKIES from .env)")
     p.add_argument("--limit", type=int, default=0, help="only the first N videos")
     p.add_argument("--batch", action="store_true",
-                   help="immediately run 'gleaner batch' on the fetched list")
+                   help="immediately run 'rundown batch' on the fetched list")
     p.add_argument("--out", help="where to write the URL list (default wl-<date>.txt)")
     a = p.parse_args(argv)
 
@@ -58,8 +58,8 @@ def run(argv: list[str] | None = None) -> int:
         print("  1. Install a 'Get cookies.txt LOCALLY'-style browser extension")
         print("  2. On youtube.com (logged in), export cookies.txt")
         print("  3. Save it as .secrets/cookies.txt in this folder (gitignored)")
-        print("  4. Add to .env:  GLEANER_COOKIES=.secrets/cookies.txt")
-        print("(No-setup alternative: scripts\\wl-console.js + 'gleaner batch --clip')")
+        print("  4. Add to .env:  RUNDOWN_COOKIES=.secrets/cookies.txt")
+        print("(No-setup alternative: scripts\\wl-console.js + 'rundown batch --clip')")
         return 2
 
     print(f"fetching Watch Later (cookies: {cookies}) ...")
@@ -89,5 +89,5 @@ def run(argv: list[str] | None = None) -> int:
         from .batch import run as batch_run
 
         return batch_run([str(out)])
-    print(f"\nnext: gleaner batch {out}")
+    print(f"\nnext: rundown batch {out}")
     return 0

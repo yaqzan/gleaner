@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gleaner import server
+from rundown import server
 
 VID = "abcdefghijk"
 

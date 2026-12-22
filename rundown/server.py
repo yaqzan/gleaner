@@ -111,7 +111,7 @@ async def guard(request: Request, call_next):
         return JSONResponse(
             {"ok": False, "error": "sample_data",
              "message": "The board is showing the sample corpus, which is read-only. "
-                        "Run `python -m gleaner init`, then restart the server."},
+                        "Run `python -m rundown init`, then restart the server."},
             status_code=409,
         )
     if _needs_auth(path):
@@ -211,7 +211,7 @@ def api_transcript(url: str, strategy: str = "auto", lang: str = "en"):
         "triage": triage_instructions(),
         # If set, the UI's open-Claude button jumps straight into the user's
         # triage project (which already holds the instructions).
-        "project_url": config.get("GLEANER_PROJECT_URL") or "",
+        "project_url": config.get("RUNDOWN_PROJECT_URL") or "",
     }
 
 
@@ -241,9 +241,9 @@ _WL_EVALS = _WL_ROOT / "evals.json"
 _WL_GIST_QUEUE = _WL_ROOT / "gist-queue.json"
 # Videos no longer on the list (scripts/mark_left.py): {id: {state: removed|gone}}
 _WL_LEFT = _WL_ROOT / "left.json"
-# rec-elo state (increment 18b) - unlike ratings/evals/gist-queue, Gleaner OWNS
+# rec-elo state (increment 18b) - unlike ratings/evals/gist-queue, Rundown OWNS
 # these outright (no other process writes them), so no re-read-under-lock-for-
-# concurrent-writer-tolerance is needed - just a lock against Gleaner's own
+# concurrent-writer-tolerance is needed - just a lock against Rundown's own
 # concurrent requests (endpoints run in a threadpool, see the sync-def note
 # below).
 _WL_REC_MATCHES = _WL_ROOT / "rec-matches.jsonl"
@@ -273,13 +273,13 @@ _wl_gists_cache_lock = threading.Lock()
 _wl_gists_cache: tuple | None = None  # (summaries_dir_mtime_ns|None, {video_id: post_dict})
 # Guards BOTH rec-matches.jsonl (append) and rec-elo.json (refit + write) -
 # one lock because a submission's append-then-refit must not interleave with
-# another request's, and Gleaner owns both files outright so a single lock
+# another request's, and Rundown owns both files outright so a single lock
 # covering both is simpler than mirroring ratings/evals' two-lock split
 # (which exists there because those are TWO independent stores touched by
 # unrelated endpoints - rec-matches and rec-elo are only ever touched together).
 _wl_rec_lock = threading.Lock()
 
-# Mirrors gleaner/static/wl.html's GRADE_MIDPOINT - the 0-100 band midpoint
+# Mirrors rundown/static/wl.html's GRADE_MIDPOINT - the 0-100 band midpoint
 # used as a last-resort rec-elo prior seed when a consumed video has neither
 # a real eval nor a predicted_user trio (see _wl_rec_seed_elo).
 _WL_GRADE_MIDPOINT = {"S": 88, "A": 70, "B": 50, "C": 32, "D": 15}
@@ -391,7 +391,7 @@ def _wl_write_queue(data: dict) -> None:
 # -- rec-elo state (increment 18b) -------------------------------------------
 # rec-matches.jsonl: append-only, one row per PAIRWISE comparison - a ranking
 # round of n videos (with ties) writes C(n,2) rows sharing one set_id, exactly
-# mirroring Archivist's face-rank storage (see gleaner/recelo.py's docstring).
+# mirroring Archivist's face-rank storage (see rundown/recelo.py's docstring).
 # Reconstructing the weak ordering from these rows (recelo.tiers_from_pairs)
 # rather than storing a tier column keeps the pairwise rows the single source
 # of truth, so undoing/editing one round needs no separate cache to keep in
@@ -674,7 +674,7 @@ def _wl_effective_grade_row(grade, has_gist, post, rating):
     """Mirrors wl.html's effectiveGrade/agentGrade: user rating wins, else
     post-gist verdict, else pre-gist tiers.csv grade. Used as the discrete
     S/A/B/C/D BAND for rec-elo's select_set fencing (recelo.BAND_ORDER) -
-    Gleaner's equivalent of Archivist's stored 1-5 face rank."""
+    Rundown's equivalent of Archivist's stored 1-5 face rank."""
     if rating:
         return rating
     if has_gist and post and post.get("grade"):
@@ -685,7 +685,7 @@ def _wl_effective_grade_row(grade, has_gist, post, rating):
 def _wl_rec_seed_elo(eval_obj, post, effective_grade):
     """Prior seed for the rec-elo fit (recelo.PRIOR_SD centres on this): a
     real eval average, else a calibrated predicted-trio average, else the
-    pre-grade band midpoint, else neutral - see gleaner/recelo.py's docstring
+    pre-grade band midpoint, else neutral - see rundown/recelo.py's docstring
     for why this is continuous where Archivist's face-rank seed is a
     discrete lookup. Also used as the fallback DISPLAY value (see
     _wl_build_payload) for a consumed video no fit has processed yet -
@@ -706,7 +706,7 @@ def _wl_rec_seed_elo(eval_obj, post, effective_grade):
 def _wl_refit_rec_elo(videos: list[dict]) -> dict:
     """Rebuilds rec-elo.json from the FULL rec-matches.jsonl history plus the
     current consumed universe's seeds - an order-independent refit, not an
-    incremental update (see gleaner/recelo.py's module docstring for why).
+    incremental update (see rundown/recelo.py's module docstring for why).
     Runs over every CURRENTLY consumed video (not just ones that have been
     compared), so a video with zero comparisons still gets a real entry
     (exactly its seed, per the model's own guarantee) the moment it enters
@@ -1313,7 +1313,7 @@ def wl_queue(body: _WlQueueBody):
 
 class _WlRecCandidate:
     """Row shape recelo.select_set expects (.id/.band/.elo_score/.elo_sigma) -
-    see gleaner/recelo.py."""
+    see rundown/recelo.py."""
     __slots__ = ("id", "band", "elo_score", "elo_sigma")
 
     def __init__(self, vid, band, elo_score, elo_sigma):
@@ -1362,7 +1362,7 @@ def wl_rank_set(size: int = 6, anchor: str | None = None):
 def _wl_rows_for_tiers(tiers: list[list[str]], set_id: str, created_at: str) -> list[dict]:
     """Every pair in the set (C(n,2) rows), is_tie for same-tier pairs -
     exactly the storage shape recelo.tiers_from_pairs reconstructs from (see
-    gleaner/recelo.py's module docstring: never store/read this any other way)."""
+    rundown/recelo.py's module docstring: never store/read this any other way)."""
     rows = []
     for i in range(len(tiers)):
         for a in range(len(tiers[i])):
@@ -1381,7 +1381,7 @@ def _wl_rows_for_tiers(tiers: list[list[str]], set_id: str, created_at: str) -> 
 def wl_rank_set_result(body: _WlRankSetResultBody):
     """Submit a ranking round (ties allowed) over a rank-set's videos.
     Stores every pair, then refits rec-elo from the FULL history (order-
-    independent - see gleaner/recelo.py). Returns the updated elo/sigma for
+    independent - see rundown/recelo.py). Returns the updated elo/sigma for
     every video in this round so the client can show movement immediately."""
     tiers = [[vid for vid in tier if isinstance(vid, str) and _WL_VIDEO_ID_RE.match(vid)] for tier in body.tiers]
     tiers = [t for t in tiers if t]
@@ -1477,8 +1477,8 @@ def run(host: str = "127.0.0.1", port: int = 7778) -> None:
 
     print(f"Rundown web app: http://{host}:{port}")
     if data.using_examples(_WL_ROOT):
-        print(f"  data: sample corpus in {_WL_ROOT} (read-only; `python -m gleaner init` makes your own)")
+        print(f"  data: sample corpus in {_WL_ROOT} (read-only; `python -m rundown init` makes your own)")
     else:
         print(f"  data: {_WL_ROOT}")
-    print(f"  auth: {'ON (GLEANER_API_KEY set)' if config.api_key() else 'off (no GLEANER_API_KEY)'}")
+    print(f"  auth: {'ON (RUNDOWN_API_KEY set)' if config.api_key() else 'off (no RUNDOWN_API_KEY)'}")
     uvicorn.run(app, host=host, port=port, log_level="warning")

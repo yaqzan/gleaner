@@ -3,7 +3,7 @@
 `wl/` is YOUR corpus (index CSVs, transcripts, gists, ratings, taste.md,
 channels.md) and is gitignored. A fresh clone only has the small sample in
 `examples/wl/`: reads fall back to it so the board works straight away, but
-every write needs a real `wl/` (`python -m gleaner init` creates one).
+every write needs a real `wl/` (`python -m rundown init` creates one).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def using_examples(root: Path | None = None) -> bool:
 
 def init(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="gleaner init",
+        prog="rundown init",
         description="Create your own wl/ data folder (gitignored): taste.md and channels.md "
                     "templates plus empty rating stores, ready for your Watch Later list.",
     )
@@ -60,5 +60,5 @@ def init(argv: list[str] | None = None) -> int:
     else:
         shutil.copytree(EXAMPLE_DIR, DATA_DIR)
         print(f"copied the sample corpus to {DATA_DIR}")
-        print("delete wl/ and run `gleaner init` again when you want to start on your own list.")
+        print("delete wl/ and run `rundown init` again when you want to start on your own list.")
     return 0

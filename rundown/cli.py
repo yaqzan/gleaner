@@ -1,4 +1,4 @@
-"""CLI: gleaner <url> -> transcript on your clipboard."""
+"""CLI: rundown <url> -> transcript on your clipboard."""
 from __future__ import annotations
 
 import argparse
@@ -36,11 +36,11 @@ def main(argv: list[str] | None = None) -> int:
         return wlrun_run(argv[1:])
 
     p = argparse.ArgumentParser(
-        prog="gleaner",
+        prog="rundown",
         description="YouTube URL -> transcript -> clipboard (or run the local web app with --serve). "
-                    "Subcommands: 'gleaner init' to create your wl/ data folder, "
-                    "'gleaner batch <file|--clip>', 'gleaner wl' for Watch Later, and "
-                    "'gleaner wlrun' for a resumable Watch Later sweep.",
+                    "Subcommands: 'rundown init' to create your wl/ data folder, "
+                    "'rundown batch <file|--clip>', 'rundown wl' for Watch Later, and "
+                    "'rundown wlrun' for a resumable Watch Later sweep.",
     )
     p.add_argument("url", nargs="?", help="YouTube URL or bare video id")
     p.add_argument("--prompt", action="store_true",

@@ -1,10 +1,10 @@
-# Registers the "Gleaner Watchdog" scheduled task (every 5 min + at logon).
+# Registers the "Rundown Watchdog" scheduled task (every 5 min + at logon).
 # Runs through the bundled hidden_run.vbs so the 5-minute ticks never flash a
 # console window. Parameters are passed through to watchdog.ps1 and baked into
 # the task, e.g.:
 #   .\install-tasks.ps1                                      # self-starting watchdog
 #   .\install-tasks.ps1 -Controller C:\path\to\server.ps1    # defer to your own controller
-# Anything left out falls back to GLEANER_WATCHDOG_* lines in the repo's .env,
+# Anything left out falls back to RUNDOWN_WATCHDOG_* lines in the repo's .env,
 # then to watchdog.ps1's defaults.
 #
 # Register-ScheduledTask can need elevation (Access is denied unelevated); the
@@ -12,7 +12,7 @@
 # without elevation. The elevated path additionally gets an at-logon trigger
 # and battery-friendly settings.
 param(
-    [string]$TaskName = 'Gleaner Watchdog',
+    [string]$TaskName = 'Rundown Watchdog',
     [int]$Port = 0,
     [string]$Tunnel = '',
     [string]$Controller = '',

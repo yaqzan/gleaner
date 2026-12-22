@@ -5,7 +5,7 @@ description: Run the Watch Later gist queue - schedules its own 5-hour rate-limi
 
 # gist-run — iterative Phase-4 gisting
 
-Runs the gist queue for the Gleaner Watch Later pipeline (cwd = the repo
+Runs the gist queue for the Rundown Watch Later pipeline (cwd = the repo
 root; `<repo>` below means its absolute path). All state lives in files, so this is fully
 resumable: if the session halts (rate limit, crash), invoking /gist-run
 again — or the scheduled "continue" — picks up exactly where it stopped.
@@ -45,7 +45,7 @@ Repeat until the backlog is truly exhausted:
 
    > You are producing a Phase-4 gist + post-verdict for ONE Watch Later
    > video. Step 1: make ALL FOUR Read calls in ONE message (parallel):
-   > <repo>\gleaner\prompts\gist.md (your complete output
+   > <repo>\rundown\prompts\gist.md (your complete output
    > instructions - follow them EXACTLY, every section in order, including
    > the expect and watch_why keys in RATINGS),
    > <repo>\wl\taste.md, <repo>\wl\channels.md,

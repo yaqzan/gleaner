@@ -48,7 +48,7 @@ def _slug(title: str, max_len: int = 40) -> str:
 
 def run(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
-        prog="gleaner batch",
+        prog="rundown batch",
         description="Extract transcripts for a list of videos (file, Takeout CSV, or clipboard).",
     )
     src = p.add_mutually_exclusive_group(required=True)

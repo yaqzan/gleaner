@@ -357,13 +357,13 @@
 </div>
 
 <script>
-  // Settings saved before the Scribe -> Gleaner rename lived under 'scribe-*'
+  // Settings saved before the Gleaner -> Rundown rename lived under 'gleaner-*'
   // keys; copy them over once so a same-origin upgrade keeps the key and prefs.
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('scribe-') && localStorage.getItem('gleaner-' + k.slice(7)) === null) {
-        localStorage.setItem('gleaner-' + k.slice(7), localStorage.getItem(k));
+      if (k && k.startsWith('gleaner-') && localStorage.getItem('rundown-' + k.slice(8)) === null) {
+        localStorage.setItem('rundown-' + k.slice(8), localStorage.getItem(k));
       }
     }
   } catch (e) { /* storage blocked: nothing to carry over */ }
@@ -386,7 +386,7 @@
   const textCache = new Map(); // gist key = video_id, excerpt key = video_id + ':excerpt'
 
   if (location.hash.startsWith('#key=')) {
-    localStorage.setItem('gleaner-key', decodeURIComponent(location.hash.slice(5)));
+    localStorage.setItem('rundown-key', decodeURIComponent(location.hash.slice(5)));
     history.replaceState(null, '', location.pathname + location.search);
   }
 
@@ -425,7 +425,7 @@
 
   // -- auth --------------------------------------------------------------
   function authHeaders(extra) {
-    const key = localStorage.getItem('gleaner-key') || '';
+    const key = localStorage.getItem('rundown-key') || '';
     return Object.assign({}, extra || {}, key ? { 'X-API-Key': key } : {});
   }
 
@@ -439,7 +439,7 @@
   function submitKey() {
     const v = $('authKey').value.trim();
     if (!v) return;
-    localStorage.setItem('gleaner-key', v);
+    localStorage.setItem('rundown-key', v);
     $('authBanner').style.display = 'none';
     loadData();
   }
@@ -474,7 +474,7 @@
     { key: 'consumed', label: 'Done', predicate: v => v.watched === true },
   ];
   const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via && !v.dropped };
-  let selectedPreset = localStorage.getItem('gleaner-wl-preset') || 'all';
+  let selectedPreset = localStorage.getItem('rundown-wl-preset') || 'all';
   if (!TABS.some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_TAB.key) selectedPreset = 'all';
 
   // Private or deleted on YouTube (wl/left.json) - nothing left to play.
@@ -505,7 +505,7 @@
     if (compare && compareModeActive) return; // would drop the cards placed so far
     $('loadError').hidden = true;
     selectedPreset = compare ? 'consumed' : btn.dataset.tab;
-    localStorage.setItem('gleaner-wl-preset', selectedPreset);
+    localStorage.setItem('rundown-wl-preset', selectedPreset);
     setCompareMode(compare);
     window.scrollTo(0, 0);
   });
@@ -858,12 +858,12 @@
   ];
   let selectedSortDims = new Set();
   try {
-    const saved = JSON.parse(localStorage.getItem('gleaner-wl-sortpills') || '[]');
+    const saved = JSON.parse(localStorage.getItem('rundown-wl-sortpills') || '[]');
     if (Array.isArray(saved)) selectedSortDims = new Set(saved.filter(d => SORT_PILL_DIMS.some(([k]) => k === d)));
   } catch (e) { /* ignore malformed storage */ }
 
   function persistSortPills() {
-    localStorage.setItem('gleaner-wl-sortpills', JSON.stringify(Array.from(selectedSortDims)));
+    localStorage.setItem('rundown-wl-sortpills', JSON.stringify(Array.from(selectedSortDims)));
   }
 
   // Missing data (ungisted, or gisted-but-missing-this-specific-dim) = -1 PER
@@ -918,7 +918,7 @@
     ['utility', 'Use'],
     ['claude', 'Claude'],
   ];
-  let consumedSortDim = localStorage.getItem('gleaner-wl-consumedsort') || 'claude';
+  let consumedSortDim = localStorage.getItem('rundown-wl-consumedsort') || 'claude';
   if (!CONSUMED_SORT_DIMS.some(([k]) => k === consumedSortDim)) consumedSortDim = 'claude';
   function consumedDragEnabled() { return selectedPreset === 'consumed' && consumedSortDim !== 'claude' && consumedSortDim !== 'worth'; }
 
@@ -942,7 +942,7 @@
     const btn = e.target.closest('[data-axis]');
     if (!btn) return;
     consumedSortDim = btn.dataset.axis;
-    localStorage.setItem('gleaner-wl-consumedsort', consumedSortDim);
+    localStorage.setItem('rundown-wl-consumedsort', consumedSortDim);
     renderAxisRow();
     renderBoard();
   });
@@ -995,7 +995,7 @@
   });
 
   // -- Compare mode --------------------------------------------------------------
-  // Ranking UI for the rec-elo engine (gleaner/recelo.py): rail (in-progress
+  // Ranking UI for the rec-elo engine (rundown/recelo.py): rail (in-progress
   // ranking) + pool (unranked). Placement semantics are Archivist's
   // EloGridCompare: click = place, Shift/Ctrl-click = tie with the OPEN group
   // (NOT the previously placed item), drag onto a tier to tie or a gap to insert.
@@ -1501,11 +1501,11 @@
   // consumed_via says HOW it was finished. Default: watched if Watch was pressed
   // for it in this browser, else read. The score form shows it and can change it.
   let opened = [];
-  try { opened = JSON.parse(localStorage.getItem('gleaner-wl-opened') || '[]'); } catch (e) { /* start empty */ }
+  try { opened = JSON.parse(localStorage.getItem('rundown-wl-opened') || '[]'); } catch (e) { /* start empty */ }
   if (!Array.isArray(opened)) opened = [];
   function openOnYouTube(id) {
     opened = [id].concat(opened.filter(x => x !== id)).slice(0, 60);
-    localStorage.setItem('gleaner-wl-opened', JSON.stringify(opened));
+    localStorage.setItem('rundown-wl-opened', JSON.stringify(opened));
     window.open(ytUrl(id), '_blank', 'noopener');
     const v = byId(id);
     if (v && selectedId === id && v.has_gist && !v.watched && !(v.eval && v.eval.consumed_via)) { setVia('watched'); renderFoot(v); }
@@ -1663,7 +1663,7 @@
   function showPlaceToast(anchorId) { showToast('Rank it against the others?', 'Compare now', 3000, () => openCompareOn(anchorId)); }
   function openCompareOn(anchorId) {
     selectedPreset = 'consumed';
-    localStorage.setItem('gleaner-wl-preset', selectedPreset);
+    localStorage.setItem('rundown-wl-preset', selectedPreset);
     setCompareMode(true, anchorId);
   }
 

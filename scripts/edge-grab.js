@@ -1,7 +1,7 @@
 // Reads transcripts off YouTube's own transcript panel, one video at a time, in
 // a signed-in browser tab. Paste into any youtube.com/watch page, then
-// gleanerGrab.run([ids from `edge_grab.py next`]); when state says "chunk done",
-// gleanerGrab.link('name.json') adds a download link for `edge_grab.py take`.
+// rundownGrab.run([ids from `edge_grab.py next`]); when state says "chunk done",
+// rundownGrab.link('name.json') adds a download link for `edge_grab.py take`.
 // It stops on the first sign of a bot check and never retries by itself.
 // Edge may unload a hidden tab: paste again and run the same ids, it goes on.
 (() => {
@@ -26,21 +26,21 @@
     for (let t = 0; t < secs * 2; t++) { const v = fn(); if (v) return v; await sleep(0.5); }
     return null;
   };
-  const G = window.gleanerGrab = { running: false, stop: false, state: 'idle', results: {}, log: [] };
+  const G = window.rundownGrab = { running: false, stop: false, state: 'idle', results: {}, log: [] };
 
   // Every result also goes into the browser's own storage for youtube.com, so an
-  // unloaded tab loses one video, not the batch. gleanerGrab.forget() empties it.
-  const box = () => caches.open('gleaner-grab');
+  // unloaded tab loses one video, not the batch. rundownGrab.forget() empties it.
+  const box = () => caches.open('rundown-grab');
   const loaded = (async () => {
     for (const r of await (await box()).matchAll()) { const x = await r.json(); G.results[x.id] = x; }
   })();
-  G.forget = () => { G.results = {}; return caches.delete('gleaner-grab'); };
+  G.forget = () => { G.results = {}; return caches.delete('rundown-grab'); };
 
   // Edge freezes a tab nobody touches: a run once stood still for 10 minutes. It
   // leaves alone a page that holds a lock or an open peer connection; this one is
   // to itself and nothing leaves the PC.
   (async () => {
-    navigator.locks.request('gleaner-run', () => new Promise(() => {}));
+    navigator.locks.request('rundown-run', () => new Promise(() => {}));
     const a = new RTCPeerConnection(), b = new RTCPeerConnection();
     a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);
     b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
@@ -159,7 +159,7 @@
         const began = performance.now();
         const res = await grab(id);
         G.results[id] = { ...res, grabbed_at: new Date().toISOString() };
-        await (await box()).put('/gleaner-grab/' + id, new Response(JSON.stringify(G.results[id])));
+        await (await box()).put('/rundown-grab/' + id, new Response(JSON.stringify(G.results[id])));
         G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || '') + ' '
           + Math.round((performance.now() - began) / 1000) + 's'
           + (res.status === 'ok' && !res.heatmap ? ' no page data' : ''));
@@ -179,9 +179,9 @@
   // A link to click, not an automatic download: the browser asks before a page
   // may save several files by itself.
   G.link = name => {
-    document.querySelector('#gleaner-link')?.remove();
+    document.querySelector('#rundown-link')?.remove();
     const a = document.createElement('a');
-    a.id = 'gleaner-link'; a.download = name; a.textContent = 'Save ' + name;
+    a.id = 'rundown-link'; a.download = name; a.textContent = 'Save ' + name;
     a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.values(G.results))], { type: 'application/json' }));
     a.style.cssText = 'position:fixed;top:70px;left:20px;z-index:99999;padding:14px 20px;background:#f0b429;color:#000;font-size:18px';
     document.body.append(a);

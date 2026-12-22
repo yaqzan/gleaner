@@ -6,12 +6,12 @@ stage is resumable and rerunnable.
 ## Data location (plug-and-play contract)
 
 - `wl/` at the repo root is the owner's corpus and is gitignored wholesale
-  (incl. taste.md + channels.md). `gleaner/data.py` decides the board's root
+  (incl. taste.md + channels.md). `rundown/data.py` decides the board's root
   once at server start: `wl/` if it exists, else the read-only fictional
   sample in `examples/wl/` (8 videos, ids `sample000NN`).
 - On the sample, every POST under `/api/wl/` returns 409 `sample_data`
   (middleware guard in server.py); `/api/health` reports `sample_data`.
-- `gleaner init` creates `wl/` with template taste/channels + empty stores;
+- `rundown init` creates `wl/` with template taste/channels + empty stores;
   `init --sample` copies the whole sample. Never overwrites an existing `wl/`.
 - Pipeline scripts use CWD-relative `wl/`: run them from the repo root.
 - Never put real titles/channels/ids into `examples/` or tracked docs.
@@ -22,7 +22,7 @@ stage is resumable and rerunnable.
 |---|---|---|
 | index_enriched.csv | wlrun + infer_added | per-video extraction row: rank (1=newest add), status, title/channel/upload_date, words, wpm inputs, inferred_added, sought_out |
 | transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
-| details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`gleaner/details.py`). Fetched since 2026-12-22 only; nothing reads it yet |
+| details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`rundown/details.py`). Fetched since 2026-12-22 only; nothing reads it yet |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
 | ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, dropped ("Not for me"), user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
@@ -67,13 +67,13 @@ account. It also adds the videos to their YouTube watch history.
 `scripts/edge-grab.js` reads the transcript panel in one tab, 15-35 s between videos;
 `scripts/edge_grab.py` hands out ids, checks results and imports them.
 1. Open a youtube.com/watch page in a new tab, paste edge-grab.js.
-2. `edge_grab.py next -n 25`, then `gleanerGrab.run([...])`. Poll
-   `gleanerGrab.state` and `.log`. The log ends with each video's
-   seconds, about 7-20. `gleanerGrab.awake.readyState` must be `open`: without it Edge
+2. `edge_grab.py next -n 25`, then `rundownGrab.run([...])`. Poll
+   `rundownGrab.state` and `.log`. The log ends with each video's
+   seconds, about 7-20. `rundownGrab.awake.readyState` must be `open`: without it Edge
    freezes the tab, and every check wakes it, so a stall looks fine while you watch.
-3. On `chunk done`: `gleanerGrab.link('gleaner-batch-NN.json')`, click the yellow
-   link, `edge_grab.py take <file>`, delete the file, `gleanerGrab.forget()`.
-   Edge unloads hidden tabs (new tab id, `gleanerGrab` gone, no bot check): results
+3. On `chunk done`: `rundownGrab.link('rundown-batch-NN.json')`, click the yellow
+   link, `edge_grab.py take <file>`, delete the file, `rundownGrab.forget()`.
+   Edge unloads hidden tabs (new tab id, `rundownGrab` gone, no bot check): results
    are kept in the browser, so open the page again, paste, run the same ids.
 4. Any `STOPPED`: save what it has, then leave it for hours. Never solve a
    captcha, never retry straight away.
@@ -85,7 +85,7 @@ local network, which is too much to grant for this.
 
 ## Gist system (Phase 4)
 
-- Prompt contract: `gleaner/prompts/gist.md`. Output sections TITLE → WATCH
+- Prompt contract: `rundown/prompts/gist.md`. Output sections TITLE → WATCH
   VERDICT → GIST → TAKEAWAYS → CREDIBILITY → VISUALS AUDIT → CLAUDE'S TAKE →
   RATINGS json (claude_interest 1–5, claude_score 0–100, predicted_user
   E/I/U, post_grade, post_mode, watch_need + watch_why, expect, purpose,
@@ -110,7 +110,7 @@ local network, which is too much to grant for this.
 
 ## Worth-Elo engine
 
-- `gleaner/recelo.py`: batch Bradley-Terry MAP + Plackett-Luce set
+- `rundown/recelo.py`: batch Bradley-Terry MAP + Plackett-Luce set
   decomposition, sigma posterior, priors seeded from evals→predictions→bands
   on an 800–1200 ladder (PRIOR_SD 0.6 logit). NEVER score a ranking set's
   stored pairs as independent duels — see the Archivist doc for why.

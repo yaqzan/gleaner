@@ -22,7 +22,7 @@ Each video has a latent quality `theta` in logit units:
 
 A tie contributes half a win in each direction. The prior is Gaussian, centred
 on a per-video SEED (see `seed_elo` below - this is the one substantive
-adaptation from Archivist, which seeds from a stored 1-5 face rank; Gleaner has
+adaptation from Archivist, which seeds from a stored 1-5 face rank; Rundown has
 no such fixed rank, so the seed is derived from whatever real signal already
 exists for the video):
 
@@ -31,7 +31,7 @@ exists for the video):
 so a video with no comparisons keeps exactly its seed, and the fit can never
 do worse than the pre-comparison estimate already on file.
 
-PRIOR_SD is 0.6 logit here (looser than Archivist's 0.45) - Gleaner's seeds are
+PRIOR_SD is 0.6 logit here (looser than Archivist's 0.45) - Rundown's seeds are
 weaker guesses (a self-reported average, a predicted trio, or a coarse grade
 band) than Archivist's curated face ranks, so the prior should let evidence
 override them faster.
@@ -67,14 +67,14 @@ from collections import namedtuple
 import numpy as np
 
 # -- scale constants ----------------------------------------------------------
-# Display scale: a 4-point-per-band ladder (matches Gleaner's existing S/A/B/C/D
+# Display scale: a 4-point-per-band ladder (matches Rundown's existing S/A/B/C/D
 # grade bands one-to-one, so an Elo score always sits in a familiar range).
 ELO_PER_LOGIT = 400.0 / math.log(10.0)  # 173.72
 ELO_BASE = 1000.0
 DEFAULT_SEED_ELO = 1000.0
 
 # Prior SD in logit units. Archivist's face-rank prior (0.45) is a curated,
-# human-assigned tier - a comparatively strong signal. Gleaner's seed is
+# human-assigned tier - a comparatively strong signal. Rundown's seed is
 # whichever of three progressively weaker signals is available (see
 # seed_elo_for_video in server.py): a real self-reported average, a
 # calibrated prediction, or a coarse pre-grade band midpoint. A looser prior
@@ -88,15 +88,15 @@ _DAMPING = 0.9  # under-relax the Newton step; diagonal-Newton ignores
 
 Fit = namedtuple('Fit', 'scores sigmas iterations converged')
 
-# Ordinal band map for select_set's tier-fence/boundary-bias logic (Gleaner's
+# Ordinal band map for select_set's tier-fence/boundary-bias logic (Rundown's
 # equivalent of Archivist's stored 1-5 face rank) - the discrete S/A/B/C/D
-# grade bands already in use elsewhere in this codebase (gleaner/static/wl.html
+# grade bands already in use elsewhere in this codebase (rundown/static/wl.html
 # GRADE_ORDER), reused here rather than inventing a parallel concept.
 BAND_ORDER = {'D': 1, 'C': 2, 'B': 3, 'A': 4, 'S': 5}
 
 # Increment 19 item 3's spot-check trickle needs "how close is this video to
 # a band boundary" - the same question Archivist's tier_bounds/boundary_margin
-# answer for face tiers, ported here now that Gleaner has a real use for it
+# answer for face tiers, ported here now that Rundown has a real use for it
 # (deliberately left out of the initial port, since nothing needed it yet). Same 100-Elo-apart
 # spacing as the display ladder (seed_from_1to5/seed_from_0to100 span
 # 800-1200 too), so a band's bounds sit exactly midway to its neighbours.
@@ -120,7 +120,7 @@ def seed_from_1to5(value: float) -> float:
 
 def seed_from_0to100(value: float) -> float:
     """Map a continuous 0-100 value (pre-gist grade band midpoint, e.g.
-    gleaner/static/wl.html's GRADE_MIDPOINT) onto the SAME 800-1200 ladder."""
+    rundown/static/wl.html's GRADE_MIDPOINT) onto the SAME 800-1200 ladder."""
     return 800.0 + float(value) / 100.0 * 400.0
 
 

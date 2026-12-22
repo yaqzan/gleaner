@@ -1,6 +1,6 @@
 """Transcripts through your own signed-in browser, for when YouTube blocks wlrun.
 
-    python scripts/edge_grab.py next [-n 25]        # ids for gleanerGrab.run
+    python scripts/edge_grab.py next [-n 25]        # ids for rundownGrab.run
     python scripts/edge_grab.py take FILE           # store a saved batch
     python scripts/edge_grab.py status
     python scripts/edge_grab.py import [--apply]    # into index.csv + transcripts/
@@ -24,12 +24,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from gleaner.details import FIELDS, write_details  # noqa: E402
-from gleaner.extractors.browser import _ts_to_seconds  # noqa: E402
-from gleaner.models import Segment, TranscriptResult  # noqa: E402
-from gleaner.prompt import build_header, build_output  # noqa: E402
-from gleaner.videoid import canonical_url  # noqa: E402
-from gleaner.wlrun import _TERMINAL, _append_row, _excerpt, _load_resume, _read_sources  # noqa: E402
+from rundown.details import FIELDS, write_details  # noqa: E402
+from rundown.extractors.browser import _ts_to_seconds  # noqa: E402
+from rundown.models import Segment, TranscriptResult  # noqa: E402
+from rundown.prompt import build_header, build_output  # noqa: E402
+from rundown.videoid import canonical_url  # noqa: E402
+from rundown.wlrun import _TERMINAL, _append_row, _excerpt, _load_resume, _read_sources  # noqa: E402
 
 ROOT = Path("wl")
 EDGE = ROOT / "edge"

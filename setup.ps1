@@ -20,5 +20,5 @@ if (-not (Test-Path .venv)) {
 
 Write-Host ""
 Write-Host "Done. Try:"
-Write-Host "  .\gleaner.cmd https://www.youtube.com/watch?v=..."
-Write-Host "  .\gleaner.cmd --serve    # web app at http://127.0.0.1:7778"
+Write-Host "  .\rundown.cmd https://www.youtube.com/watch?v=..."
+Write-Host "  .\rundown.cmd --serve    # web app at http://127.0.0.1:7778"

@@ -1,10 +1,10 @@
-# Keeping Gleaner up on Windows
+# Keeping Rundown up on Windows
 
-Optional. If you only run Gleaner while you're using it, skip this folder.
+Optional. If you only run Rundown while you're using it, skip this folder.
 
 | Piece | What it does |
 | --- | --- |
-| **app** | The web app on `127.0.0.1:7778` (`gleaner.cmd --serve`). |
+| **app** | The web app on `127.0.0.1:7778` (`rundown.cmd --serve`). |
 | **tunnel** | Optional Cloudflare tunnel, configured in `ops\cloudflared-config.yml` (copy it from `ops\cloudflared-config.example.yml`). |
 | **watchdog** | `watchdog.ps1`, every 5 min + at logon: checks the app's `/api/health` and the tunnel process, and restarts whichever is down. |
 
@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File ops\windows\install-tasks.ps1 -Controll
 ```
 
 Every parameter (`-Port`, `-Tunnel`, `-Controller`, `-AppService`, `-TunnelService`, `-Python`)
-can also live in `.env` as `GLEANER_WATCHDOG_PORT`, `GLEANER_WATCHDOG_TUNNEL` and so on, which
+can also live in `.env` as `RUNDOWN_WATCHDOG_PORT`, `RUNDOWN_WATCHDOG_TUNNEL` and so on, which
 keeps machine-specific values out of the task itself.
 
 Logs go to `ops\windows\logs\` (gitignored). `uninstall-tasks.ps1` removes the task.

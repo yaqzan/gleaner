@@ -1,7 +1,4 @@
-# /wl board conventions (gleaner/static/wl.html)
-
-The product is called **Rundown** (owner, 2026-12-22). Only what people see says so: repo, CLI,
-`GLEANER_*` settings, `gleaner-*` localStorage keys and services keep the old name until the cutover.
+# /wl board conventions (rundown/static/wl.html)
 
 Single-file vanilla JS, light only. Design C, "the run sheet" (owner's pick, 2026-12-22): the
 ranked list on the left, an always-open reader on the right. Below 900px the reader is a full-screen
@@ -99,7 +96,7 @@ last-placed item); drag to tie or insert; Backspace/S/Z. Auto-submit is an event
 submit lock released only after the next set lands. The double-submit bug it prevents is in the
 Archivist doc; never reintroduce it. Set priority: unplaced, then high sigma, then a 12% spot check.
 
-## Server surface (gleaner/server.py)
+## Server surface (rundown/server.py)
 
 `/api/wl/`: list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
 rec_elo), rate, eval, queue, gist, excerpt, rank-set, rank-set-result, rank-set-undo. Auth =

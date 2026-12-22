@@ -2,7 +2,7 @@
 resumable index.csv, so an interrupted run can be re-launched against the
 same --out dir without redoing finished work.
 
-    gleaner wlrun --file wl.txt --out wl
+    rundown wlrun --file wl.txt --out wl
 """
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def run(argv: list[str] | None = None) -> int:
         pass
 
     p = argparse.ArgumentParser(
-        prog="gleaner wlrun",
+        prog="rundown wlrun",
         description="Phase-1 sweep over a Watch Later URL list: transcripts + excerpts "
                     "+ a resumable index.csv.",
     )

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from gleaner import data
+from rundown import data
 
 
 class TestInit(unittest.TestCase):

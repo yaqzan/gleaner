@@ -1,15 +1,15 @@
-# Gleaner watchdog - keeps the app (and its tunnel, if you run one) alive on Windows.
-# Registered by install-tasks.ps1 as "Gleaner Watchdog" (every 5 min + at logon).
+# Rundown watchdog - keeps the app (and its tunnel, if you run one) alive on Windows.
+# Registered by install-tasks.ps1 as "Rundown Watchdog" (every 5 min + at logon).
 #
 # Probe cheaply FIRST, act only on pieces that are actually down. Two modes:
 #   -Controller <script>  hand restarts to your own service controller, called as
 #                         `<script> start -Service <AppService>|<TunnelService>`
-#   (no controller)       start `python -m gleaner --serve` and, when
+#   (no controller)       start `python -m rundown --serve` and, when
 #                         ops\cloudflared-config.yml exists, `cloudflared tunnel run`
 # Never capture controller output: its Start-Process children hold inherited
 # pipes open (the '| Out-Null' form once wedged a watchdog task for 8+ hours).
 #
-# Settings come from, in order: a parameter, a GLEANER_WATCHDOG_* line in the
+# Settings come from, in order: a parameter, a RUNDOWN_WATCHDOG_* line in the
 # repo's .env, then the defaults below. The .env route lets a task registered
 # with no arguments pick up machine-specific values.
 #
@@ -47,7 +47,7 @@ function Get-DotEnv {
 function Resolve-Setting {
     param([string]$Given, [string]$Key, [string]$Default)
     if ($Given) { return $Given }
-    $fromEnv = Get-DotEnv "GLEANER_WATCHDOG_$Key"
+    $fromEnv = Get-DotEnv "RUNDOWN_WATCHDOG_$Key"
     if ($fromEnv) { return $fromEnv }
     return $Default
 }
@@ -56,10 +56,10 @@ $defaultPython = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path $defaultPython)) { $defaultPython = 'python' }
 
 $Port = [int](Resolve-Setting $(if ($Port) { "$Port" } else { '' }) 'PORT' '7778')
-$Tunnel = Resolve-Setting $Tunnel 'TUNNEL' 'gleaner'
+$Tunnel = Resolve-Setting $Tunnel 'TUNNEL' 'rundown'
 $Controller = Resolve-Setting $Controller 'CONTROLLER' ''
-$AppService = Resolve-Setting $AppService 'APP_SERVICE' 'gleaner'
-$TunnelService = Resolve-Setting $TunnelService 'TUNNEL_SERVICE' 'gleaner-tunnel'
+$AppService = Resolve-Setting $AppService 'APP_SERVICE' 'rundown'
+$TunnelService = Resolve-Setting $TunnelService 'TUNNEL_SERVICE' 'rundown-tunnel'
 $Python = Resolve-Setting $Python 'PYTHON' $defaultPython
 
 function Write-Log {
@@ -93,7 +93,7 @@ function Start-Piece {
         Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass',
             '-File', $Controller, 'start', '-Service', $Svc -WindowStyle Hidden -Wait
     } elseif ($Svc -eq $AppService) {
-        Start-Process $Python -ArgumentList '-u', '-m', 'gleaner', '--serve', '--port', $Port `
+        Start-Process $Python -ArgumentList '-u', '-m', 'rundown', '--serve', '--port', $Port `
             -WorkingDirectory $Root -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $LogDir 'app.log') -RedirectStandardError (Join-Path $LogDir 'app.err.log')
     } else {

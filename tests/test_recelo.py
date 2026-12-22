@@ -1,7 +1,7 @@
-"""Unit tests for gleaner/recelo.py - ported from Archivist's pure-math scorer
+"""Unit tests for rundown/recelo.py - ported from Archivist's pure-math scorer
 tests (archiver/tests/face_rank_test.py), adapted for recelo's actual API
 (explicit continuous `seeds` rather than a discrete 1-5 `faces` lookup - see
-recelo.py's own docstring for why Gleaner's seeding is continuous where
+recelo.py's own docstring for why Rundown's seeding is continuous where
 Archivist's is a curated discrete tier) and for unittest rather than pytest -
 this project's documented test command is `unittest discover tests`
 (CLAUDE.md) and pytest is not among its dependencies; adding it wasn't part
@@ -17,14 +17,14 @@ report) since nothing needed "how far is this video from a band boundary"
 yet - increment 19's spot-check trickle (server.py's rank-set priority
 computation) does, so they're ported now (untested here since the 2026-12-21 trim).
 Archivist's is_contested/is_settled and the rest of ITS audit-mode surface
-(reviewing whether pre-existing tier LABELS are wrong) still has no Gleaner
+(reviewing whether pre-existing tier LABELS are wrong) still has no Rundown
 equivalent and stays out - a different question from "place this video".
 """
 
 import unittest
 
 
-from gleaner import recelo
+from rundown import recelo
 
 
 def _ids(n):

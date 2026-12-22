@@ -39,7 +39,7 @@ def fetch(video_id: str, langs: tuple[str, ...] = ("en",)) -> StrategyOutput:
     # Live-browser cookies beat the exported file for age-gated videos
     # (mirrors Archivist: on Windows only Firefox is readable; Chrome/Edge
     # use app-bound encryption yt-dlp can't decrypt).
-    browser = config.get("GLEANER_COOKIES_BROWSER")
+    browser = config.get("RUNDOWN_COOKIES_BROWSER")
     if browser:
         opts["cookiesfrombrowser"] = (browser,)
     else:

@@ -143,13 +143,13 @@
 </main>
 
 <script>
-  // Settings saved before the Scribe -> Gleaner rename lived under 'scribe-*'
+  // Settings saved before the Gleaner -> Rundown rename lived under 'gleaner-*'
   // keys; copy them over once so a same-origin upgrade keeps the key and prefs.
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('scribe-') && localStorage.getItem('gleaner-' + k.slice(7)) === null) {
-        localStorage.setItem('gleaner-' + k.slice(7), localStorage.getItem(k));
+      if (k && k.startsWith('gleaner-') && localStorage.getItem('rundown-' + k.slice(8)) === null) {
+        localStorage.setItem('rundown-' + k.slice(8), localStorage.getItem(k));
       }
     }
   } catch (e) { /* storage blocked: nothing to carry over */ }
@@ -159,22 +159,22 @@
   // One-time key provisioning: open /#key=XXXX once and it's stored locally.
   // (Fragments never leave the browser, so the key stays out of server logs.)
   if (location.hash.startsWith('#key=')) {
-    localStorage.setItem('gleaner-key', decodeURIComponent(location.hash.slice(5)));
+    localStorage.setItem('rundown-key', decodeURIComponent(location.hash.slice(5)));
     history.replaceState(null, '', location.pathname + location.search);
   }
-  $('apikey').value = localStorage.getItem('gleaner-key') || '';
+  $('apikey').value = localStorage.getItem('rundown-key') || '';
   $('apikey').addEventListener('change', () =>
-    localStorage.setItem('gleaner-key', $('apikey').value.trim()));
+    localStorage.setItem('rundown-key', $('apikey').value.trim()));
 
   const opts = { strategy: $('strategy'), timestamps: $('timestamps'), header: $('header') };
   try {
-    const saved = JSON.parse(localStorage.getItem('gleaner-opts') || '{}');
+    const saved = JSON.parse(localStorage.getItem('rundown-opts') || '{}');
     if (saved.strategy) opts.strategy.value = saved.strategy;
     if ('timestamps' in saved) opts.timestamps.checked = saved.timestamps;
     if ('header' in saved) opts.header.checked = saved.header;
   } catch (e) {}
   function saveOpts() {
-    localStorage.setItem('gleaner-opts', JSON.stringify({
+    localStorage.setItem('rundown-opts', JSON.stringify({
       strategy: opts.strategy.value,
       timestamps: opts.timestamps.checked,
       header: opts.header.checked,
@@ -245,7 +245,7 @@
     d = null;
     try {
       const qs = new URLSearchParams({ url, strategy: opts.strategy.value });
-      const key = localStorage.getItem('gleaner-key') || '';
+      const key = localStorage.getItem('rundown-key') || '';
       const r = await fetch('/api/transcript?' + qs,
                             key ? { headers: { 'X-API-Key': key } } : {});
       const j = await r.json();

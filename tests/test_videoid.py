@@ -1,6 +1,6 @@
 import unittest
 
-from gleaner.videoid import parse_video_id
+from rundown.videoid import parse_video_id
 
 
 class TestParseVideoId(unittest.TestCase):

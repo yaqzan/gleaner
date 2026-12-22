@@ -13,7 +13,7 @@ ops/windows/logs/
 /wl/
 /wl.txt
 /wl-*.txt
-gleaner/prompts/triage.md
+rundown/prompts/triage.md
 ops/cloudflared-config.yml
 .claude/launch.json
 
