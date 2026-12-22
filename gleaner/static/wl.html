@@ -165,7 +165,7 @@
   .grades button { flex: 1; height: 46px; border: 1.5px solid var(--edge); border-radius: 2px; background: transparent; font-size: 18px; font-weight: 800; }
   .grades button:hover { border-color: var(--ink); }
   .grades button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .acts { display: flex; gap: 8px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .big { height: 50px; padding: 0 20px; border-radius: 2px; border: 1.5px solid var(--ink); background: var(--paper); font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
   .big:hover { background: var(--ground); }
   .big.primary { flex: 1; border-color: var(--red); background: var(--red); color: #fff; font-size: 17px; }
@@ -261,6 +261,7 @@
     .readtitle { font-size: 24px; }
     .readfoot { padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); }
     .big { padding: 0 16px; }
+    .big[data-action="drop"] { flex: 1; height: 44px; }
 
     .filterpanel { inset: auto 0 0 0; width: auto; max-width: none; max-height: 82vh; border-width: 1.5px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s .2s; }
     .filterpanel.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
@@ -346,7 +347,7 @@
   <button type="button" class="linkbtn" id="guessClear">Clear my guess</button>
 </div>
 
-<div class="toast" id="placeToast" style="display:none"><span>Rank it against the others?</span><button type="button" id="placeToastBtn">Compare now</button></div>
+<div class="toast" id="toast" role="status" style="display:none"><span id="toastText"></span><button type="button" id="toastBtn"></button></div>
 
 <div class="authbanner" id="authBanner">
   <div class="authbox">
@@ -472,7 +473,7 @@
     { key: 'watch', label: 'Watch', predicate: v => !v.watched && !isGone(v) && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')) },
     { key: 'consumed', label: 'Done', predicate: v => v.watched === true },
   ];
-  const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via };
+  const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via && !v.dropped };
   let selectedPreset = localStorage.getItem('gleaner-wl-preset') || 'all';
   if (!TABS.some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_TAB.key) selectedPreset = 'all';
 
@@ -652,6 +653,7 @@
     unrated: v => !v.rating,
     watched: v => v.watched === true,
     gone: v => isGone(v),
+    dropped: v => v.dropped === true,
     gists: v => v.has_gist === true,
     evaluated: v => hasEval(v),
     unevaled: v => v.has_gist === true && !hasEval(v),
@@ -675,6 +677,7 @@
     rated: ['rated', 'unrated'],
     done: ['watched'],
     gone: ['gone'],
+    dropped: ['dropped'],
     gist: ['gists', 'evaluated', 'unevaled'],
     queue: ['queued'],
     grade: ['S', 'A', 'B', 'C', 'D'],
@@ -687,14 +690,14 @@
   DIM_KEYS.forEach(dim => CHIP_DIMENSIONS[dim].forEach(k => { KEY_TO_DIM[k] = dim; }));
 
   const CHIP_BASE_ORDER = [
-    'ok', 'no-transcript', 'rated', 'unrated', 'watched', 'gone',
+    'ok', 'no-transcript', 'rated', 'unrated', 'watched', 'gone', 'dropped',
     'gists', 'evaluated', 'unevaled', 'queued',
     'S', 'A', 'B', 'C', 'D',
     'wn-essential', 'wn-adds', 'wn-covered', 'claude-hi',
   ];
   const CHIP_LABELS = {
     ok: 'has transcript', 'no-transcript': 'no transcript', rated: 'graded or guessed by you', unrated: 'no grade from you',
-    watched: 'done', gone: 'gone from YouTube', gists: 'has a gist', evaluated: 'scored', unevaled: 'gist, not scored',
+    watched: 'done', gone: 'gone from YouTube', dropped: 'not for me', gists: 'has a gist', evaluated: 'scored', unevaled: 'gist, not scored',
     queued: 'gist queued', gist: 'read', 'wn-essential': 'needed', 'wn-adds': 'adds a bit', 'wn-covered': 'not needed',
     'claude-hi': 'Claude liked it',
   };
@@ -718,13 +721,16 @@
 
   function isChipActive(key) { return selectedFilters.has(key); }
 
+  // "Not for me" videos show up only under their own filter (or by pasted link).
+  function isHidden(v) { return v.dropped === true && !selectedFilters.has('dropped'); }
+
   function chipCount(key) {
     const ownDim = KEY_TO_DIM[key];
     const pred = CHIP_PREDICATES[key];
     let n = 0;
     for (let i = 0; i < allVideos.length; i++) {
       const v = allVideos[i];
-      if (!pred(v)) continue;
+      if (!pred(v) || (key !== 'dropped' && isHidden(v))) continue;
       let ok = true;
       for (const dim of DIM_KEYS) {
         if (dim === ownDim) continue;
@@ -1292,7 +1298,7 @@
 
     const term = searchTerm.trim().toLowerCase();
     let list = linkId ? allVideos.filter(v => v.id === linkId)
-      : allVideos.filter(v => matchesSearch(v, term) && matchesFilter(v) && presetMatches(v));
+      : allVideos.filter(v => !isHidden(v) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v));
     if (selectedPreset === 'consumed' && consumedSortDim === 'worth') {
       list.sort((a, b) => cmpMissingLast(a.rec_elo, b.rec_elo, (x, y) => y - x));
     } else if (selectedPreset === 'consumed') {
@@ -1362,6 +1368,7 @@
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
+    if (v.dropped) parts.push('<span class="flag">not for me</span>');
     if (isGone(v)) parts.push('<span class="flag" title="Private or deleted on YouTube">gone</span>');
     // The user un-marking it done beats the inference.
     else if (v.left === 'removed' && v.watched) parts.push('<span title="You took it off Watch Later">likely watched</span>');
@@ -1514,7 +1521,7 @@
   // The next unfinished video after this one in the order on screen.
   function nextUnfinished(id) {
     const i = filtered.findIndex(v => v.id === id);
-    const open = v => !v.watched && v.id !== id;
+    const open = v => !v.watched && !v.dropped && v.id !== id;
     return filtered.slice(i + 1).find(open) || filtered.slice(0, Math.max(0, i)).find(open) || null;
   }
 
@@ -1598,34 +1605,67 @@
     if (selectedId === v.id) renderReader(v);
   }
 
-  // -- "compare now" toast -------------------------------------------------------------
-  let placeToastTimer = null;
-  function showPlaceToast(videoId) {
-    clearTimeout(placeToastTimer);
-    const toast = $('placeToast');
-    toast.dataset.anchorId = videoId;
+  // "Not for me": out of every list, without counting as watched or as a grade.
+  async function setDropped(v, on) {
+    if (saving.has(v.id)) return;
+    saving.add(v.id);
+    const next = on ? nextUnfinished(v.id) : null;
+    setStatus('');
+    if (selectedId === v.id) $('readFoot').querySelectorAll('.big').forEach(b => { b.disabled = true; });
+    try {
+      await post('/api/wl/rate', { video_id: v.id, dropped: on || null });
+    } catch (e) {
+      saving.delete(v.id);
+      if (selectedId === v.id) renderFoot(v);
+      saveFailed(v.id, "Couldn't change it: " + e.message + '. Try again.');
+      return;
+    }
+    saving.delete(v.id);
+    v.dropped = on;
+    renderFilterRow();
+    renderTabs();
+    if (selectedId === v.id) {
+      if (next) selectVideo(next.id, true); else if (on && isMobileWidth()) closeReader(); else renderReader(v);
+    }
+    renderBoard({ keep: true });
+    if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, async () => { await setDropped(v, false); if (!v.dropped) selectVideo(v.id, true); });
+  }
+
+  // -- toast: one line and one button -------------------------------------------------------
+  let toastTimer = null, toastAction = null;
+  function showToast(text, label, ms, action) {
+    clearTimeout(toastTimer);
+    const toast = $('toast');
+    toastAction = action;
+    $('toastText').textContent = text;
+    $('toastBtn').textContent = label;
     toast.style.display = 'flex';
     // Force layout before adding .show so the opacity/transform transition
     // actually plays (setting display + class in the same tick can collapse
     // into one paint with no visible transition otherwise).
     void toast.offsetWidth;
     toast.classList.add('show');
-    placeToastTimer = setTimeout(hidePlaceToast, 3000);
+    toastTimer = setTimeout(hideToast, ms);
   }
-  function hidePlaceToast() {
-    clearTimeout(placeToastTimer);
-    placeToastTimer = null;
-    const toast = $('placeToast');
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    const toast = $('toast');
     toast.classList.remove('show');
     setTimeout(() => { if (!toast.classList.contains('show')) toast.style.display = 'none'; }, 220);
   }
-  $('placeToastBtn').addEventListener('click', () => {
-    const anchorId = $('placeToast').dataset.anchorId;
-    hidePlaceToast();
+  $('toastBtn').addEventListener('click', () => {
+    const action = toastAction;
+    toastAction = null; // a double click runs it once
+    hideToast();
+    if (action) action();
+  });
+  function showPlaceToast(anchorId) { showToast('Rank it against the others?', 'Compare now', 3000, () => openCompareOn(anchorId)); }
+  function openCompareOn(anchorId) {
     selectedPreset = 'consumed';
     localStorage.setItem('gleaner-wl-preset', selectedPreset);
     setCompareMode(true, anchorId);
-  });
+  }
 
   // -- gist / transcript sample ----------------------------------------------------------
   // Only a real answer (200, or 404 = there is none) is cached; a failure can be retried.
@@ -1847,14 +1887,17 @@
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
     const total = minutes(v);
-    const done = v.watched
+    const done = v.dropped
+      ? '<button type="button" class="big" style="flex:1" data-action="undrop">Not for me. Bring it back?</button>'
+      : v.watched
       ? '<button type="button" class="big" style="flex:1" data-action="undone">Done. Put it back?</button>'
       : '<button type="button" class="big primary" data-action="done">' + (v.has_gist && via === 'watched' ? 'Watched, next one' : 'Done, next one') + '</button>';
     const watch = isGone(v) ? '' : '<button type="button" class="big" data-action="watch">' + glyph('watch') + 'Watch' + (total ? ' ' + total + ' min' : '') + '</button>';
+    const drop = v.watched || v.dropped ? '' : '<button type="button" class="big" data-action="drop">Not for me</button>';
     const f = $('readFoot').contains(document.activeElement) ? document.activeElement.dataset : {};
     $('readFoot').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your grade' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
       '<div class="grades" role="group" aria-label="' + (read ? 'Your grade' : 'Your guess') + '">' + gradeButtonsHTML(read && !isOwnVerdict(v) ? null : v.rating) + '</div>' +
-      '<div class="acts">' + done + watch + '</div><p class="status" id="readStatus" role="status"></p>';
+      '<div class="acts">' + done + watch + drop + '</div><p class="status" id="readStatus" role="status"></p>';
     $('readFoot').hidden = false;
     const again = f.grade ? '[data-grade="' + f.grade + '"]' : f.action ? '[data-action="' + f.action + '"]' : '';
     if (again && $('readFoot').querySelector(again)) $('readFoot').querySelector(again).focus({ preventScroll: true });
@@ -1875,12 +1918,12 @@
       const meters = ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join('');
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') +
         needHTML(v) + '<div class="prose" id="readBody"><p class="dim">Loading the gist…</p></div>' +
-        (meters ? '<div class="meters">' + meters + '</div>' : '') + scoreFormHTML(v);
+        (meters ? '<div class="meters">' + meters + '</div>' : '') + (v.dropped ? '' : scoreFormHTML(v));
     } else {
       html += (v.pitch ? '<p class="lede">' + esc(v.pitch) + '</p>' : '') +
         (v.reason && !isSlug(v.reason) ? '<p class="prose">' + esc(v.reason) + '</p>' : '') +
         '<p class="dim">' + (v.queued ? 'No gist yet. It is in the queue.' : 'No gist yet.') + '</p>' +
-        '<div><button type="button" class="big" data-action="queue">' + glyph('read') + (v.queued ? 'Take it off the gist queue' : 'Queue a gist') + '</button></div>' +
+        (v.dropped ? '' : '<div><button type="button" class="big" data-action="queue">' + glyph('read') + (v.queued ? 'Take it off the gist queue' : 'Queue a gist') + '</button></div>') +
         (v.has_excerpt ? '<div><button type="button" class="linkbtn" data-action="sample">Show a piece of the transcript</button></div>' : '');
     }
     $('readScroll').innerHTML = html;
@@ -1933,6 +1976,8 @@
       case 'watch': openOnYouTube(v.id); break;
       case 'done': saveDone(v); break;
       case 'undone': markNotDone(v); break;
+      case 'drop': setDropped(v, true); break;
+      case 'undrop': setDropped(v, false); break;
       case 'save-scores': saveScores(v); break;
       case 'queue': toggleQueue(v.id); break;
       case 'sample': showSample(act, v.id); break;

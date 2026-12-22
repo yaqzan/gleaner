@@ -1,6 +1,7 @@
 """Manage the gist queue (wl/gist-queue.json).
 
     python scripts/gist_queue.py next        -> JSON of first pending, or NONE
+                                              (passes over "Not for me" videos)
     python scripts/gist_queue.py done <id>   -> mark done
     python scripts/gist_queue.py skip <id> "<reason>"
     python scripts/gist_queue.py add <id>    -> user-forced, inserts at FRONT
@@ -35,7 +36,10 @@ def main(argv: list[str]) -> int:
     data = load()
 
     if cmd == "next":
-        pending = [e for e in data["queue"] if e.get("status") == "pending"]
+        rp = Path("wl/ratings.json")
+        ratings = json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
+        pending = [e for e in data["queue"] if e.get("status") == "pending"
+                   and not ratings.get(e["video_id"], {}).get("dropped")]
         print(json.dumps(pending[0]) if pending else "NONE")
         return 0
 

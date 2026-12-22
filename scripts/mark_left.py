@@ -8,7 +8,8 @@ the list is one of two things:
   removed  still on YouTube, so you took it off: counts as watched
   gone     private or deleted, so YouTube took it off: not watched
 Labels go in wl/left.json; `removed` also sets watched:true in ratings.json,
-unless that video already has a watched value (yours wins). Videos already
+unless that video already has a watched value (yours wins) or is marked
+"Not for me" (taking it off the list is not watching it). Videos already
 labelled are left alone. One that is back on the list loses its label, and the
 watched mark too if this script was what set it.
 """
@@ -68,7 +69,8 @@ def apply_labels(states: dict[str, str], left: dict, ratings: dict, today: str) 
         if state not in ("removed", "gone"):
             continue
         left[vid] = {"state": state, "noticed": today}
-        if state == "removed" and "watched" not in ratings.get(vid, {}):
+        entry = ratings.get(vid, {})
+        if state == "removed" and "watched" not in entry and not entry.get("dropped"):
             ratings.setdefault(vid, {})["watched"] = True
             left[vid]["set_watched"] = True
 

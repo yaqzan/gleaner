@@ -1,6 +1,6 @@
 """Curate the initial gist queue: diverse, high-value, cheap-to-tune videos.
 
-Rules: transcript exists; no gist yet; runtime <= 30 min (long videos wait
+Rules: transcript exists; no gist yet; not marked "Not for me"; runtime <= 30 min (long videos wait
 until the engine is tuned); effective mode gist/either only (visual-required
 watch content is skipped - the board's force-queue button overrides); user
 ratings >= B lead; provisionals fill by score; diversity caps (max 2/channel,
@@ -35,7 +35,7 @@ def main() -> int:
         r = idx.get(vid)
         if not r or r["status"] != "ok" or not r.get("transcript_file"):
             continue
-        if vid in gisted:
+        if vid in gisted or ratings.get(vid, {}).get("dropped"):
             continue
         dur = float(r["duration_s"]) if r.get("duration_s") else 0
         if not dur or dur > MAX_RUNTIME_S:

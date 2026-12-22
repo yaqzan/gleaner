@@ -8,7 +8,7 @@ Endpoints:
   GET /go                  - plain text        (API key if configured)
   GET /wl                  - Watch Later board UI (public)
   GET /api/wl/list         - Watch Later board data      (API key if configured)
-  POST /api/wl/rate        - set/clear rating/mode/stage/watched/user_score (API key if configured)
+  POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (API key if configured)
   GET /api/wl/gist         - per-video gist/summary text  (API key if configured)
   GET /api/wl/excerpt      - per-video transcript excerpt (API key if configured)
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
@@ -252,7 +252,7 @@ _WL_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _WL_RATING_LETTERS = {"S", "A", "B", "C", "D"}
 _WL_MODE_VALUES = {"watch", "gist"}
 _WL_STAGE_VALUES = {"pre", "post"}
-_WL_EDITABLE_FIELDS = ("rating", "mode", "stage", "watched", "user_score")
+_WL_EDITABLE_FIELDS = ("rating", "mode", "stage", "watched", "dropped", "user_score")
 _WL_WATCH_NEED_VALUES = {"gist-was-enough", "watch-added", "watch-essential"}
 _WL_EVAL_STAR_FIELDS = ("enjoyment", "interest", "utility")
 # consumed_via (increment 16): "watched"|"gisted"|None - HOW an eval's auto-
@@ -978,6 +978,9 @@ def _wl_build_payload() -> dict:
             "user_mode": user_mode,
             "stage": stage,
             "watched": watched,
+            # "Not for me". Watched wins, so a Done from a stale tab never leaves a
+            # finished video hidden.
+            "dropped": rating_entry.get("dropped") is True and not watched,
             "user_score": user_score,
             "has_gist": has_gist,
             "has_excerpt": vid in excerpt_ids,
@@ -1031,6 +1034,7 @@ class _WlRateBody(BaseModel):
     mode: str | None = None
     stage: str | None = None
     watched: bool | None = None
+    dropped: bool | None = None  # "Not for me": hidden, not watched, says nothing about the grade
     user_score: float | None = None
 
 
@@ -1101,7 +1105,7 @@ def wl_rate(body: _WlRateBody):
     if not present:
         return JSONResponse(
             {"ok": False, "error": "bad_body",
-             "message": "at least one of rating/mode/stage/watched/user_score must be present"},
+             "message": "at least one of rating/mode/stage/watched/dropped/user_score must be present"},
             status_code=400,
         )
     if "rating" in present and body.rating is not None and body.rating not in _WL_RATING_LETTERS:
@@ -1125,7 +1129,7 @@ def wl_rate(body: _WlRateBody):
              "message": "user_score must be a number 0-100 or null"},
             status_code=400,
         )
-    # watched is typed bool | None on the model itself, so pydantic already rejects
+    # watched and dropped are typed bool | None on the model itself, so pydantic already rejects
     # non-boolean JSON values (422) before this handler ever runs.
 
     known_ids = {v["id"] for v in _wl_payload()["videos"]}

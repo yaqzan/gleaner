@@ -50,7 +50,8 @@ wl.txt, add the number of new videos to every existing wl_rank in index.csv, or
 new and old rows share ranks. Then `python scripts/mark_left.py [--apply]`.
 
 Owner rule (2026-12-22): a video that left the list was watched, unless YouTube
-took it down, which is `gone` and not watched. Both vanish from the list the same
+took it down, which is `gone` and not watched, or it was marked "Not for me"
+(`dropped` in ratings.json), which is never watched. Both vanish from the list the same
 way, so mark_left asks YouTube about each one. A half-loaded list would mark the
 backlog watched, so it refuses when the oldest known video is missing (a short
 load always loses that end; `--tail-ok` if it really is gone) or over 100 left at
@@ -104,7 +105,8 @@ local network, which is too much to grant for this.
 - User evals are suggestions from a self-described fickle human: single
   outliers don't move the model, repeated signals do.
 - Everything on the list passed the user's interest bar once: grade asks
-  "how interesting", never "whether". `taste-mismatch` is rare.
+  "how interesting", never "whether". Not wanting it is `dropped` ("Not for me"),
+  never a low grade; the gist queue passes over those. `taste-mismatch` is rare.
 
 ## Worth-Elo engine
 

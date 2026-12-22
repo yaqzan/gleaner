@@ -65,6 +65,9 @@ Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch
 - **Done, next one** saves `watched` + `consumed_via` + touched scores, then opens the next
   unfinished video in the order on screen. `consumed_via` is `watched` if Watch was pressed for that
   video in this browser, else `gisted`; the button and the score form both show it, the form changes it.
+- **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere, then opens the next one, with
+  Undo for 8 seconds. It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
+  Compare. The "not for me" filter shows them, each with "Bring it back?"; a pasted link finds one too.
 - Scores on an unfinished video are saved by Done; "Save scores" exists only on done ones (scores
   without `consumed_via` land in Backfill).
 - Only touched score fields are sent. Fractions from dragging (3.5) match no button, so sending the
@@ -72,7 +75,7 @@ Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch
 - A failed save rolls back and says so in the foot; if they've moved on, it names the video there
   and at the top of the list. The Done lock is per video, so a slow save never swallows the next Done.
 - The second half of a double click is ignored (it would undo the first).
-- From 4 done videos, Done shows "Compare now" (anchors that video). It sits under the header: at the
+- From 4 done videos, Done shows "Compare now" (anchors that video). The toast (shared with Undo) sits under the header: at the
   bottom it covered Done and Watch.
 - A failed gist load is not cached.
 - Re-renders after one video changes use `renderBoard({keep:true})`: holds scroll and depth.
@@ -107,6 +110,7 @@ never a 500.
   `pre_user_score` (first one wins, kept even when the verdict is cleared). The page sends `stage: post`
   with a clear too, so clearing a guess after reading files it. Guesses calibrate the
   pre-gist grades; test: `tests/test_ratings.py`.
+- `dropped` and `watched` both set (a Done from a stale tab): `list` reports watched, not dropped.
 - `eval` with `watched: true` sets `stage: post` only when there is no rating: finishing a video
   doesn't turn a guess into a verdict.
 - `post{}` carries `read_min` (body words / 230) and `saved_min` (from `duration_s`, added in
