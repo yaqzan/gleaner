@@ -143,15 +143,14 @@
   .readertop svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .readscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 16px; }
   .readscroll > * { flex: none; }
-  .player { width: min(100%, 100vh); aspect-ratio: 16/9; /* sized by width only: a height cap puts black bars in it */ border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
+  .player { width: min(100%, 115vh); aspect-ratio: 16/9; /* sized by width only: a height cap puts black bars in it */ border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
   .player iframe { width: 100%; height: 100%; border: 0; display: block; }
-  .readtext { display: flex; flex-direction: column; gap: 16px; }
+  .readtext { display: flex; flex-direction: column; gap: 16px; max-width: 800px; }
   .readtitle { font-size: 23px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; outline: none; }
   .readmeta { margin-top: 6px; font-size: 14.5px; color: var(--grey); }
   .lede { font-size: 18px; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
   .prose { font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
   div.prose { padding: 16px 18px; border-radius: 12px; background: var(--raised); }
-  div.prose > * { max-width: 72ch; }
   .prose .md-h { margin: 24px 0 6px; font-size: 15px; line-height: 1.3; font-weight: 700; }
   .prose .md-h:first-child { margin-top: 0; }
   .prose .md-p { margin: 0 0 14px; }
@@ -172,36 +171,35 @@
   pre.sample { white-space: pre-wrap; overflow-wrap: break-word; margin: 0; padding: 14px; border-radius: 10px; background: var(--paper); font: 14px/1.5 ui-monospace, Consolas, monospace; }
   .linkbtn { padding: 6px 0; border: 0; background: none; color: var(--red-text); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
   .linkbtn:hover { color: var(--ink); }
+  .linkbtn.quiet { color: var(--grey); font-weight: 500; }
+  .meters:empty { display: none; }
 
-  .scoreform { border-top: 1px solid var(--line); padding-top: 6px; }
-  .scoreform summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
-  .scoreform summary::before { content: "+"; font-size: 20px; width: 14px; }
-  .scoreform[open] summary::before { content: "\2212"; }
-  .scorebody { display: flex; flex-direction: column; gap: 16px; padding: 6px 0 4px; }
+  /* The review: the last thing on the page. Every tap saves itself. */
+  .review { display: flex; flex-direction: column; gap: 18px; padding: 18px; border-radius: 12px; background: var(--paper); }
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
   .pick { display: flex; flex-wrap: wrap; gap: 6px; }
   .pick button { flex: 1 1 44px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 9px; background: transparent; font-weight: 600; font-size: 15px; }
   .pick button:hover { border-color: var(--ink); }
   .pick button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--onfill); }
+  .scores .pick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .past { color: var(--grey); font-size: 14px; }
   .evalnote { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--paper); }
 
-  .readfoot { flex: none; padding: 14px 28px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; background: var(--ground); }
-  .gradehead { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
-  .gradehead strong { font-weight: 600; }
+  .gradehead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 15px; }
+  .gradehead strong { font-size: 17px; font-weight: 700; }
   .gradehead span { color: var(--grey); text-align: right; }
   .grades { display: flex; gap: 6px; }
   .grades button { flex: 1; height: 44px; border: 1px solid transparent; border-radius: 10px; background: var(--raised); font-size: 17px; font-weight: 700; }
   .grades button:hover { border-color: var(--edge); }
   .grades button[aria-pressed="true"] { background: var(--fill); color: var(--onfill); }
-  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
   .big { height: 46px; padding: 0 20px; border: 1px solid transparent; border-radius: 23px; background: var(--raised); font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
   .big:hover { border-color: var(--edge); }
-  .big.primary { flex: 1; background: var(--red); color: var(--onred); }
-  .big.primary:hover { background: var(--red-hover); border-color: transparent; }
   .big:disabled { opacity: .55; cursor: default; }
   .glyph { width: 17px; height: 11px; flex: none; fill: currentColor; }
   .status { font-size: 15px; color: var(--red-text); font-weight: 600; }
+  .status.ok { color: var(--grey); font-weight: 400; }
   .status:empty { display: none; }
 
   /* -- filters: popover on desktop, sheet on phone -- */
@@ -259,26 +257,19 @@
 
   @media (min-width: 900px) {
     .filterpanel.collapsed { display: none; }
-    /* The left side is as wide as the window is tall, so the video takes 56% of the height. */
-    body.reading .split { display: grid; grid-template-columns: minmax(0, calc(100vh + 56px)) minmax(370px, 1fr); align-items: start; }
+    /* The left side follows the window's height, so the video takes at most 65% of it. */
+    body.reading .split { display: grid; grid-template-columns: minmax(0, calc(115vh + 56px)) minmax(390px, 1fr); align-items: start; }
     body.reading .reader { grid-column: 1; grid-row: 1; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); }
-    .reader { container-type: inline-size; }
-    .readscroll { scrollbar-gutter: stable; padding-right: 17px; } /* + the thin scrollbar = the foot's 28px */
+    .readscroll { scrollbar-gutter: stable; padding-right: 17px; } /* + the thin scrollbar = 28px */
     body.reading .main { grid-column: 2; grid-row: 1; padding-left: 4px; }
+    body.reading .tools { padding: 4px 8px; gap: 8px; }
+    body.reading .tools select, body.reading .toolbtn { padding: 0 12px; font-size: 15px; }
     body.reading .sheet { display: block; max-width: none; padding: 0; }
     body.reading .sheet .row { grid-template: "th body g" auto "th time g" 1fr / 150px minmax(0, 1fr) 38px; gap: 5px 12px; padding: 6px 8px; }
     body.reading .sheet .row.sel { --under: var(--raised); }
     body.reading .sheet .no { display: none; }
     body.reading .rowtitle { font-size: 15px; }
     body.reading .rowmeta, body.reading .time { font-size: 13.5px; }
-  }
-  @container (min-width: 660px) { /* grades and buttons on one line: the height goes to the video */
-    .readfoot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding-top: 10px; padding-bottom: 14px; }
-    .gradehead, .status { grid-column: 1 / -1; }
-    .gradehead { justify-content: flex-start; font-size: 14px; }
-    .grades button { flex: none; width: 42px; }
-    .acts { flex-wrap: nowrap; }
-    .big { height: 44px; padding: 0 14px; font-size: 15px; }
   }
   @media (min-width: 1000px) and (max-height: 800px) { /* laptop: one header row instead of two */
     .top { flex-wrap: nowrap; }
@@ -301,11 +292,8 @@
     .reader { position: fixed; inset: 0; z-index: 40; }
     body.reading { overflow: hidden; }
     .readertop { padding: calc(6px + env(safe-area-inset-top)) 16px 8px; }
-    .readscroll { padding: 0 16px 20px; }
+    .readscroll { padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
     .readtitle { font-size: 20px; }
-    .readfoot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-    .big { padding: 0 16px; }
-    .big[data-action="drop"] { flex: 1; }
 
     .filterpanel { inset: auto 0 0 0; width: auto; max-width: none; max-height: 82vh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s .2s; }
     .filterpanel.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
@@ -329,8 +317,6 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- The two halves of the app icon: play = watch it, lines = read it. -->
-  <symbol id="g-watch" viewBox="0 0 17 11"><path d="M0 0L17 10.5H0Z"/></symbol>
   <symbol id="g-read" viewBox="0 0 17 11"><rect width="17" height="2.6" rx="1.3"/><rect y="4.2" width="11.5" height="2.6" rx="1.3"/><rect y="8.4" width="6" height="2.6" rx="1.3"/></symbol>
 </svg>
 
@@ -362,7 +348,6 @@
   <aside class="reader" id="reader" aria-label="Gist">
     <div class="readertop"><button type="button" id="readerBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span id="readerPos"></span></div>
     <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div class="readtext" id="readText"></div></div>
-    <div class="readfoot" id="readFoot" hidden></div>
   </aside>
 </div>
 
@@ -499,13 +484,14 @@
   $('authKey').addEventListener('change', submitKey);
 
   function byId(id) { return allVideos.find(v => v.id === id); }
-  function ytUrl(id) { return 'https://www.youtube.com/watch?v=' + encodeURIComponent(id); }
   function glyph(name) { return '<svg class="glyph" viewBox="0 0 17 11" aria-hidden="true"><use href="#g-' + name + '"></use></svg>'; }
 
   // POST + "did it really save": every write goes through here.
   async function post(path, body) {
     const r = await apiFetch(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      keepalive: true, // survives closing the page
+      signal: AbortSignal.timeout(15000), // one that never answers would hold up every later score
     });
     let j = null;
     try { j = await r.json(); } catch (e) { /* not json: treated as failed below */ }
@@ -1012,7 +998,7 @@
 
   // Dropping between two neighbors sets the dragged video's value in the
   // current axis to the midpoint of theirs (fractions allowed), saved as an eval.
-  async function handleConsumedDrop(result) {
+  function handleConsumedDrop(result) {
     const v = byId(result.id);
     if (!v) return;
     const dim = consumedSortDim;
@@ -1030,18 +1016,8 @@
     else newVal = 3;
     newVal = Math.round(Math.max(1, Math.min(5, newVal)) * 100) / 100;
 
-    const prevOwnVal = v.eval ? v.eval[dim] : null;
-    v.eval = Object.assign({}, v.eval, {}); // ensure own copy, not a shared ref
-    v.eval[dim] = newVal;
+    saveScore(v, dim, newVal, (v.eval && v.eval.consumed_via) || null);
     renderBoard({ keep: true });
-    if (selectedId === v.id) renderReader(v);
-    try {
-      await post('/api/wl/eval', { video_id: result.id, [dim]: newVal });
-    } catch (e) {
-      v.eval[dim] = prevOwnVal;
-      renderBoard({ keep: true });
-      if (selectedId === v.id) renderReader(v);
-    }
   }
 
   $('board').addEventListener('pointerdown', e => {
@@ -1500,7 +1476,8 @@
     v.rating = letter;
     v.user_score = letter ? GRADE_MIDPOINT[letter] : null;
     v.stage = letter || stage === 'post' ? stage : null; // 'post' on a clear too, so the server files the guess first
-    const paint = () => { renderFilterRow(); refreshRow(id); if (selectedId === id) renderFoot(v); };
+    const paint = () => { renderFilterRow(); refreshRow(id); if (selectedId === id) renderReview(v); };
+    if (selectedId === id) setStatus('');
     paint();
     try {
       await post('/api/wl/rate', { video_id: id, rating: letter, user_score: v.user_score, stage: v.stage });
@@ -1555,21 +1532,19 @@
   }
 
   // -- done --------------------------------------------------------------------------
-  // consumed_via says HOW it was finished. Default: watched if it was played here or opened on YouTube
-  // for it in this browser, else read. The score form shows it and can change it.
+  // consumed_via says HOW it was finished. Default: watched if it was played here,
+  // else read. The review shows it and can change it.
   let opened = [];
   try { opened = JSON.parse(localStorage.getItem('rundown-wl-opened') || '[]'); } catch (e) { /* start empty */ }
   if (!Array.isArray(opened)) opened = [];
-  function openOnYouTube(id) {
-    tellPlayer({ event: 'command', func: 'pauseVideo', args: [] }); // or it plays twice
-    window.open(ytUrl(id), '_blank', 'noopener');
-    noteWatched(id);
-  }
   function noteWatched(id) {
     opened = [id].concat(opened.filter(x => x !== id)).slice(0, 60);
     localStorage.setItem('rundown-wl-opened', JSON.stringify(opened));
     const v = byId(id);
-    if (v && selectedId === id && v.has_gist && !v.watched && !(v.eval && v.eval.consumed_via)) { setVia('watched'); renderFoot(v); }
+    if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id)) return;
+    saveNote(id); // typed before it played
+    setVia('watched');
+    if (hasEval(v)) saveScore(v, 'consumed_via', 'watched'); // the scores went up as "read"
   }
 
   // The YouTube player. It sits outside #readText because moving or redrawing an
@@ -1589,8 +1564,8 @@
     const frame = $('player').querySelector('iframe');
     if (frame) frame.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com');
   }
-  // Playing it here counts as watching, the same as opening it on YouTube. Once
-  // per video, so a pause and play can't overrule "Read the gist" picked by hand.
+  // Playing it here counts as watching. Once per video, so a pause and play can't
+  // overrule "Read the gist" picked by hand.
   window.addEventListener('message', e => {
     const box = $('player'), frame = box.querySelector('iframe');
     if (!frame || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com' || opened.includes(box.dataset.id)) return;
@@ -1603,45 +1578,79 @@
   function defaultVia(v) { return (v.eval && v.eval.consumed_via) || (opened.includes(v.id) ? 'watched' : 'gisted'); }
 
   let via = 'gisted';
+  const viaPicked = new Set(); // chosen by hand: playing the video doesn't change it
   function setVia(next) {
     via = next;
     $('readScroll').querySelectorAll('[data-via]').forEach(b => b.setAttribute('aria-pressed', b.dataset.via === via));
   }
 
-  // The next unfinished video after this one in the order on screen.
-  function nextUnfinished(id) {
-    const i = filtered.findIndex(v => v.id === id);
-    const open = v => !v.watched && !v.dropped && v.id !== id;
-    return filtered.slice(i + 1).find(open) || filtered.slice(0, Math.max(0, i)).find(open) || null;
+  // One score, note or answer, saved on its own: only what was touched goes up, so
+  // a drag-set 3.5 (which no button can show) survives. In turn, so a quick second
+  // tap can't be overtaken by the first. The page shows taps at once; when the last
+  // one has been answered it goes back to what the server really has.
+  let scoreQueue = Promise.resolve();
+  function inTurn(fn) {
+    const p = scoreQueue.then(fn);
+    scoreQueue = p.catch(() => {});
+    return p;
   }
-
-  // Only what was touched goes up: the server merges, so a drag-set 3.5 (which no
-  // button can show) survives a save made for some other field.
-  function touchedScores() {
-    const form = $('readScroll').querySelector('.scoreform');
-    const out = {};
-    if (!form) return out;
-    form.querySelectorAll('[data-field][data-touched]').forEach(f => {
-      const key = f.dataset.field;
-      if (key === 'note') { out.note = f.value.trim() || null; return; }
-      const on = f.querySelector('[aria-pressed="true"]');
-      out[key] = !on ? null : key === 'watch_need' ? on.dataset.value : +on.dataset.value;
+  const onServer = new Map(); // id -> { eval, waiting }, only while something is on its way
+  function saveScore(v, field, value, how = via) {
+    // consumed_via goes with every score: without it the video lands in Backfill.
+    const sent = Object.assign(how ? { consumed_via: how } : {}, { [field]: value });
+    if (!onServer.has(v.id)) onServer.set(v.id, { eval: Object.assign({}, v.eval), waiting: 0, error: '' });
+    const known = onServer.get(v.id);
+    known.waiting++;
+    v.eval = Object.assign({}, v.eval, sent);
+    paintScores(v);
+    inTurn(async () => {
+      try {
+        await post('/api/wl/eval', Object.assign({ video_id: v.id }, sent));
+        Object.assign(known.eval, sent);
+      } catch (e) {
+        known.error = "Couldn't save that: " + e.message + '. Try again.';
+        // A note goes up again with the next tap, unless a newer one took its place.
+        if (field === 'note' && v.eval.note === value && !notes.has(v.id)) notes.set(v.id, { v, text: value || '', how });
+      }
+      if (--known.waiting === 0) {
+        onServer.delete(v.id);
+        v.eval = known.eval;
+        if (known.error && selectedId === v.id && v.eval.consumed_via) setVia(v.eval.consumed_via);
+        paintScores(v);
+        renderFilterRow();
+        renderTabs();
+        if (!activeDrag) renderBoard({ keep: true }); // it would take the drop marker away
+        if (known.error) saveFailed(v.id, known.error);
+        else if (selectedId === v.id) setStatus('Saved.', true);
+      }
     });
-    return out;
   }
+  // The note saves itself after a pause, on the next tap, or when the page is left.
+  const notes = new Map(); // id -> a note not saved yet
+  function noteTyped(v, text) {
+    if (notes.has(v.id)) clearTimeout(notes.get(v.id).timer);
+    notes.set(v.id, { v, text, how: via, timer: setTimeout(() => saveNote(v.id), 700) }); // via now: another video may be open by then
+  }
+  function saveNote(id) {
+    const n = notes.get(id);
+    if (!n) return;
+    clearTimeout(n.timer);
+    notes.delete(id);
+    saveScore(n.v, 'note', n.text.trim() || null, n.how);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) [...notes.keys()].forEach(saveNote); });
 
-  const saving = new Set(); // per video: a slow save must not swallow Done on the next one
+  const saving = new Set(); // per video: a slow save must not swallow the next one's
   async function saveDone(v) {
     if (saving.has(v.id)) return;
     saving.add(v.id);
-    const next = nextUnfinished(v.id);
-    const scores = touchedScores(), how = via;
+    const how = via;
     setStatus('');
-    $('readFoot').querySelectorAll('.big').forEach(b => { b.disabled = true; });
     try {
       if (v.has_gist) {
-        await post('/api/wl/eval', Object.assign({ video_id: v.id, watched: true, consumed_via: how }, scores));
-        v.eval = Object.assign({}, v.eval, scores, { consumed_via: how });
+        await inTurn(() => post('/api/wl/eval', { video_id: v.id, watched: true, consumed_via: how }));
+        if (onServer.has(v.id)) onServer.get(v.id).eval.consumed_via = how; // a tap made meanwhile is still on its way
+        else v.eval = Object.assign({}, v.eval, { consumed_via: how });
         // Same rule as the server: an earlier guess does not become a verdict.
         if (!v.rating || v.stage === 'post') v.stage = 'post';
       } else {
@@ -1649,7 +1658,6 @@
       }
     } catch (e) {
       saving.delete(v.id);
-      if (selectedId === v.id) renderFoot(v);
       saveFailed(v.id, "Couldn't save: " + e.message + '. Try again.');
       return;
     }
@@ -1657,32 +1665,13 @@
     v.watched = true;
     renderFilterRow();
     renderTabs();
-    if (selectedId === v.id) {
-      if (next) selectVideo(next.id, reading()); else closeReader();
-    }
+    if (selectedId === v.id) renderReview(v);
     renderBoard({ keep: true });
-    revealRow();
     if (allVideos.filter(x => x.watched).length >= 4) showPlaceToast(v.id); // deep enough for a round to mean something
   }
 
-  async function saveScores(v) {
-    const scores = touchedScores(), how = via;
-    if (!Object.keys(scores).length && how === (v.eval && v.eval.consumed_via)) { setStatus('Nothing changed yet.'); return; }
-    scores.consumed_via = how;
-    try {
-      await post('/api/wl/eval', Object.assign({ video_id: v.id }, scores));
-    } catch (e) {
-      saveFailed(v.id, "Couldn't save your scores: " + e.message);
-      return;
-    }
-    v.eval = Object.assign({}, v.eval, scores);
-    renderFilterRow();
-    renderTabs();
-    renderBoard({ keep: true });
-    if (selectedId === v.id) renderReader(v);
-  }
-
   async function markNotDone(v) {
+    setStatus('');
     try {
       await post('/api/wl/rate', { video_id: v.id, watched: null });
     } catch (e) {
@@ -1693,21 +1682,18 @@
     renderFilterRow();
     renderTabs();
     renderBoard({ keep: true });
-    if (selectedId === v.id) renderReader(v);
+    if (selectedId === v.id) renderReview(v);
   }
 
   // "Not for me": out of every list, without counting as watched or as a grade.
   async function setDropped(v, on) {
     if (saving.has(v.id)) return;
     saving.add(v.id);
-    const next = on ? nextUnfinished(v.id) : null;
     setStatus('');
-    if (selectedId === v.id) $('readFoot').querySelectorAll('.big').forEach(b => { b.disabled = true; });
     try {
       await post('/api/wl/rate', { video_id: v.id, dropped: on || null });
     } catch (e) {
       saving.delete(v.id);
-      if (selectedId === v.id) renderFoot(v);
       saveFailed(v.id, "Couldn't change it: " + e.message + '. Try again.');
       return;
     }
@@ -1715,12 +1701,9 @@
     v.dropped = on;
     renderFilterRow();
     renderTabs();
-    if (selectedId === v.id) {
-      if (next) selectVideo(next.id, reading()); else if (on) closeReader(); else renderReader(v);
-    }
+    if (selectedId === v.id) { renderReader(v); if (on) closeReader(); }
     renderBoard({ keep: true });
-    if (on) revealRow();
-    if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, async () => { await setDropped(v, false); if (!v.dropped && reading()) selectVideo(v.id, true); });
+    if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, () => setDropped(v, false));
   }
 
   // -- toast: one line and one button -------------------------------------------------------
@@ -1927,9 +1910,9 @@
     $('loadError').textContent = named;
     $('loadError').hidden = false;
   }
-  function setStatus(text) {
+  function setStatus(text, ok) {
     const el = $('readStatus');
-    if (el) el.textContent = text;
+    if (el) { el.textContent = text; el.classList.toggle('ok', !!ok); }
   }
 
   function meterHTML(v, field) {
@@ -1991,44 +1974,45 @@
     return '<div class="field"><span>' + label + '</span><div class="pick" role="group" aria-label="' + EIU_WORD[field] + '" data-field="' + field + '">' +
       options.map(([val, text]) => '<button type="button" data-value="' + val + '" aria-pressed="' + (current === val) + '">' + text + '</button>').join('') + '</div></div>';
   }
-  // Optional: comparisons place a video without any of this. Opens by itself only
-  // when there are scores to look at.
-  function scoreFormHTML(v) {
-    if (!v.has_gist) return '';
+  // Optional: comparisons place a video without any of this.
+  function scoresHTML(v) {
+    if (!v.has_gist || v.dropped) return '';
     const e = v.eval || {};
     const five = [1, 2, 3, 4, 5].map(n => [n, String(n)]);
-    const has = e.enjoyment != null || e.interest != null || e.utility != null;
-    return '<details class="scoreform"' + (has ? ' open' : '') + '><summary>Score it yourself</summary><div class="scorebody">' +
-      ['enjoyment', 'interest', 'utility'].map(f => pickHTML(f, EIU_WORD[f] + pastNote(f), five, e[f])).join('') +
+    return '<div class="scores">' + ['enjoyment', 'interest', 'utility'].map(f => pickHTML(f, EIU_WORD[f] + pastNote(f), five, e[f])).join('') + '</div>' +
       '<div class="field"><span>Was the gist enough?</span><div class="pick" role="group" aria-label="Was the gist enough?" data-field="watch_need">' +
       WATCH_NEED_OPTIONS.map(([val, text]) => '<button type="button" data-value="' + val + '" aria-pressed="' + (e.watch_need === val) + '">' + text + '</button>').join('') + '</div></div>' +
       '<div class="field"><span>How did you finish it?</span><div class="pick" role="group" aria-label="How did you finish it?">' +
       [['gisted', 'Read the gist'], ['watched', 'Watched it']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + (via === k) + '">' + t + '</button>').join('') + '</div></div>' +
-      '<label class="field"><span>Note</span><input type="text" class="evalnote" data-field="note" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc(e.note || '') + '"></label>' +
-      (v.watched ? '<button type="button" class="big" data-action="save-scores">Save scores</button>' : '<p class="dim">Saved when you press Done.</p>') + '</div></details>';
+      '<label class="field"><span>Note</span><input type="text" class="evalnote" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc((notes.has(v.id) ? notes.get(v.id).text : e.note) || '') + '"></label>';
+  }
+  function metersHTML(v) { return ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join(''); }
+  function paintScores(v) {
+    if (selectedId !== v.id || !$('review')) return;
+    $('review').querySelectorAll('.pick[data-field]').forEach(p => p.querySelectorAll('[data-value]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.value === String(v.eval && v.eval[p.dataset.field])))));
+    if ($('meters')) $('meters').innerHTML = metersHTML(v);
+    renderReview(v); // scores can turn an early guess into a verdict
   }
 
-  function renderFoot(v) {
+  // The grade and the buttons; the scores between them keep a half-typed note.
+  function renderReview(v) {
     const read = v.has_gist || v.watched;
     const ag = agentGrade(v);
     const guess = guessBeforeReading(v);
     const said = [];
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
-    const done = v.dropped
-      ? '<button type="button" class="big" style="flex:1" data-action="undrop">Not for me. Bring it back?</button>'
-      : v.watched
-      ? '<button type="button" class="big" style="flex:1" data-action="undone">Done. Put it back?</button>'
-      : '<button type="button" class="big primary" data-action="done">' + (v.has_gist && via === 'watched' ? 'Watched, next one' : 'Done, next one') + '</button>';
-    const watch = isGone(v) ? '' : '<button type="button" class="big" data-action="watch" aria-label="Open on YouTube" title="Open on YouTube">' + glyph('watch') + 'YouTube</button>';
-    const drop = v.watched || v.dropped ? '' : '<button type="button" class="big" data-action="drop">Not for me</button>';
-    const f = $('readFoot').contains(document.activeElement) ? document.activeElement.dataset : {};
-    $('readFoot').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your grade' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
-      '<div class="grades" role="group" aria-label="' + (read ? 'Your grade' : 'Your guess') + '">' + gradeButtonsHTML(read && !isOwnVerdict(v) ? null : v.rating) + '</div>' +
-      '<div class="acts">' + done + watch + drop + '</div><p class="status" id="readStatus" role="status"></p>';
-    $('readFoot').hidden = false;
+    const acts = v.dropped ? '<button type="button" class="big" data-action="undrop">Not for me. Bring it back?</button>'
+      : v.watched ? '<button type="button" class="big" data-action="undone">Done. Put it back?</button>'
+      : '<button type="button" class="big" data-action="done">Mark as done</button><button type="button" class="linkbtn quiet" data-action="drop">Not for me</button>';
+    const f = $('review').contains(document.activeElement) ? document.activeElement.dataset : {};
+    $('reviewGrade').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your review' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
+      '<div class="grades" role="group" aria-label="' + (read ? 'Your grade' : 'Your guess') + '">' + gradeButtonsHTML(read && !isOwnVerdict(v) ? null : v.rating) + '</div>';
+    $('reviewActs').innerHTML = acts;
     const again = f.grade ? '[data-grade="' + f.grade + '"]' : f.action ? '[data-action="' + f.action + '"]' : '';
-    if (again && $('readFoot').querySelector(again)) $('readFoot').querySelector(again).focus({ preventScroll: true });
+    const el = again && ($('review').querySelector(again) || $('reviewActs').firstElementChild); // Done became "Put it back?"
+    if (el) el.focus({ preventScroll: true });
   }
 
   function renderPos() {
@@ -2041,10 +2025,9 @@
     let html = '<div><h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' +
       '<p class="readmeta">' + readerMeta(v) + '</p></div>';
     if (v.has_gist) {
-      const meters = ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join('');
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') +
         needHTML(v) + '<div class="prose" id="readBody"><p class="dim">Loading the gist…</p></div>' +
-        (meters ? '<div class="meters">' + meters + '</div>' : '') + (v.dropped ? '' : scoreFormHTML(v));
+        '<div class="meters" id="meters">' + metersHTML(v) + '</div>';
     } else {
       html += (v.pitch ? '<p class="lede">' + esc(v.pitch) + '</p>' : '') +
         (v.reason && !isSlug(v.reason) ? '<p class="prose">' + esc(v.reason) + '</p>' : '') +
@@ -2052,8 +2035,10 @@
         (v.dropped ? '' : '<div><button type="button" class="big" data-action="queue">' + glyph('read') + (v.queued ? 'Take it off the gist queue' : 'Queue a gist') + '</button></div>') +
         (v.has_excerpt ? '<div><button type="button" class="linkbtn" data-action="sample">Show a piece of the transcript</button></div>' : '');
     }
+    html += '<section class="review" id="review" aria-label="Your review"><div id="reviewGrade"></div>' + scoresHTML(v) +
+      '<div class="acts" id="reviewActs"></div><p class="status" id="readStatus" role="status"></p></section>';
     $('readText').innerHTML = html;
-    renderFoot(v);
+    renderReview(v);
     if (v.has_gist) fillGist(id);
   }
 
@@ -2083,35 +2068,37 @@
   $('reader').addEventListener('click', e => {
     const v = selectedId && byId(selectedId);
     if (!v || e.detail > 1) return; // the second half of a double click would undo the first
+    saveNote(v.id);
     const grade = e.target.closest('[data-grade]');
     if (grade) { saveGrade(v.id, grade.getAttribute('aria-pressed') === 'true' ? null : grade.dataset.grade); return; }
     const viaBtn = e.target.closest('[data-via]');
-    if (viaBtn) { setVia(viaBtn.dataset.via); renderFoot(v); return; }
+    if (viaBtn) {
+      setVia(viaBtn.dataset.via);
+      viaPicked.add(v.id);
+      if (v.watched || hasEval(v)) saveScore(v, 'consumed_via', via); // else it goes up with the first score or Done
+      return;
+    }
     const pick = e.target.closest('.pick [data-value]');
     if (pick) {
-      const group = pick.closest('.pick'), was = pick.getAttribute('aria-pressed') === 'true';
-      group.querySelectorAll('[data-value]').forEach(b => b.setAttribute('aria-pressed', 'false'));
-      pick.setAttribute('aria-pressed', String(!was));
-      group.dataset.touched = '1';
-      setStatus('');
+      const field = pick.closest('.pick').dataset.field, was = pick.getAttribute('aria-pressed') === 'true';
+      saveScore(v, field, was ? null : field === 'watch_need' ? pick.dataset.value : +pick.dataset.value);
       return;
     }
     const act = e.target.closest('[data-action]');
     if (!act) return;
     switch (act.dataset.action) {
-      case 'watch': openOnYouTube(v.id); break;
       case 'done': saveDone(v); break;
       case 'undone': markNotDone(v); break;
       case 'drop': setDropped(v, true); break;
       case 'undrop': setDropped(v, false); break;
-      case 'save-scores': saveScores(v); break;
       case 'queue': toggleQueue(v.id); break;
       case 'sample': showSample(act, v.id); break;
       case 'retry': fillGist(v.id); break;
     }
   });
   $('reader').addEventListener('input', e => {
-    if (e.target.classList.contains('evalnote')) { e.target.dataset.touched = '1'; setStatus(''); }
+    const v = selectedId && byId(selectedId);
+    if (v && e.target.classList.contains('evalnote')) { setStatus(''); noteTyped(v, e.target.value); }
   });
   $('readerBack').addEventListener('click', closeReader);
 

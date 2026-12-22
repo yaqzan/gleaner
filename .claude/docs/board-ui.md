@@ -14,8 +14,8 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
   close-then-open (or Enter on a pasted link) would shut the video just opened.
 - **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It is
-  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The left column is as wide as
-  the window is tall, so the video gets 56% of the height. It lives
+  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The left column's width follows
+  the window's height (115vh), so the video gets at most 65% of the height. It lives
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
@@ -28,10 +28,10 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
   the head before the first paint. The transcript page (`index.html`) follows the same setting with the
   same token values: change both files together. No light mode (owner: "bright mode sucks").
-- Red means S, "what the gist costs you" in the time bar, and the one main action. Don't
+- Red means S, "what the gist costs you" in the time bar, and the transcript page's main button. Don't
   spend it elsewhere. Red text uses `--red-text`; `--red` is too dark to read on these grounds.
 - Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists.
-- The icon stays (owner), and its two halves are the glyphs: triangle = watch, shrinking lines = read.
+- The icon stays (owner), and its shrinking lines are the "read" glyph on the queue button.
 - Plain words, sentence case, no emoji. "Done", not "consumed"; "Use", not "Utility". Data keys keep
   their old names (`consumed`, `interest`, `utility`, `watched`).
 
@@ -67,35 +67,40 @@ cut end, so one 11-hour stream doesn't flatten the rest). Readable: grey bar, re
 31 min". No gist: grey, "14 min, no gist".
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
-not a fixed cutoff); `gone` (private/deleted: no player, no YouTube button, no thumbnail because YouTube serves a
+not a fixed cutoff); `gone` (private/deleted: no player, no thumbnail because YouTube serves a
 grey image for dead ids, left out of Watch, kept in Read); `likely watched` (`left: removed`, dropped
 if the user puts it back).
 
 ## Reader (the watch page's left side)
 
-Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch_why` +
-`verdict_note`), gist, three meters (Claude's guess for you until you score), "Score it yourself"
-(closed unless there are scores). Foot, always visible: grade buttons and **Done, next one**.
+Player, title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch_why` +
+`verdict_note`), gist, three meters (Claude's guess for you until you score), and last **Your review**.
+**Nothing is pinned to the bottom** (owner, 2026-12-22: the bar "takes up so much space for utility that isnt
+needed"). No YouTube button either: the player has its own link.
 
 - Selecting never needs a second click: any row opens the reader, gist or not. Videos without a gist
-  show the pitch, a queue button and a transcript sample.
-- Grade buttons save at once. Pressing the active one clears it.
-- **Done, next one** saves `watched` + `consumed_via` + touched scores, then opens the next
-  unfinished video in the order on screen. `consumed_via` is `watched` if it was played here or opened on YouTube for that
-  video in this browser, else `gisted`; the button and the score form both show it, the form changes it.
-- **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere, then opens the next one, with
-  Undo for 8 seconds (or until another toast; from the feed it only puts the video back, on the watch page it reopens it). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
+  show the pitch, a queue button and a transcript sample, and the review is only "Your guess".
+- **Your review**: grade, Enjoy / Learn / Use, was the gist enough, how you finished it, note, then a small
+  "Mark as done" and "Not for me". **Every tap saves itself**; pressing the active one clears it. The note
+  saves after a 0.7 s pause, before any other tap, and when the page is hidden or closed. One that fails goes up
+  again with the next tap.
+- Each score is sent alone with `consumed_via` (`saveScore`). Alone, because a dragged 3.5 matches no button and
+  sending the whole form would wipe it. With `consumed_via`, because without it the video lands in Backfill.
+  Scores go up one after the other, so a quick second tap wins. When the last is answered the page shows what
+  the server has (`onServer`): rolling back tap by tap restored a value that was never saved.
+- `consumed_via` starts as `watched` if it was played here in this browser, else `gisted`; "How did you finish
+  it?" changes it, and saves once there is a score or it is done. Playing after scoring still turns it to `watched`,
+  unless it was picked by hand.
+- **Mark as done** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. A grade or
+  score alone does not make a video done.
+- **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
+  seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
   Compare. The "not for me" filter shows them, each with "Bring it back?"; a pasted link finds one too.
-- Scores on an unfinished video are saved by Done; "Save scores" exists only on done ones (scores
-  without `consumed_via` land in Backfill).
-- Only touched score fields are sent. Fractions from dragging (3.5) match no button, so sending the
-  whole form would wipe them.
-- A failed save rolls back and says so in the foot; if they've moved on or gone back, it names the video there
-  and at the top of the list. The Done lock is per video, so a slow save never swallows the next Done.
+- A failed save rolls back and says so in the review; if they've moved on or gone back, it names the video at the top
+  of the list. The Done lock is per video.
 - The second half of a double click is ignored, in the reader (it would undo the first) and in the list (it
   would land on Up next).
-- From 4 done videos, Done shows "Compare now" (anchors that video). The toast (shared with Undo) sits under the header: at the
-  bottom it covered Done and Watch.
+- From 4 done videos, Done shows "Compare now" (anchors that video). The toast (shared with Undo) sits under the header.
 - A failed gist load is not cached.
 - Re-renders after one video changes use `renderBoard({keep:true})`: holds scroll and depth.
 
