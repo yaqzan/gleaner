@@ -70,9 +70,10 @@ account. It also adds the videos to their YouTube watch history.
    `gleanerGrab.state` and `.log`. The log ends with each video's
    seconds: about 10-20. Minutes mean the hidden tab's timers are being slowed again.
 3. On `chunk done`: `gleanerGrab.link('gleaner-batch-NN.json')`, click the yellow
-   link, `edge_grab.py take <file>`, delete the file. Reload and paste again for
-   the next chunk (clears old results).
-4. Any `STOPPED`, or `gleanerGrab` is gone: save what it has, then leave it for hours. Never solve a
+   link, `edge_grab.py take <file>`, delete the file, `gleanerGrab.forget()`.
+   Edge unloads hidden tabs (new tab id, `gleanerGrab` gone, no bot check): results
+   are kept in the browser, so open the page again, paste, run the same ids.
+4. Any `STOPPED`: save what it has, then leave it for hours. Never solve a
    captcha, never retry straight away.
 5. At the end: `edge_grab.py import`, check each `look:` line (cut short, odd
    language, unavailable), `--apply`, `backfill_meta.py`, then `infer_added.py`.

@@ -3,6 +3,7 @@
 // gleanerGrab.run([ids from `edge_grab.py next`]); when state says "chunk done",
 // gleanerGrab.link('name.json') adds a download link for `edge_grab.py take`.
 // It stops on the first sign of a bot check and never retries by itself.
+// Edge may unload a hidden tab: paste again and run the same ids, it goes on.
 (() => {
   const GAP = [15, 35];           // seconds between videos
   // Only the open panel: YouTube has two kinds, and a hidden one can still hold
@@ -26,6 +27,14 @@
     return null;
   };
   const G = window.gleanerGrab = { running: false, stop: false, state: 'idle', results: {}, log: [] };
+
+  // Every result also goes into the browser's own storage for youtube.com, so an
+  // unloaded tab loses one video, not the batch. gleanerGrab.forget() empties it.
+  const box = () => caches.open('gleaner-grab');
+  const loaded = (async () => {
+    for (const r of await (await box()).matchAll()) { const x = await r.json(); G.results[x.id] = x; }
+  })();
+  G.forget = () => { G.results = {}; return caches.delete('gleaner-grab'); };
 
   // Nothing should play out loud or run on: pause whatever starts.
   document.addEventListener('play', e => {
@@ -130,11 +139,14 @@
     G.running = true; G.stop = false; G.state = 'running';
     let errors = 0;
     try {
+      await loaded;
+      ids = ids.filter(id => !G.results[id] || ['error', 'blocked'].includes(G.results[id].status));
       for (const [i, id] of ids.entries()) {
         if (G.stop) { G.state = 'stopped by request'; return; }
         const began = performance.now();
         const res = await grab(id);
         G.results[id] = { ...res, grabbed_at: new Date().toISOString() };
+        await (await box()).put('/gleaner-grab/' + id, new Response(JSON.stringify(G.results[id])));
         G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || '') + ' '
           + Math.round((performance.now() - began) / 1000) + 's'
           + (res.status === 'ok' && !res.heatmap ? ' no page data' : ''));
