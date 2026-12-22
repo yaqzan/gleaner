@@ -13,7 +13,9 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   however many videos you go through, so one Back is always the list; a reload stays on the video.
   `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
   close-then-open (or Enter on a pasted link) would shut the video just opened.
-- **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It lives
+- **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It is
+  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The left column is as wide as
+  the window is tall, so the video gets 56% of the height. It lives
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.

@@ -141,9 +141,9 @@
   .readertop button { height: 40px; padding: 0 16px 0 10px; border: 1px solid transparent; border-radius: 20px; background: var(--raised); color: var(--ink); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
   .readertop button:hover { border-color: var(--edge); }
   .readertop svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .readscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 16px; }
+  .readscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 16px; }
   .readscroll > * { flex: none; }
-  .player { width: 100%; aspect-ratio: 16/9; max-height: 36vh; border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
+  .player { width: min(100%, 100vh); aspect-ratio: 16/9; /* sized by width only: a height cap puts black bars in it */ border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
   .player iframe { width: 100%; height: 100%; border: 0; display: block; }
   .readtext { display: flex; flex-direction: column; gap: 16px; }
   .readtitle { font-size: 23px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; outline: none; }
@@ -259,8 +259,11 @@
 
   @media (min-width: 900px) {
     .filterpanel.collapsed { display: none; }
-    body.reading .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(370px, 1fr); align-items: start; }
+    /* The left side is as wide as the window is tall, so the video takes 56% of the height. */
+    body.reading .split { display: grid; grid-template-columns: minmax(0, calc(100vh + 56px)) minmax(370px, 1fr); align-items: start; }
     body.reading .reader { grid-column: 1; grid-row: 1; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); }
+    .reader { container-type: inline-size; }
+    .readscroll { scrollbar-gutter: stable; padding-right: 17px; } /* + the thin scrollbar = the foot's 28px */
     body.reading .main { grid-column: 2; grid-row: 1; padding-left: 4px; }
     body.reading .sheet { display: block; max-width: none; padding: 0; }
     body.reading .sheet .row { grid-template: "th body g" auto "th time g" 1fr / 150px minmax(0, 1fr) 38px; gap: 5px 12px; padding: 6px 8px; }
@@ -268,6 +271,20 @@
     body.reading .sheet .no { display: none; }
     body.reading .rowtitle { font-size: 15px; }
     body.reading .rowmeta, body.reading .time { font-size: 13.5px; }
+  }
+  @container (min-width: 660px) { /* grades and buttons on one line: the height goes to the video */
+    .readfoot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding-top: 10px; padding-bottom: 14px; }
+    .gradehead, .status { grid-column: 1 / -1; }
+    .gradehead { justify-content: flex-start; font-size: 14px; }
+    .grades button { flex: none; width: 42px; }
+    .acts { flex-wrap: nowrap; }
+    .big { height: 44px; padding: 0 14px; font-size: 15px; }
+  }
+  @media (min-width: 1000px) and (max-height: 800px) { /* laptop: one header row instead of two */
+    .top { flex-wrap: nowrap; }
+    .tabs { order: 1; flex: 0 1 auto; }
+    #search { order: 2; flex: 1 1 200px; max-width: 560px; }
+    .iconbtn { order: 3; }
   }
   @media (max-width: 899px) {
     .top { padding: calc(8px + env(safe-area-inset-top)) 14px 8px; gap: 8px 10px; }
