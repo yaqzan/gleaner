@@ -44,8 +44,9 @@ watch-later.md "Data location".
 ## Production (Tailscale-only)
 
 - **Tailscale-only** (owner, 2026-12-22): no tunnel, no Funnel. A public address needs
-  `RUNDOWN_API_KEY` set first. The phone reaches it through `tailscale serve --bg --https=7778
-  http://127.0.0.1:7778` (own port: other tools repoint the machine's 443).
+  `RUNDOWN_API_KEY` set first. The phone reaches it through `tailscale serve --bg --https=8443
+  http://127.0.0.1:7778`. Not 443 (other tools repoint it) and never 7778: server.ps1 then
+  takes Tailscale for a stale app, tries to kill it and won't start.
 - With no `RUNDOWN_API_KEY`, `server.py:_own_device` is the only lock: it refuses public
   proxies, unknown host names and requests made by other websites. Don't loosen it.
 - Service `rundown` is registered in the shared controller `C:\Development\server.ps1`; Scheduled Task "Rundown Watchdog"

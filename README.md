@@ -177,10 +177,10 @@ I run mine on my [Tailscale](https://tailscale.com) network, so my phone can ope
 else can. There's no key to enter:
 
 ```
-tailscale serve --bg --https=7778 http://127.0.0.1:7778
+tailscale serve --bg --https=8443 http://127.0.0.1:7778
 ```
 
-Then open `https://<machine>.<tailnet>.ts.net:7778`. Use `serve`, never `funnel`: Funnel is public.
+Then open `https://<machine>.<tailnet>.ts.net:8443`. Use `serve`, never `funnel`: Funnel is public.
 
 To put it on the public internet instead, set `RUNDOWN_API_KEY`, copy
 `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` (gitignored) and fill in
