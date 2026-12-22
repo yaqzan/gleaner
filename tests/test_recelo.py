@@ -15,7 +15,7 @@ estimator behaving sanely under conditions the live system will actually hit.
 tier_bounds/boundary_margin were initially scoped OUT (see the increment 18
 report) since nothing needed "how far is this video from a band boundary"
 yet - increment 19's spot-check trickle (server.py's rank-set priority
-computation) does, so they're ported+tested now (TestTierBounds below).
+computation) does, so they're ported now (untested here since the 2026-12-21 trim).
 Archivist's is_contested/is_settled and the rest of ITS audit-mode surface
 (reviewing whether pre-existing tier LABELS are wrong) still has no Gleaner
 equivalent and stays out - a different question from "place this video".
