@@ -1,7 +1,7 @@
 # Optional: give Rundown its own name on your tailnet, http://rundown.
 #
 # A small Tailscale node in Docker plus a Caddy relay to the app. Tailnet only: never turn
-# on Funnel for it, because without a key everything that comes through it can edit.
+# on Funnel for it. Needs MagicDNS and HTTPS certificates enabled in the Tailscale admin console.
 #
 #   echo RUNDOWN_TAILNET_HOST=rundown.<your-tailnet>.ts.net > ops/tailscale/.env
 #   docker compose -f ops/tailscale/docker-compose.yml create
