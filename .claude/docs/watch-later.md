@@ -68,7 +68,8 @@ account. It also adds the videos to their YouTube watch history.
 1. Open a youtube.com/watch page in a new tab, paste edge-grab.js.
 2. `edge_grab.py next -n 25`, then `gleanerGrab.run([...])`. Poll
    `gleanerGrab.state` and `.log`. The log ends with each video's
-   seconds: about 10-20. Minutes mean the hidden tab's timers are being slowed again.
+   seconds: 7-10 with the tab in front of its window, 40-70 behind another tab. Leave
+   no spare tab of your own in front of it.
 3. On `chunk done`: `gleanerGrab.link('gleaner-batch-NN.json')`, click the yellow
    link, `edge_grab.py take <file>`, delete the file, `gleanerGrab.forget()`.
    Edge unloads hidden tabs (new tab id, `gleanerGrab` gone, no bot check): results

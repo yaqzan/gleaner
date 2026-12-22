@@ -12,7 +12,8 @@
   const SEG = OPEN + 'transcript-segment-view-model, ' + OPEN + 'ytd-transcript-segment-renderer';
   // After a few minutes hidden, a tab's chained timers fire once a minute, which
   // made a video take 5 minutes. A timer started from a message is not chained,
-  // so it keeps to about a second. (YouTube's page rules block a worker.)
+  // which helps: a hidden tab now takes 40-70 s, one in front 7-10 s. (YouTube's
+  // page rules block a worker.)
   const hops = [], line = new MessageChannel();
   line.port1.onmessage = () => hops.shift()();
   const sleep = async s => {
