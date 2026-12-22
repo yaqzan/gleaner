@@ -4,7 +4,7 @@ Single-file vanilla JS, dark only. **Two views over one list** (owner's pick, 20
 **home feed**, a full-width wall of cards with nothing beside it, and the **watch page** that a click
 opens. `body.reading` is the switch; one row markup serves both and CSS decides the shape.
 
-- **Feed:** thumbnail with the length on it, grade box where YouTube puts the channel picture. Nothing is
+- **Feed:** thumbnail with the reading time and length on it, grade box where YouTube puts the channel picture. Nothing is
   open until you click. Below 620px the pictures run edge to edge.
 - **Watch page (900px and up):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
@@ -14,8 +14,9 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
   close-then-open (or Enter on a pasted link) would shut the video just opened.
 - **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It is
-  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The left column's width follows
-  the window's height (115vh), so the video gets at most 65% of the height. It lives
+  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The video is as big as fits
+  under the header with its title still in view (`--around` = everything else on screen). Up next takes what is
+  left, 400-560px, and its pictures grow with it (owner on an empty gap there: "such a waste of space"). It lives
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
@@ -28,7 +29,7 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
   the head before the first paint. The transcript page (`index.html`) follows the same setting with the
   same token values: change both files together. No light mode (owner: "bright mode sucks").
-- Red means S, "what the gist costs you" in the time bar, and the transcript page's main button. Don't
+- Red means S and the transcript page's main button. Don't
   spend it elsewhere. Red text uses `--red-text`; `--red` is too dark to read on these grounds.
 - Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists.
 - The icon stays (owner), and its shrinking lines are the "read" glyph on the queue button.
@@ -47,7 +48,7 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
 
 ## Row
 
-Thumbnail with length, grade box, title + channel · age · flags, your time. The draggable list adds the position number.
+Thumbnail with reading time and length on it, grade box, title + channel · age · flags. The draggable list adds the position number.
 
 **Grade box**: colour and weight are the tier (S red, A filled, B outlined, C and D grey outline).
 The edge says who gave it; never mix the two up:
@@ -61,10 +62,11 @@ The edge says who gave it; never mix the two up:
 Claude's grade in the box, the sort AND the grade filter, until they grade it for real. They used to
 disagree (box showed Claude's, sort used the guess). The guess stays on file; see Server surface.
 
-**Your time**: bar length = video length, full width = this list's 95th percentile (longer gets a
-cut end, so one 11-hour stream doesn't flatten the rest). Readable: grey bar, red part = the gist's
-`read_min`, "Read 3, not 14". Watch-type (`watch_need` essential or mode watch): solid light bar, "Watch
-31 min". No gist: grey, "14 min, no gist".
+**On the picture** (owner, 2026-12-22, in place of "Read 3, not 22"): minutes to read the gist (`read_min`) and the
+length of the video. **The lit one is the one to do.** Both lit = read it, and watching adds a bit
+(`watch_need: adds`). The length is lit for watch-type (`watch_need` essential or mode watch, a first guess included).
+No reading time = no gist yet. No play icon and no line under the title (owner). The words are in the tooltip and
+for screen readers.
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
 not a fixed cutoff); `gone` (private/deleted: no player, no thumbnail because YouTube serves a
