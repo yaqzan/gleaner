@@ -5,7 +5,10 @@
 // It stops on the first sign of a bot check and never retries by itself.
 (() => {
   const GAP = [40, 75];           // seconds between videos
-  const SEG = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
+  // Only the open panel: YouTube has two kinds, and a hidden one can still hold
+  // the last video's lines.
+  const OPEN = 'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"] ';
+  const SEG = OPEN + 'transcript-segment-view-model, ' + OPEN + 'ytd-transcript-segment-renderer';
   const sleep = s => new Promise(r => setTimeout(r, s * 1000));
   const rand = (a, b) => a + Math.random() * (b - a);
   const player = () => document.querySelector('#movie_player');
@@ -26,6 +29,9 @@
     const tx = el.querySelector('span.ytAttributedStringHost, .segment-text');
     return { ts: ts ? ts.textContent.trim() : '', text: tx ? tx.textContent.trim() : '' };
   }).filter(s => s.text);
+  const secs = ts => ts.split(':').reduce((n, x) => n * 60 + +x, 0);
+  // Two transcripts in one always jump back to the start somewhere.
+  const inOrder = segs => segs.every((s, i) => !i || secs(s.ts) >= secs(segs[i - 1].ts));
   const joined = segs => segs.map(s => s.text).join('\n');
 
   async function grab(id) {
@@ -76,11 +82,11 @@
     let last = '', same = 0;
     const segs = await until(() => {
       const s = readPanel(), t = joined(s);
-      same = t && t !== before && t === last ? same + 1 : 0;
+      same = t && t !== before && t === last && inOrder(s) ? same + 1 : 0;
       last = t;
       return same >= 3 ? s : null;
     }, 30);
-    if (!segs) return { ...out, status: 'error', note: 'transcript panel stayed empty' };
+    if (!segs) return { ...out, status: 'error', note: 'no clean transcript in the panel' };
     if (resp()?.videoDetails?.videoId !== id) return { ...out, status: 'error', note: 'tab moved to another video' };
     return { ...out, status: 'ok', segments: segs };
   }

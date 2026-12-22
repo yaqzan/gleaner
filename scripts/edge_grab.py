@@ -58,6 +58,9 @@ def save(res: dict) -> str | None:
             return "ok without segments"
         if res.get("duration") and _ts_to_seconds(segs[-1]["ts"]) > res["duration"] + 5:
             return "transcript runs past the end of the video (another video's text?)"
+        at = [_ts_to_seconds(s["ts"]) for s in segs]
+        if any(b < a for a, b in zip(at, at[1:])):
+            return "timestamps go backwards (two transcripts in one?)"
         text = [s["text"] for s in segs]
         for other, r in grabbed().items():
             if other != vid and [s["text"] for s in r.get("segments") or []] == text:
@@ -88,8 +91,6 @@ def doubts(r: dict) -> str:
     out = []
     if r.get("duration") and r["duration"] - at[-1] > max(60, 0.1 * r["duration"]):
         out.append(f"ends at {r['segments'][-1]['ts']} of {r['duration'] // 60} min")
-    if any(b < a for a, b in zip(at, at[1:])):
-        out.append("timestamps go backwards")
     if not (r.get("language") or "").startswith("en"):
         out.append(f"language {r.get('language')}")
     return ", ".join(out)
