@@ -78,11 +78,15 @@ def main() -> int:
         take([c for c in by_value if not c["user_rated"] and c["era"] == era], 5)
     take(by_value, CAP - len(picked))
 
+    # gist_queue.py passes over "Not for me" videos; keep their place in case one comes back.
+    qp = ROOT / "gist-queue.json"
+    old = json.loads(qp.read_text(encoding="utf-8"))["queue"] if qp.exists() else []
+    held = [e for e in old if e.get("status") == "pending" and ratings.get(e["video_id"], {}).get("dropped")]
     data = {"queue": [{"video_id": c["video_id"], "title": c["title"],
-                       "added_by": "curated", "status": "pending"} for c in picked],
+                       "added_by": "curated", "status": "pending"} for c in picked] + held,
             "done": [], "skipped": [],
             "curated_at": datetime.now().isoformat(timespec="seconds")}
-    (ROOT / "gist-queue.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    qp.write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     from collections import Counter
     print(f"queued: {len(picked)} (user-rated: {sum(1 for c in picked if c['user_rated'])})")

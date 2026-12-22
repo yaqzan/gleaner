@@ -1568,7 +1568,7 @@
     renderFilterRow();
     renderTabs();
     if (selectedId === v.id) {
-      if (next) selectVideo(next.id, true); else if (isMobileWidth()) closeReader(); else renderReader(v);
+      if (next) selectVideo(next.id, document.body.classList.contains('reading')); else if (isMobileWidth()) closeReader(); else renderReader(v);
     }
     renderBoard({ keep: true });
     if (allVideos.filter(x => x.watched).length >= 4) showPlaceToast(v.id); // deep enough for a round to mean something
@@ -1625,10 +1625,10 @@
     renderFilterRow();
     renderTabs();
     if (selectedId === v.id) {
-      if (next) selectVideo(next.id, true); else if (on && isMobileWidth()) closeReader(); else renderReader(v);
+      if (next) selectVideo(next.id, document.body.classList.contains('reading')); else if (on && isMobileWidth()) closeReader(); else renderReader(v);
     }
     renderBoard({ keep: true });
-    if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, async () => { await setDropped(v, false); if (!v.dropped) selectVideo(v.id, true); });
+    if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, async () => { await setDropped(v, false); if (!v.dropped && !compareModeActive) selectVideo(v.id, true); });
   }
 
   // -- toast: one line and one button -------------------------------------------------------

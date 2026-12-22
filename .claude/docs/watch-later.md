@@ -24,7 +24,7 @@ stage is resumable and rerunnable.
 | transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
 | details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`gleaner/details.py`). Fetched since 2026-12-22 only; nothing reads it yet |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
-| ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
+| ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, dropped ("Not for me"), user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |

@@ -978,9 +978,7 @@ def _wl_build_payload() -> dict:
             "user_mode": user_mode,
             "stage": stage,
             "watched": watched,
-            # "Not for me". Watched wins, so a Done from a stale tab never leaves a
-            # finished video hidden.
-            "dropped": rating_entry.get("dropped") is True and not watched,
+            "dropped": rating_entry.get("dropped") is True,
             "user_score": user_score,
             "has_gist": has_gist,
             "has_excerpt": vid in excerpt_ids,
@@ -1155,6 +1153,8 @@ def wl_rate(body: _WlRateBody):
                 entry["pre_user_score"] = entry["user_score"]
         for field in present:
             _wl_set_or_clear(entry, field, getattr(body, field))
+        if entry.get("watched"):
+            entry.pop("dropped", None)  # a stale tab can send either; finished wins
         if any(f in entry for f in _WL_EDITABLE_FIELDS + ("pre_rating",)):
             entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
             ratings[vid] = entry
@@ -1246,6 +1246,7 @@ def wl_eval(body: _WlEvalBody):
             ratings = _wl_load_ratings()
             entry = dict(ratings.get(vid) or {})
             _wl_set_or_clear(entry, "watched", True)
+            entry.pop("dropped", None)
             # stage says when the RATING was given: finishing a video doesn't turn
             # an earlier guess into a verdict.
             if not entry.get("rating"):
