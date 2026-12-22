@@ -131,7 +131,7 @@ All optional, in a `.env` file in the repo root (gitignored):
 
 | key | what it does |
 |---|---|
-| `RUNDOWN_API_KEY` | Requires this key for the transcript API and the whole board API. Set it before you put Rundown on the internet. |
+| `RUNDOWN_API_KEY` | Only needed to put Rundown on the public internet: the transcript API and the whole board API then require it. Without one they answer only this machine and your own Tailscale network. |
 | `RUNDOWN_COOKIES` | Path to a YouTube cookies.txt. Unlocks Watch Later and age-restricted videos. |
 | `RUNDOWN_COOKIES_BROWSER` | Or let yt-dlp read cookies straight from a browser, e.g. `firefox`. |
 | `RUNDOWN_PROJECT_URL` | A Claude project URL for the "copy prompt and open Claude" button. |
@@ -151,7 +151,7 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 
 ### On an iPhone
 
-1. Open your Rundown URL with `#key=<your key>` on the end in Safari, once.
+1. Open your Rundown URL in Safari. If you set a key, put `#key=<your key>` on the end this once.
 2. Share, then Add to Home Screen.
 3. For the share sheet, make a Shortcut: **URL Encode** the Shortcut Input, then **Open URLs**
    with `https://<your rundown url>/?url=[URL Encoded]`, and turn on Show in Share Sheet. Now
@@ -173,9 +173,18 @@ summarizable, so a trailer doesn't pretend to be a lecture.
 
 ## Hosting
 
-I run mine behind a Cloudflare tunnel so I can reach it from my phone. Copy
+I run mine on my [Tailscale](https://tailscale.com) network, so my phone can open it and nobody
+else can. There's no key to enter:
+
+```
+tailscale serve --bg --https=7778 http://127.0.0.1:7778
+```
+
+Then open `https://<machine>.<tailnet>.ts.net:7778`. Use `serve`, never `funnel`: Funnel is public.
+
+To put it on the public internet instead, set `RUNDOWN_API_KEY`, copy
 `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` (gitignored) and fill in
-your own tunnel. On Windows, `ops/windows/install-tasks.ps1` registers a watchdog that restarts
+your own Cloudflare tunnel. On Windows, `ops/windows/install-tasks.ps1` registers a watchdog that restarts
 the app and tunnel if either goes down; the details are in
 [`ops/windows/README.md`](ops/windows/README.md).
 
@@ -184,6 +193,8 @@ Extraction runs on your own machine, so YouTube's blocking of datacenter IPs nev
 ## Troubleshooting
 
 - **401**: the API key is missing or wrong. It's `RUNDOWN_API_KEY` in `.env`.
+- **403 `own_devices_only`**: no key is set and the request came from a public address or another
+  website. Use the 127.0.0.1 or `.ts.net` address, or set a key.
 - **409 `sample_data`**: the board is on the sample corpus. Run `.\rundown.cmd init` and restart.
 - **429**: you hit the per-IP rate limit; wait a minute.
 - **`api: ip_blocked`**: YouTube is throttling the direct caption fetch. The chain falls through

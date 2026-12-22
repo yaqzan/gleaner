@@ -1,8 +1,7 @@
 # Rundown — dev notes
 
-(Formerly Scribe, then Gleaner; renamed 2026-12-22. Live at rundown.yaqzan.dev;
-scribe. and gleaner.yaqzan.dev redirect there. server.ps1 services `rundown` /
-`rundown-tunnel`; the cloudflared tunnel is named `rundown`.)
+(Formerly Scribe, then Gleaner; renamed 2026-12-22. Tailscale-only since the same
+day: no public address, no key. server.ps1 service `rundown`.)
 
 Two things in one repo: (1) YouTube URL → transcript → clipboard/web, feeding
 a Claude "watch-later triage" project; (2) a full watch-later recommendation
@@ -42,21 +41,24 @@ watch-later.md "Data location".
 `/gist-run` skill (in
 `.claude/skills/`) runs the gist queue from a fresh session.
 
-## Production (live at rundown.yaqzan.dev)
+## Production (Tailscale-only)
 
-- Services `rundown` (app) + `rundown-tunnel` (dedicated Cloudflare tunnel,
-  config `ops/cloudflared-config.yml`, gitignored) registered in the shared
-  controller `C:\Development\server.ps1`; Scheduled Task "Rundown Watchdog"
+- **Tailscale-only** (owner, 2026-12-22): no tunnel, no Funnel. A public address needs
+  `RUNDOWN_API_KEY` set first. The phone reaches it through `tailscale serve --bg --https=7778
+  http://127.0.0.1:7778` (own port: other tools repoint the machine's 443).
+- With no `RUNDOWN_API_KEY`, `server.py:_own_device` is the only lock: it refuses public
+  proxies, unknown host names and requests made by other websites. Don't loosen it.
+- Service `rundown` is registered in the shared controller `C:\Development\server.ps1`; Scheduled Task "Rundown Watchdog"
   (5 min) runs `ops/windows/watchdog.ps1` with no args.
 - The watchdog takes its machine values from `RUNDOWN_WATCHDOG_*` lines in
-  `.env` (controller, service names, tunnel name).
+  `.env` (controller, service name).
 - **Gotcha (bitten twice)**: never pipe `server.ps1` output (`| Out-Null`,
   `| Select-Object`) — its children hold the pipe open forever. Use
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
-- `.env` (gitignored): RUNDOWN_API_KEY (auth for /api + /go + /api/wl),
+- `.env` (gitignored): RUNDOWN_API_KEY (unset here; required for a public address),
   RUNDOWN_PROJECT_URL (open-Claude button), RUNDOWN_COOKIES /
   RUNDOWN_COOKIES_BROWSER=firefox. `config.get` also accepts the old
-  `GLEANER_*` and `SCRIBE_*` spellings: an ignored key would leave the API open.
+  `GLEANER_*` and `SCRIBE_*` spellings, so an old install keeps its key.
 
 
 ## Architecture (one-liners)

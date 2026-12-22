@@ -100,7 +100,7 @@ Archivist doc; never reintroduce it. Set priority: unplaced, then high sigma, th
 
 `/api/wl/`: list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
 rec_elo), rate, eval, queue, gist, excerpt, rank-set, rank-set-result, rank-set-undo. Auth =
-`X-API-Key` on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
+own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 
 - `rate` with `stage: post` over an earlier guess moves the guess to `pre_rating` /

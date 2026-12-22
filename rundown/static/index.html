@@ -49,6 +49,7 @@
   button:disabled { opacity: .55; cursor: default; }
   .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; font-size: 15px; color: var(--grey); }
   .opts label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+  .opts label[hidden] { display: none; }
   .opts select, #apikey { font-size: 16px; height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 2px; background: transparent; color: var(--ink); }
   #apikey { width: 150px; }
   .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
@@ -110,7 +111,7 @@
         <option value="browser">browser</option>
       </select>
     </label>
-    <label>API key <input type="password" id="apikey" autocomplete="off"></label>
+    <label id="keyField" hidden>API key <input type="password" id="apikey" autocomplete="off"></label>
   </div>
   <div id="status" role="status"><span id="statusText"></span></div>
 
@@ -163,6 +164,7 @@
     history.replaceState(null, '', location.pathname + location.search);
   }
   $('apikey').value = localStorage.getItem('rundown-key') || '';
+  fetch('/api/health').then(r => r.json()).then(h => { $('keyField').hidden = !h.auth; }).catch(() => {});
   $('apikey').addEventListener('change', () =>
     localStorage.setItem('rundown-key', $('apikey').value.trim()));
 

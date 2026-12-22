@@ -38,7 +38,7 @@ def get(name: str, default: str | None = None) -> str | None:
 
 
 def api_key() -> str | None:
-    """If set, /api/transcript and /go require it (X-API-Key or Bearer)."""
+    """If set, everything that needs auth requires it (X-API-Key or Bearer); if not, only your own devices get in."""
     return get("RUNDOWN_API_KEY")
 
 

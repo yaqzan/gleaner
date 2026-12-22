@@ -110,8 +110,8 @@ if ($Controller -and -not (Test-Path $Controller)) {
 
 Rotate-Log
 
-# The tunnel is optional: without a config (and no controller owning it) it isn't watched.
-$watchTunnel = [bool]$Controller -or (Test-Path $TunnelConfig)
+# The tunnel is optional: without ops\cloudflared-config.yml it isn't watched.
+$watchTunnel = Test-Path $TunnelConfig
 
 $down = @()
 if (-not (Test-App)) { $down += $AppService }

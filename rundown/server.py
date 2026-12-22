@@ -1,16 +1,16 @@
-"""Local web app + public API (behind Cloudflare Tunnel).
+"""Local web app + API, for you alone: over Tailscale, or behind a tunnel with a key.
 
 Endpoints:
   GET /                    - UI (public)
   GET /api/health          - health probe (public)
   GET /manifest.webmanifest, /static/* - PWA assets (public)
-  GET /api/transcript      - JSON extraction   (API key if configured)
-  GET /go                  - plain text        (API key if configured)
+  GET /api/transcript      - JSON extraction   (own devices, or API key)
+  GET /go                  - plain text        (own devices, or API key)
   GET /wl                  - Watch Later board UI (public)
-  GET /api/wl/list         - Watch Later board data      (API key if configured)
-  POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (API key if configured)
-  GET /api/wl/gist         - per-video gist/summary text  (API key if configured)
-  GET /api/wl/excerpt      - per-video transcript excerpt (API key if configured)
+  GET /api/wl/list         - Watch Later board data      (own devices, or API key)
+  POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (own devices, or API key)
+  GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
+  GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
@@ -19,9 +19,10 @@ Endpoints:
   POST /api/wl/rank-set-undo    - drop one previously-submitted round, refits rec-elo
                              (rec_elo/rec_sigma are also merged into every /api/wl/list video)
 
-Security model mirrors Vesper's SECURITY.md: bind 127.0.0.1 behind the tunnel,
-bearer/X-API-Key auth with constant-time compare on the endpoints that do work,
-per-IP rate limits keyed on CF-Connecting-IP, and a small concurrency cap so a
+Security model: bind 127.0.0.1. With RUNDOWN_API_KEY set, the endpoints that do work
+need it (bearer/X-API-Key, constant-time compare). Without one they answer only this
+machine and your tailnet (_own_device), so a missing key never opens a public address.
+Per-IP rate limits keyed on CF-Connecting-IP, and a small concurrency cap so a
 burst can't fan out Edge instances via the browser strategy.
 """
 from __future__ import annotations
@@ -49,6 +50,10 @@ from .prompt import build_header, build_output, build_prompt, triage_instruction
 from .videoid import parse_video_id
 
 app = FastAPI(title="Rundown", docs_url=None, redoc_url=None)
+
+# no-cache (not no-store): refreshes revalidate the HTML instead of showing a stale copy.
+# DENY: with no key, another site could frame the board and trick a click on it.
+_PAGE_HEADERS = {"Cache-Control": "no-cache", "X-Frame-Options": "DENY"}
 
 _STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=_STATIC), name="static")
@@ -82,10 +87,26 @@ def _rate_ok(key: str, limit: int, window: float = 60.0) -> bool:
         return True
 
 
+def _own_device(request: Request) -> bool:
+    """No key set: only this machine and your tailnet (`tailscale serve`) get in.
+
+    Everything arrives from 127.0.0.1, so it goes by what the proxies and the browser
+    say: no public tunnel or Funnel, a loopback or .ts.net address (a site whose name
+    was re-pointed at 127.0.0.1 has its own), and not a request made by another site."""
+    h = request.headers
+    if "cf-connecting-ip" in h or "tailscale-funnel-request" in h:
+        return False
+    # the raw header: request.url swaps a malformed Host for 127.0.0.1
+    host = re.sub(r":\d+$", "", h.get("host", "").lower())
+    if host not in ("127.0.0.1", "localhost", "[::1]") and not re.fullmatch(r"[a-z0-9.-]+\.ts\.net", host):
+        return False
+    return h.get("sec-fetch-site", "none") in ("same-origin", "none")
+
+
 def _authorized(request: Request) -> bool:
     key = config.api_key()
     if not key:
-        return True  # auth disabled (local-only use)
+        return _own_device(request)
     supplied = request.headers.get("X-API-Key", "")
     auth = request.headers.get("Authorization", "")
     if auth.lower().startswith("bearer "):
@@ -94,7 +115,7 @@ def _authorized(request: Request) -> bool:
 
 
 def _needs_auth(path: str) -> bool:
-    """/api/transcript, /go, and the whole /api/wl surface require a key."""
+    """/api/transcript, /go, and the whole /api/wl surface."""
     return path in _PROTECTED or path.startswith("/api/wl")
 
 
@@ -116,6 +137,12 @@ async def guard(request: Request, call_next):
         )
     if _needs_auth(path):
         if not _authorized(request):
+            if not config.api_key():
+                return JSONResponse(
+                    {"ok": False, "error": "own_devices_only",
+                     "message": "Without RUNDOWN_API_KEY this only answers its own machine and your tailnet."},
+                    status_code=403,
+                )
             return JSONResponse(
                 {"ok": False, "error": "unauthorized",
                  "message": "Missing or wrong API key (X-API-Key header)."},
@@ -140,7 +167,7 @@ async def guard(request: Request, call_next):
 def index():
     # no-cache (not no-store): browser refreshes always revalidate the HTML shell
     # against the server instead of serving a stale copy. /static/* stays cacheable.
-    return FileResponse(_STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(_STATIC / "index.html", headers=_PAGE_HEADERS)
 
 
 @app.get("/api/health")
@@ -1078,7 +1105,7 @@ class _WlRankSetUndoBody(BaseModel):
 
 @app.get("/wl")
 def wl_page():
-    return FileResponse(_STATIC / "wl.html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(_STATIC / "wl.html", headers=_PAGE_HEADERS)
 
 
 @app.get("/api/wl/list")
@@ -1480,5 +1507,5 @@ def run(host: str = "127.0.0.1", port: int = 7778) -> None:
         print(f"  data: sample corpus in {_WL_ROOT} (read-only; `python -m rundown init` makes your own)")
     else:
         print(f"  data: {_WL_ROOT}")
-    print(f"  auth: {'ON (RUNDOWN_API_KEY set)' if config.api_key() else 'off (no RUNDOWN_API_KEY)'}")
+    print(f"  auth: {'ON (RUNDOWN_API_KEY set)' if config.api_key() else 'this machine and your tailnet only (no RUNDOWN_API_KEY)'}")
     uvicorn.run(app, host=host, port=port, log_level="warning")
