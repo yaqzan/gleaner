@@ -1,0 +1,49 @@
+# Optional: give Rundown its own name on your tailnet, http://rundown.
+#
+# A small Tailscale node in Docker plus a Caddy relay to the app. Tailnet only: never turn
+# on Funnel for it, because without a key everything that comes through it can edit.
+#
+#   echo RUNDOWN_TAILNET_HOST=rundown.<your-tailnet>.ts.net > ops/tailscale/.env
+#   docker compose -f ops/tailscale/docker-compose.yml create
+#   docker run --rm --hostname rundown -v rundown-tailnet_ts-rundown-state:/var/lib/tailscale --entrypoint /bin/sh tailscale/tailscale:latest -c "tailscaled --statedir=/var/lib/tailscale --tun=userspace-networking & sleep 3; tailscale up --hostname=rundown --timeout=0; sleep 5"
+#       first time only: open the link it prints and approve the machine.
+#   docker compose -f ops/tailscale/docker-compose.yml up -d
+#
+# Then disable key expiry for the new machine in the Tailscale admin console.
+name: rundown-tailnet
+services:
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: rundown
+    environment:
+      - TS_HOSTNAME=rundown
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/config/serve.json
+      - TS_USERSPACE=false
+      - TS_AUTH_ONCE=true
+    volumes:
+      - ts-rundown-state:/var/lib/tailscale
+      - ./serve.json:/config/serve.json:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    restart: unless-stopped
+
+  # No published ports: the Tailscale node is the only way in.
+  relay:
+    image: caddy:2-alpine
+    environment:
+      - RUNDOWN_TAILNET_HOST=${RUNDOWN_TAILNET_HOST:?set RUNDOWN_TAILNET_HOST in ops/tailscale/.env}
+    volumes:
+      - ./relay.caddy:/etc/caddy/Caddyfile:ro
+    logging: *logs
+    restart: unless-stopped
+
+volumes:
+  ts-rundown-state:

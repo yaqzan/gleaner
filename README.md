@@ -182,6 +182,9 @@ tailscale serve --bg --https=8443 http://127.0.0.1:7778
 
 Then open `https://<machine>.<tailnet>.ts.net:8443`. Use `serve`, never `funnel`: Funnel is public.
 
+For a name you can remember, `ops/tailscale/docker-compose.yml` puts it at `http://rundown` with a
+small Tailscale node and Caddy in Docker. The steps are at the top of that file.
+
 To put it on the public internet instead, set `RUNDOWN_API_KEY`, copy
 `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` (gitignored) and fill in
 your own Cloudflare tunnel. On Windows, `ops/windows/install-tasks.ps1` registers a watchdog that restarts

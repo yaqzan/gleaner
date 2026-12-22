@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https off
+}
+
+# http://rundown is the easy name to type. It moves you to https, because browsers only
+# allow the copy buttons there, and only there say which site a request came from
+# (server.py's _own_device relies on that).
+http://:8080 {
+	redir https://{$RUNDOWN_TAILNET_HOST}{uri} 302
+}
+
+http://:8081 {
+	reverse_proxy host.docker.internal:7778
+}
