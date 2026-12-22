@@ -22,7 +22,7 @@ stage is resumable and rerunnable.
 |---|---|---|
 | index_enriched.csv | wlrun + infer_added | per-video extraction row: rank (1=newest add), status, title/channel/upload_date, words, wpm inputs, inferred_added, sought_out |
 | transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
-| details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`rundown/details.py`). Fetched since 2026-12-22 only; nothing reads it yet |
+| details/<id>.json | wlrun + edge_grab | timed lines, description, chapters, most-replayed curve, tags, counts (`rundown/details.py`). Fetched since 2026-12-22 only. `gist_input.py` reads the timed lines and chapters |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
 | ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, dropped ("Not for me"), user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
@@ -90,7 +90,7 @@ local network, which is too much to grant for this.
 
 - Prompt contract: `rundown/prompts/gist.md`. Output sections TITLE → WATCH
   VERDICT → GIST → TAKEAWAYS → CREDIBILITY → VISUALS AUDIT → CLAUDE'S TAKE →
-  RATINGS json (claude_interest 1–5, claude_score 0–100, predicted_user
+  RATINGS json (watch_parts, claude_interest 1–5, claude_score 0–100, predicted_user
   E/I/U, post_grade, post_mode, watch_need + watch_why, expect, purpose,
   visual_reconstructible, confidence).
 - **post supplants pre**: once a gist exists its verdicts replace tiers.csv

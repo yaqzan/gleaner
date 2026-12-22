@@ -20,6 +20,11 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
+- **Parts worth watching** (owner, 2026-12-22): when a gist names them (`watch_parts`, only on `watch_need: adds`), a bar
+  under the player shows the whole video with those parts lit, and the same ranges in the gist text are buttons. A click
+  plays the part and pauses at its end (`followPart`, from the player's own time reports). Playing a part doesn't count as
+  watching; playing on past it does. The server drops parts outside the video, overlapping or over half of it
+  (`rundown/gistparts.py`), and a range in the text without a part stays plain text. The card only lights both numbers.
 - Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: dragging needs one column.
 
 ## Look

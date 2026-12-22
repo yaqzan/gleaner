@@ -46,6 +46,7 @@ from pydantic import BaseModel
 
 from . import config, data, recelo
 from .extractors import ExtractionError, extract
+from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt, triage_instructions
 from .videoid import parse_video_id
 
@@ -657,6 +658,8 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             # nearly all of the 435 already-stripped gists for now - None,
             # never an empty string, so the client's truthy check is simple.
             "verdict_note": raw.get("verdict_note") or None,
+            # As written; checked against the video's length in _wl_build_payload.
+            "watch_parts": raw.get("watch_parts"),
         }
     except Exception:
         return None
@@ -949,6 +952,10 @@ def _wl_build_payload() -> dict:
         if post_for_vid is not None:
             post_for_vid = dict(post_for_vid)
             read_min = post_for_vid.get("read_min")
+            post_for_vid["watch_parts"] = (
+                clean_parts(post_for_vid.get("watch_parts"), duration_s)[0]
+                if post_for_vid.get("watch_need") == "adds" else []
+            )
             post_for_vid["saved_min"] = (
                 max(0, round(duration_s / 60) - read_min)
                 if read_min is not None and duration_s and duration_s > 0

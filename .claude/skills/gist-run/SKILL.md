@@ -47,7 +47,7 @@ Repeat until the backlog is truly exhausted:
    > video. Step 1: make ALL FOUR Read calls in ONE message (parallel):
    > <repo>\rundown\prompts\gist.md (your complete output
    > instructions - follow them EXACTLY, every section in order, including
-   > the expect and watch_why keys in RATINGS),
+   > the expect, watch_why and watch_parts keys in RATINGS),
    > <repo>\wl\taste.md, <repo>\wl\channels.md,
    > and <the input bundle path> (metadata header + full transcript).
    > Step 2: Write the complete gist markdown to
@@ -56,7 +56,8 @@ Repeat until the backlog is truly exhausted:
    > Step 3: final message = ONLY the RATINGS json object on one line.
 
 4. On success (agent returned valid json + the summary file exists):
-   `gist_queue.py done <id>`. On agent failure: retry once; twice-failed ->
+   `gist_queue.py done <id>`. It prints the parts to watch; on `NOT SHOWN` tell the
+   same agent what was wrong and let it fix the file once. On agent failure: retry once; twice-failed ->
    `gist_queue.py skip <id> "<short reason>"`.
 5. Every 5 completions, print one progress line (done/pending counts from
    `gist_queue.py stats`). Keep narration minimal — the gists are the

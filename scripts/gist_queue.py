@@ -2,7 +2,7 @@
 
     python scripts/gist_queue.py next        -> JSON of first pending, or NONE
                                               (passes over "Not for me" videos)
-    python scripts/gist_queue.py done <id>   -> mark done
+    python scripts/gist_queue.py done <id>   -> mark done; says which watch_parts the board won't show
     python scripts/gist_queue.py skip <id> "<reason>"
     python scripts/gist_queue.py add <id>    -> user-forced, inserts at FRONT
     python scripts/gist_queue.py stats
@@ -12,11 +12,33 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from rundown.gistparts import clean_parts  # noqa: E402
+
 Q = Path("wl/gist-queue.json")
+
+
+def check_parts(vid: str) -> None:
+    """Print what the board will do with this gist's watch_parts."""
+    for f in Path("wl/summaries").glob(f"*-{vid}.md"):
+        fences = re.findall(r"```json\s*(.*?)```", f.read_text(encoding="utf-8"), re.S)
+        try:
+            raw = dict(json.loads(fences[-1]))
+        except (IndexError, TypeError, ValueError):
+            print("parts to watch: 0\n  NOT SHOWN: the RATINGS json can't be read")
+            return
+        rows = csv.DictReader(Path("wl/index_enriched.csv").open(newline="", encoding="utf-8-sig"))
+        length = next((r["duration_s"] for r in rows if r["video_id"] == vid), "")
+        good, bad = clean_parts(raw.get("watch_parts"), float(length or 0))
+        print(f"parts to watch: {len(good)}")
+        for why in bad:
+            print(f"  NOT SHOWN: {why}")
 
 
 def load() -> dict:
@@ -54,6 +76,8 @@ def main(argv: list[str]) -> int:
         data["done" if cmd == "done" else "skipped"].append(vid)
         save(data)
         print(f"{cmd}: {vid}")
+        if cmd == "done":
+            check_parts(vid)
         return 0
 
     if cmd == "add":

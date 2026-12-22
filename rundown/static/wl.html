@@ -142,6 +142,13 @@
   .readscroll > * { flex: none; }
   .player { width: min(100%, 115vh); aspect-ratio: 16/9; /* sized by width only: a height cap puts black bars in it */ border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
   .player iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* The whole video as a bar, the parts worth watching lit; the same light as on the cards. */
+  .parts { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--grey); }
+  .partbar { display: flex; gap: 3px; }
+  .partbar > * { flex-basis: 0; min-width: 3px; height: 34px; border-radius: 6px; background: var(--raised); }
+  .partbar button { min-width: 52px; padding: 0 4px; border: 0; background: var(--fill); color: var(--onfill); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .partchip { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
   .readtext { display: flex; flex-direction: column; gap: 16px; max-width: 800px; }
   .readtitle { font-size: 23px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; outline: none; }
   .readmeta { margin-top: 6px; font-size: 14.5px; color: var(--grey); }
@@ -349,7 +356,7 @@
 
   <aside class="reader" id="reader" aria-label="Gist">
     <div class="readertop"><button type="button" id="readerBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span id="readerPos"></span></div>
-    <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div class="readtext" id="readText"></div></div>
+    <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div class="parts" id="parts" hidden></div><div class="readtext" id="readText"></div></div>
   </aside>
 </div>
 
@@ -1539,10 +1546,12 @@
     const box = $('player'), v = id && byId(id);
     if (box.dataset.id === (id || '')) return;
     box.dataset.id = id || '';
+    part = null;
+    playerReady = false;
     if (!v) { box.innerHTML = ''; return; } // this is also what stops the sound
     box.innerHTML = isGone(v) ? 'gone from YouTube'
       : '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(id) + '?playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) +
-        '" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+        '" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>';
     const frame = box.querySelector('iframe');
     if (frame) frame.addEventListener('load', () => tellPlayer({ event: 'listening' })); // asks it to report when it plays
   }
@@ -1554,12 +1563,70 @@
   // overrule "Read the gist" picked by hand.
   window.addEventListener('message', e => {
     const box = $('player'), frame = box.querySelector('iframe');
-    if (!frame || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com' || opened.includes(box.dataset.id)) return;
+    if (!frame || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com') return;
     let m = null;
     try { m = JSON.parse(e.data); } catch (err) { return; }
     const state = m && (m.event === 'onStateChange' ? m.info : m.event === 'infoDelivery' && m.info ? m.info.playerState : null);
-    if (state === 1) noteWatched(box.dataset.id);
+    playerReady = true;
+    if (part && !part.sent) { startPart(); return; }
+    followPart(m && m.info && m.info.currentTime);
+    // A part played from the gist is still reading; only playing on past it is watching.
+    if (state === 1 && !part) countAsWatched();
+    if (state === 2 && part && part.done) part = null; // paused at its end: playing on from here is watching
   });
+
+  function countAsWatched() {
+    const id = $('player').dataset.id;
+    if (id && !opened.includes(id)) noteWatched(id);
+  }
+
+  // -- parts worth watching: the gist names them, a click plays one and stops at its end ----
+  let part = null; // the one playing, until it ends or they go somewhere else in the video
+  let playerReady = false; // it has answered; a jump asked for before that waits
+  function partsOf(v) { return (v && v.post && !isGone(v) && v.post.watch_parts) || []; }
+  function renderParts(v) {
+    const parts = partsOf(v), box = $('parts');
+    box.hidden = !parts.length;
+    if (!parts.length) { box.innerHTML = ''; return; }
+    let at = 0, bar = '';
+    const gap = to => { if (to > at) bar += '<span style="flex-grow:' + (to - at) + '"></span>'; };
+    parts.forEach((p, i) => {
+      gap(p.start);
+      bar += '<button type="button" data-part="' + i + '" style="flex-grow:' + (p.end - p.start) + '" title="' + esc(p.why) + '" aria-label="Watch ' + partRange(p) + ': ' + esc(p.why) + '">' + fmtLength(p.start) + '</button>';
+      at = p.end;
+    });
+    gap(v.duration_s);
+    const min = Math.max(1, Math.round(parts.reduce((n, p) => n + p.end - p.start, 0) / 60));
+    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">Worth watching: ' +
+      (parts.length === 1 ? '1 part' : parts.length + ' parts') + ', ' + min + ' min. The gist covers the rest.</span>';
+  }
+  function partRange(p) { return fmtLength(p.start) + ' to ' + fmtLength(p.end); }
+  function playPart(v, i) {
+    const p = partsOf(v)[i];
+    if (!p) return;
+    part = { start: p.start, end: p.end, begun: false };
+    if (playerReady) startPart();
+    else { const mine = part; setTimeout(() => { if (part === mine && !mine.sent) startPart(); }, 3000); } // should it never answer
+    $('partSays').textContent = partRange(p) + ': ' + p.why;
+    $('readScroll').scrollTo({ top: 0, behavior: 'smooth' }); // the times in the gist are below the player
+  }
+  function startPart() {
+    part.sent = true;
+    tellPlayer({ event: 'command', func: 'seekTo', args: [part.start, true] });
+    tellPlayer({ event: 'command', func: 'playVideo', args: [] });
+  }
+  // The player reports its time about four times a second while it plays.
+  function followPart(at) {
+    if (!part || at == null) return;
+    if (!part.begun) { part.begun = Math.abs(at - part.start) < 3; return; } // reports from before the jump
+    if (at >= part.end && at < part.end + 3) {
+      if (!part.done) tellPlayer({ event: 'command', func: 'pauseVideo', args: [] });
+      part.done = true;
+    } else if (at < part.start - 30 || at >= part.end) { // they moved on by themselves; a short rewind is still the part
+      part = null;
+      countAsWatched();
+    }
+  }
 
   function defaultVia(v) { return (v.eval && v.eval.consumed_via) || (opened.includes(v.id) ? 'watched' : 'gisted'); }
 
@@ -1742,14 +1809,19 @@
 
   // -- gist markdown rendering -------------------------------------------------
   function mdInline(text) {
-    let out = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+    let out = text.replace(/`(\[\d+:[\d:]+\s*[-–]\s*\d+:[\d:]+\])`/g, '$1').replace(/`([^`]+)`/g, '<code>$1</code>');
     out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) => {
       const safeUrl = /^https?:\/\//i.test(url) ? url : '#';
       return '<a href="' + safeUrl + '" target="_blank" rel="noopener">' + label + '</a>';
     });
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    return out;
+    // [4:10-6:20]: a part worth watching. Only one the board knows becomes a button, and
+    // last of all: the rules above would run over the text in its title.
+    return out.replace(/\[(\d+:[\d:]+)\s*[-–]\s*(\d+:[\d:]+)\](?!\()/g, (m, from) => {
+      const parts = partsOf(byId(selectedId)), i = parts.findIndex(p => fmtLength(p.start) === from.replace(/^0(?=\d)/, ''));
+      return i < 0 ? m : '<button type="button" class="partchip" data-part="' + i + '" title="' + esc(parts[i].why) + '">' + partRange(parts[i]) + '</button>';
+    });
   }
 
   function renderMarkdown(raw) {
@@ -2024,6 +2096,7 @@
     html += '<section class="review" id="review" aria-label="Your review"><div id="reviewGrade"></div>' + scoresHTML(v) +
       '<div class="acts" id="reviewActs"></div><p class="status" id="readStatus" role="status"></p></section>';
     $('readText').innerHTML = html;
+    renderParts(v);
     renderReview(v);
     if (v.has_gist) fillGist(id);
   }
@@ -2070,6 +2143,8 @@
       saveScore(v, field, was ? null : field === 'watch_need' ? pick.dataset.value : +pick.dataset.value);
       return;
     }
+    const partBtn = e.target.closest('[data-part]');
+    if (partBtn) { playPart(v, +partBtn.dataset.part); return; }
     const act = e.target.closest('[data-action]');
     if (!act) return;
     switch (act.dataset.action) {

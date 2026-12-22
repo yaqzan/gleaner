@@ -1,4 +1,5 @@
-"""Build one Phase-4 gist input bundle (metadata header + full transcript).
+"""Build one Phase-4 gist input bundle (metadata header + full transcript, with
+[m:ss] marks and chapters when wl/details has them).
 
     python scripts/gist_input.py <video_id>
 Writes wl/gistq/input-<rank>-<id>.txt and prints its path.
@@ -11,6 +12,30 @@ import sys
 from pathlib import Path
 
 ROOT = Path("wl")
+MARK_EVERY_S = 15  # close enough to point at a moment, about 8% more to read
+
+
+def _ts(s: float) -> str:
+    s = int(s)
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}" if s >= 3600 else f"{s // 60}:{s % 60:02d}"
+
+
+def timed(video_id: str) -> tuple[str, str] | None:
+    """(transcript with a time mark every 15 s, chapters line), or None without timings."""
+    path = ROOT / "details" / f"{video_id}.json"
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text(encoding="utf-8"))
+    lines: list[list] = []
+    for start, text in d.get("segments") or []:
+        if not lines or start - lines[-1][0] >= MARK_EVERY_S:
+            lines.append([start, text])
+        else:
+            lines[-1][1] += " " + text
+    if not lines:
+        return None
+    chapters = "; ".join(f"{_ts(c['start'])} {c['title']}" for c in d.get("chapters") or [])
+    return "\n".join(f"[{_ts(a)}] {t}" for a, t in lines), chapters
 
 
 def main(video_id: str) -> int:
@@ -32,7 +57,10 @@ def main(video_id: str) -> int:
 
     text = (ROOT / r["transcript_file"]).read_text(encoding="utf-8")
     body = text.split("\n\n", 1)[1] if "\n\n" in text else text
-    w = body.split()
+    marks = timed(video_id)
+    if marks:
+        body = marks[0]
+    w = body.split(" ") if marks else body.split()  # one line per mark must survive the cut
     if len(w) > 30000:
         body = " ".join(w[:30000]) + " [...transcript truncated at 30k words]"
 
@@ -45,6 +73,7 @@ def main(video_id: str) -> int:
         f" | score {t.get('score', '?')} | reason {t.get('reason', '?')}\n"
         f"USER PRE-RATING: {u.get('rating') or '(none)'}"
         f"{(' | user mode: ' + u['mode']) if u.get('mode') else ''}\n"
+        f"{('CHAPTERS: ' + marks[1] + chr(10)) if marks and marks[1] else ''}"
         f"VIDEO_ID: {video_id}\n"
     )
     rank = int(r["wl_rank"])

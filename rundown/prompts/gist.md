@@ -15,7 +15,8 @@ the RATINGS json: `watch_need`, `watch_why`, and `verdict_note`. Do not write
 a paragraph restating them.)
 
 **GIST**: the substance, scaled to `watch_need` — `unnecessary` -> a complete
-replacement for watching; `adds` -> solid coverage plus what watching adds;
+replacement for watching; `adds` -> solid coverage plus what watching adds, and
+WHERE (see Parts to watch);
 `essential` -> an orienting brief + what to watch for (don't spoil an
 atmosphere/experience piece; do spoil an argument).
 
@@ -44,6 +45,20 @@ a strong visual-lean prior). For each significant referenced visual, judge:
 Your mode verdict must follow from this audit. Trust your own knowledge here:
 being told a visual exists does not make it necessary.
 
+**Parts to watch** (no section of its own: it goes in the GIST text and in the RATINGS json). Only when
+`watch_need` is `adds` AND the transcript has `[m:ss]` marks. Name the 1-4 stretches where seeing or hearing it
+beats your text: the demo, the footage, the delivery. Rules:
+
+- The user reads your gist and jumps to these, so each must stand on its own. Start at the mark where that bit
+  begins, end where the talk moves on. Usually 20 seconds to 3 minutes each.
+- Use only times you can see in the marks. Never guess one. If the irreplaceable thing can't be placed, leave it out.
+- Together well under a third of the video. More than that means `essential`.
+- Never a sponsor read, an intro or an outro.
+- In the GIST, right after the sentence it belongs to, write the same range in square brackets:
+  [4:10-6:20], no backticks. The board turns it into a button that plays that part.
+
+For `essential` and `unnecessary`, or without marks, `watch_parts` is `[]` and no ranges go in the text.
+
 **CLAUDE'S TAKE** (2-3 sentences, first person, honest): what YOU genuinely
 found interesting, delightful, or dull about this — your own read, explicitly
 allowed to diverge from what the user will think. Do not perform enthusiasm;
@@ -56,6 +71,7 @@ this line is tracked as its own signal and only has value if it is honest.
  "post_grade": "S|A|B|C|D", "post_mode": "watch|either|gist",
  "watch_need": "essential|adds|unnecessary",
  "watch_why": "<=8 words - why watching is/isn't needed",
+ "watch_parts": [{"start": "m:ss", "end": "m:ss", "why": "<=10 words - what you see there"}],
  "verdict_note": "<ONE sentence, ONLY when overturning the pre-grade or when runtime > 25 min (the worth-the-time call); otherwise empty string>",
  "expect": "<one enticing sentence: what the user can expect from this video>",
  "purpose": ["learning" and/or "practical" and/or "entertainment"],
