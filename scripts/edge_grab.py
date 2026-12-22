@@ -1,0 +1,158 @@
+"""Transcripts through your own signed-in browser, for when YouTube blocks wlrun.
+
+    python scripts/edge_grab.py next [-n 25]        # ids for gleanerGrab.run
+    python scripts/edge_grab.py take FILE           # store a saved batch
+    python scripts/edge_grab.py status
+    python scripts/edge_grab.py import [--apply]    # into index.csv + transcripts/
+
+scripts/edge-grab.js does the reading, in a YouTube tab. `take` checks each
+result and files it as wl/edge/<id>.json. Those files are the resume state: a
+finished video is never handed out twice. `import` writes the same files and
+index rows wlrun would have.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from gleaner.extractors.browser import _ts_to_seconds  # noqa: E402
+from gleaner.models import Segment, TranscriptResult  # noqa: E402
+from gleaner.prompt import build_header, build_output  # noqa: E402
+from gleaner.videoid import canonical_url  # noqa: E402
+from gleaner.wlrun import _TERMINAL, _append_row, _excerpt, _load_resume, _read_sources  # noqa: E402
+
+ROOT = Path("wl")
+EDGE = ROOT / "edge"
+INDEX = ROOT / "index.csv"
+_ID = re.compile(r"^[\w-]{11}$")
+
+
+def grabbed() -> dict[str, dict]:
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in EDGE.glob("*.json")}
+
+
+def pending() -> list[str]:
+    """Still on the list, not finished in the index, not already grabbed; newest first."""
+    done = {v for v, s in _load_resume(INDEX).items() if s in _TERMINAL}
+    done |= {v for v, r in grabbed().items() if r["status"] in _TERMINAL}
+    return [v for _, _, v in _read_sources(Path("wl.txt")) if v and v not in done]
+
+
+def save(res: dict) -> str | None:
+    """Store one result; returns why not, if refused."""
+    vid = res.get("id") or ""
+    if not _ID.match(vid) or vid not in pending():
+        return f"not a pending video: {vid[:20]}"
+    if res.get("status") == "ok":
+        segs = res.get("segments") or []
+        if not segs:
+            return "ok without segments"
+        if res.get("duration") and _ts_to_seconds(segs[-1]["ts"]) > res["duration"] + 5:
+            return "transcript runs past the end of the video (another video's text?)"
+        text = [s["text"] for s in segs]
+        for other, r in grabbed().items():
+            if other != vid and [s["text"] for s in r.get("segments") or []] == text:
+                return f"same transcript as {other}"
+    tmp = EDGE / f"{vid}.tmp"
+    tmp.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, EDGE / f"{vid}.json")
+    return None
+
+
+def take(path: Path) -> int:
+    counts: Counter = Counter()
+    for res in json.loads(path.read_text(encoding="utf-8")):
+        if (EDGE / f"{res.get('id')}.json").exists() and res.get("id") not in pending():
+            counts["already stored"] += 1
+            continue
+        err = save(res)
+        counts["REFUSED" if err else res["status"]] += 1
+        if err:
+            print(f"  REFUSED {res.get('id')}: {err}")
+    print(f"{path.name}: {dict(counts)}")
+    return 1 if counts["REFUSED"] else 0
+
+
+def doubts(r: dict) -> str:
+    """Why an ok transcript deserves a look before import (listed, not refused)."""
+    at = [_ts_to_seconds(s["ts"]) for s in r["segments"]]
+    out = []
+    if r.get("duration") and r["duration"] - at[-1] > max(60, 0.1 * r["duration"]):
+        out.append(f"ends at {r['segments'][-1]['ts']} of {r['duration'] // 60} min")
+    if any(b < a for a, b in zip(at, at[1:])):
+        out.append("timestamps go backwards")
+    if not (r.get("language") or "").startswith("en"):
+        out.append(f"language {r.get('language')}")
+    return ", ".join(out)
+
+
+def do_import(apply: bool) -> None:
+    status = _load_resume(INDEX)
+    ranks = {v: rank for rank, _, v in _read_sources(Path("wl.txt")) if v}
+    todo = {v: r for v, r in grabbed().items()
+            if r["status"] in _TERMINAL and status.get(v) not in _TERMINAL and v in ranks}
+    print(f"{len(todo)} to import: {dict(Counter(r['status'] for r in todo.values()))}")
+    for vid, r in todo.items():
+        why = doubts(r) if r["status"] == "ok" else r.get("note") if r["status"] == "unavailable" else ""
+        if why:
+            print(f"  look: {vid} {why}")
+    if not apply:
+        print("DRY RUN - nothing written (--apply to write)")
+        return
+    if not todo:
+        return
+    shutil.copy2(INDEX, ROOT / f"index-before-edge-{datetime.now():%Y%m%d-%H%M%S}.csv")
+    for vid in sorted(todo, key=ranks.get):
+        r = todo[vid]
+        row = {"wl_rank": ranks[vid], "video_id": vid, "url": canonical_url(vid), "title": r.get("title", ""),
+               "channel": r.get("channel", ""), "upload_date": r.get("upload_date", ""),
+               "duration_s": r.get("duration") or "", "status": r["status"], "note": (r.get("note") or "")[:160],
+               "extracted_at": datetime.fromisoformat(r["grabbed_at"]).astimezone().strftime("%Y-%m-%dT%H:%M:%S")}
+        if r["status"] == "ok":
+            t = TranscriptResult(
+                video_id=vid, url=row["url"], strategy="edge", language=r.get("language", ""),
+                is_generated=r.get("generated"), title=row["title"], channel=row["channel"],
+                upload_date=row["upload_date"], duration=r.get("duration"),
+                segments=[Segment(_ts_to_seconds(s["ts"]), " ".join(s["text"].split())) for s in r["segments"]])
+            fname = f"{ranks[vid]:04d}-{vid}.txt"
+            (ROOT / "transcripts" / fname).write_text(build_output(t), encoding="utf-8")
+            (ROOT / "excerpts" / fname).write_text(build_header(t) + "\n\n" + _excerpt(t.text), encoding="utf-8")
+            row.update(language=t.language, generated="" if t.is_generated is None else t.is_generated,
+                       strategy="edge", words=t.words, est_tokens=t.est_tokens, hints="; ".join(t.quality_hints()),
+                       transcript_file=f"transcripts/{fname}", excerpt_file=f"excerpts/{fname}")
+        _append_row(INDEX, row)
+    print("written; run scripts/infer_added.py next")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=["next", "take", "status", "import"])
+    p.add_argument("file", nargs="?")
+    p.add_argument("-n", type=int, default=25)
+    p.add_argument("--apply", action="store_true")
+    a = p.parse_args()
+    EDGE.mkdir(parents=True, exist_ok=True)
+    if a.cmd == "next":
+        print(json.dumps(pending()[:a.n]))
+    elif a.cmd == "take":
+        sys.exit(take(Path(a.file)))
+    elif a.cmd == "import":
+        do_import(a.apply)
+    else:
+        got = grabbed()
+        newest = max((r.get("grabbed_at", "") for r in got.values()), default="never")
+        print(f"grabbed {len(got)} {dict(Counter(r['status'] for r in got.values()))}, "
+              f"{len(pending())} pending, last save {newest}")
+
+
+if __name__ == "__main__":
+    main()

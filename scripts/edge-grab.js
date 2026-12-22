@@ -1,0 +1,123 @@
+// Reads transcripts off YouTube's own transcript panel, one video at a time, in
+// a signed-in browser tab. Paste into any youtube.com/watch page, then
+// gleanerGrab.run([ids from `edge_grab.py next`]); when state says "chunk done",
+// gleanerGrab.link('name.json') adds a download link for `edge_grab.py take`.
+// It stops on the first sign of a bot check and never retries by itself.
+(() => {
+  const GAP = [40, 75];           // seconds between videos
+  const SEG = 'transcript-segment-view-model, ytd-transcript-segment-renderer';
+  const sleep = s => new Promise(r => setTimeout(r, s * 1000));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const player = () => document.querySelector('#movie_player');
+  const resp = () => { try { return player().getPlayerResponse(); } catch (e) { return null; } };
+  const until = async (fn, secs) => {
+    for (let t = 0; t < secs * 2; t++) { const v = fn(); if (v) return v; await sleep(0.5); }
+    return null;
+  };
+  const G = window.gleanerGrab = { running: false, stop: false, state: 'idle', results: {}, log: [] };
+
+  // Nothing should play out loud or run on: pause whatever starts.
+  document.addEventListener('play', e => {
+    if (G.running && e.target.tagName === 'VIDEO') { e.target.muted = true; e.target.pause(); }
+  }, true);
+
+  const readPanel = () => [...document.querySelectorAll(SEG)].map(el => {
+    const ts = el.querySelector('.segment-timestamp, [class*="timestamp" i]');
+    const tx = el.querySelector('span.ytAttributedStringHost, .segment-text');
+    return { ts: ts ? ts.textContent.trim() : '', text: tx ? tx.textContent.trim() : '' };
+  }).filter(s => s.text);
+  const joined = segs => segs.map(s => s.text).join('\n');
+
+  async function grab(id) {
+    const before = joined(readPanel()), old = JSON.stringify(resp());
+    if ((resp()?.videoDetails?.videoId) !== id) {
+      document.querySelector('ytd-app').dispatchEvent(new CustomEvent('yt-navigate', {
+        bubbles: true, composed: true, detail: { endpoint: {
+          commandMetadata: { webCommandMetadata: { url: '/watch?v=' + id, webPageType: 'WEB_PAGE_TYPE_WATCH', rootVe: 3832 } },
+          watchEndpoint: { videoId: id } } } }));
+    }
+    const out = { id };
+    const r = await until(() => {
+      const x = resp();
+      if (!x || !location.search.includes(id)) return null;
+      if (x.videoDetails?.videoId === id) return x;
+      // A blocked or missing video carries no videoDetails, only a reason. It
+      // must be a new answer: the last video's can outlive the URL change.
+      return !x.videoDetails && x.playabilityStatus && x.playabilityStatus.status !== 'OK'
+        && JSON.stringify(x) !== old ? x : null;
+    }, 30);
+    if (document.querySelector('iframe[src*="recaptcha"]')) return { ...out, status: 'blocked', note: 'captcha page' };
+    if (!r) return { ...out, status: 'error', note: 'page did not load' };
+    const p = r.playabilityStatus || {}, d = r.videoDetails || {};
+    const m = r.microformat?.playerMicroformatRenderer || {};
+    Object.assign(out, { title: d.title || '', channel: d.author || '', duration: +d.lengthSeconds || null,
+      upload_date: (m.uploadDate || m.publishDate || '').slice(0, 10).replace(/-/g, '') });
+    if (p.status !== 'OK') {
+      const why = (p.reason || p.status || '').replace(/[‘’]/g, "'");
+      // "Try again later" is YouTube rate-limiting the account. Only wlrun's own
+      // words count as final; anything unfamiliar is an error, tried again.
+      const status = /not a bot|try again later|playerCaptchaViewModel/i.test(JSON.stringify(p)) ? 'blocked'
+        : /\bage\b/i.test(why) ? 'age_restricted'
+        : /unavailable|private|removed|terminated/i.test(why) ? 'unavailable' : 'error';
+      return { ...out, status, note: why };
+    }
+    const cap = r.captions?.playerCaptionsTracklistRenderer;
+    const tracks = cap?.captionTracks || [];
+    if (!tracks.length) return { ...out, status: 'no_captions', note: 'no caption tracks' };
+    const track = tracks[cap.audioTracks?.[cap.defaultAudioTrackIndex || 0]?.defaultCaptionTrackIndex ?? 0] || tracks[0];
+    out.language = track.languageCode; out.generated = track.kind === 'asr';
+
+    await sleep(rand(4, 8));
+    const btn = await until(() => document.querySelector('ytd-video-description-transcript-section-renderer button'), 15);
+    if (!btn) return { ...out, status: 'error', note: 'no transcript button' };
+    btn.click();
+    // The last video's lines can still be in the panel: wait for different text
+    // that has stopped growing.
+    let last = '', same = 0;
+    const segs = await until(() => {
+      const s = readPanel(), t = joined(s);
+      same = t && t !== before && t === last ? same + 1 : 0;
+      last = t;
+      return same >= 3 ? s : null;
+    }, 30);
+    if (!segs) return { ...out, status: 'error', note: 'transcript panel stayed empty' };
+    if (resp()?.videoDetails?.videoId !== id) return { ...out, status: 'error', note: 'tab moved to another video' };
+    return { ...out, status: 'ok', segments: segs };
+  }
+
+  G.run = async ids => {
+    if (G.running) return;
+    G.running = true; G.stop = false; G.state = 'running';
+    let errors = 0;
+    try {
+      for (const [i, id] of ids.entries()) {
+        if (G.stop) { G.state = 'stopped by request'; return; }
+        const res = await grab(id);
+        G.results[id] = { ...res, grabbed_at: new Date().toISOString() };
+        G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || ''));
+        if (res.status === 'blocked') { G.state = 'STOPPED: bot check'; return; }
+        errors = res.status === 'error' ? errors + 1 : 0;
+        if (errors >= 2) { G.state = 'STOPPED: two errors in a row'; return; }
+        if (i < ids.length - 1) await sleep(rand(...GAP));
+      }
+      G.state = 'chunk done';
+    } catch (e) {
+      G.state = 'STOPPED: ' + e.message;
+    } finally {
+      G.running = false;
+    }
+  };
+
+  // A link to click, not an automatic download: the browser asks before a page
+  // may save several files by itself.
+  G.link = name => {
+    document.querySelector('#gleaner-link')?.remove();
+    const a = document.createElement('a');
+    a.id = 'gleaner-link'; a.download = name; a.textContent = 'Save ' + name;
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.values(G.results))], { type: 'application/json' }));
+    a.style.cssText = 'position:fixed;top:70px;left:20px;z-index:99999;padding:14px 20px;background:#f0b429;color:#000;font-size:18px';
+    document.body.append(a);
+    return Object.keys(G.results).length + ' results, ' + Math.round(JSON.stringify(G.results).length / 1024) + ' KB';
+  };
+  return 'ready';
+})();

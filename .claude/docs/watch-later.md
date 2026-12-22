@@ -56,6 +56,28 @@ load always loses that end; `--tail-ok` if it really is gone) or over 100 left a
 once. An existing `watched` value is never changed, and a video that is re-added
 loses only a mark this script made (`set_watched` in left.json).
 
+## Transcripts through your own browser (when wlrun is blocked)
+
+`wlrun` first. If YouTube answers "confirm you're not a bot", a signed-in tab
+still shows transcripts. Only with the owner's OK for that run: it is their
+account. It also adds the videos to their YouTube watch history.
+
+`scripts/edge-grab.js` reads the transcript panel in one tab, a video about every
+75 s; `scripts/edge_grab.py` hands out ids, checks results and imports them.
+1. Open a youtube.com/watch page in a new tab, paste edge-grab.js.
+2. `edge_grab.py next -n 25`, then `gleanerGrab.run([...])`. Poll
+   `gleanerGrab.state` and `.log`. A hidden tab runs slower, not wrong.
+3. On `chunk done`: `gleanerGrab.link('gleaner-batch-NN.json')`, click the yellow
+   link, `edge_grab.py take <file>`, delete the file. Reload and paste again for
+   the next chunk (clears old results).
+4. Any `STOPPED`, or `gleanerGrab` is gone: save what it has, then leave it for hours. Never solve a
+   captcha, never retry straight away.
+5. At the end: `edge_grab.py import`, check each `look:` line (cut short, odd
+   language, unavailable), `--apply`, `backfill_meta.py`, then `infer_added.py`.
+
+Files, not a local server: Chromium asks the user to let youtube.com reach the
+local network, which is too much to grant for this.
+
 ## Gist system (Phase 4)
 
 - Prompt contract: `gleaner/prompts/gist.md`. Output sections TITLE → WATCH
