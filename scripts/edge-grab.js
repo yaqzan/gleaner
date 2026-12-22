@@ -11,9 +11,8 @@
   const OPEN = 'ytd-engagement-panel-section-list-renderer[visibility="ENGAGEMENT_PANEL_VISIBILITY_EXPANDED"] ';
   const SEG = OPEN + 'transcript-segment-view-model, ' + OPEN + 'ytd-transcript-segment-renderer';
   // After a few minutes hidden, a tab's chained timers fire once a minute, which
-  // made a video take 5 minutes. A timer started from a message is not chained,
-  // which helps: a hidden tab now takes 40-70 s, one in front 7-10 s. (YouTube's
-  // page rules block a worker.)
+  // made a video take 5 minutes. A timer started from a message is not chained.
+  // (YouTube's page rules block a worker.)
   const hops = [], line = new MessageChannel();
   line.port1.onmessage = () => hops.shift()();
   const sleep = async s => {
@@ -36,6 +35,19 @@
     for (const r of await (await box()).matchAll()) { const x = await r.json(); G.results[x.id] = x; }
   })();
   G.forget = () => { G.results = {}; return caches.delete('gleaner-grab'); };
+
+  // Edge freezes a tab nobody touches: a run once stood still for 10 minutes. It
+  // leaves alone a page that holds a lock or an open peer connection; this one is
+  // to itself and nothing leaves the PC.
+  (async () => {
+    navigator.locks.request('gleaner-run', () => new Promise(() => {}));
+    const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+    a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);
+    b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
+    G.awake = a.createDataChannel('awake'); G.peers = [a, b];
+    await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription);
+    await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription);
+  })();
 
   // Nothing should play out loud or run on: pause whatever starts.
   document.addEventListener('play', e => {
