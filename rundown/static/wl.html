@@ -85,10 +85,10 @@
   .row { --under: var(--ground); position: relative; display: grid; grid-template: "th th" auto "g body" auto "g time" 1fr / 38px minmax(0, 1fr); gap: 0 12px; padding: 6px 6px 12px; border-radius: 14px; align-items: start; align-content: start; cursor: pointer; background: var(--under); }
   @media (hover: hover) { .row:hover { --under: var(--paper); } }
   .rth { grid-area: th; position: relative; overflow: hidden; aspect-ratio: 16/9; margin-bottom: 11px; border-radius: 12px; background: var(--raised); display: grid; place-items: center; color: var(--grey); font-size: 14px; }
-  .rth img, .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .rth img { pointer-events: none; } /* or the browser drags the picture and cancels a reorder */
   .rth b { position: absolute; right: 5px; bottom: 5px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.78); color: #F1ECE5; font-size: 12.5px; line-height: 1.35; font-weight: 500; font-variant-numeric: tabular-nums; }
-  .rth img, .thumb img, .compare-card img, .compare-chip img { filter: brightness(.88); } /* thumbnails glare on a dark page */
+  .rth img, .compare-card img, .compare-chip img { filter: brightness(.88); } /* thumbnails glare on a dark page */
   .row.done .rth img { filter: brightness(.55); }
   .rowbody { grid-area: body; min-width: 0; }
   .no { display: none; grid-area: no; align-self: center; text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
@@ -134,7 +134,7 @@
   #loadError { position: sticky; top: calc(var(--head) + 8px); z-index: 20; }
   .error { padding: 14px; margin: 12px 10px; border-radius: 10px; background: var(--raised); border-left: 6px solid var(--red); }
 
-  /* -- watch page: the gist takes the player's place, the list is Up next -- */
+  /* -- watch page: the player, the gist under it, the list as Up next -- */
   .reader { display: none; flex-direction: column; min-width: 0; background: var(--ground); }
   body.reading .reader { display: flex; }
   .readertop { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px 8px; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
@@ -143,10 +143,9 @@
   .readertop svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .readscroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 20px; display: flex; flex-direction: column; gap: 16px; }
   .readscroll > * { flex: none; }
-  .readhead { display: flex; flex-direction: column; gap: 14px; }
-  .thumb { position: relative; width: 100%; aspect-ratio: 16/9; max-height: 29vh; padding: 0; border: 0; border-radius: 12px; background: var(--raised); display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
-  button.thumb::after { content: ""; position: absolute; width: 68px; height: 48px; border-radius: 13px; background: var(--red) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 48"><path d="M27 14l19 10-19 10z" fill="%23fff5f0"/></svg>'); }
-  button.thumb:hover::after { background-color: var(--red-hover); }
+  .player { width: 100%; aspect-ratio: 16/9; max-height: 36vh; border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
+  .player iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .readtext { display: flex; flex-direction: column; gap: 16px; }
   .readtitle { font-size: 23px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; outline: none; }
   .readmeta { margin-top: 6px; font-size: 14.5px; color: var(--grey); }
   .lede { font-size: 18px; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
@@ -286,8 +285,6 @@
     body.reading { overflow: hidden; }
     .readertop { padding: calc(6px + env(safe-area-inset-top)) 16px 8px; }
     .readscroll { padding: 0 16px 20px; }
-    .readhead { gap: 12px; }
-    .thumb { max-height: 34vh; }
     .readtitle { font-size: 20px; }
     .readfoot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
     .big { padding: 0 16px; }
@@ -347,7 +344,7 @@
 
   <aside class="reader" id="reader" aria-label="Gist">
     <div class="readertop"><button type="button" id="readerBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span id="readerPos"></span></div>
-    <div class="readscroll" id="readScroll"></div>
+    <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div class="readtext" id="readText"></div></div>
     <div class="readfoot" id="readFoot" hidden></div>
   </aside>
 </div>
@@ -1423,7 +1420,7 @@
   }
 
   // hqdefault exists for every video; its black bars are cropped by the 16:9 box.
-  function thumbUrl(id, name) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/' + name + '.jpg'; }
+  function thumbUrl(id) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg'; }
   function fmtLength(s) {
     const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), two = n => String(n).padStart(2, '0');
     return (h ? h + ':' + two(m) : m) + ':' + two(Math.floor(s % 60));
@@ -1432,7 +1429,7 @@
     const cls = (v.watched ? ' done' : '') + (isGone(v) ? ' gone' : '') + (v.id === selectedId ? ' sel' : '');
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
       '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
-      '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id, 'hqdefault') + '">') +
+      '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
       (v.duration_s > 0 ? '<b>' + fmtLength(v.duration_s) + '</b>' : '') + '</span>' + gradeBoxHTML(v, true) +
       '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span></div>' +
       timeHTML(v) + '</li>';
@@ -1541,18 +1538,51 @@
   }
 
   // -- done --------------------------------------------------------------------------
-  // consumed_via says HOW it was finished. Default: watched if Watch was pressed
+  // consumed_via says HOW it was finished. Default: watched if it was played here or opened on YouTube
   // for it in this browser, else read. The score form shows it and can change it.
   let opened = [];
   try { opened = JSON.parse(localStorage.getItem('rundown-wl-opened') || '[]'); } catch (e) { /* start empty */ }
   if (!Array.isArray(opened)) opened = [];
   function openOnYouTube(id) {
+    tellPlayer({ event: 'command', func: 'pauseVideo', args: [] }); // or it plays twice
+    window.open(ytUrl(id), '_blank', 'noopener');
+    noteWatched(id);
+  }
+  function noteWatched(id) {
     opened = [id].concat(opened.filter(x => x !== id)).slice(0, 60);
     localStorage.setItem('rundown-wl-opened', JSON.stringify(opened));
-    window.open(ytUrl(id), '_blank', 'noopener');
     const v = byId(id);
     if (v && selectedId === id && v.has_gist && !v.watched && !(v.eval && v.eval.consumed_via)) { setVia('watched'); renderFoot(v); }
   }
+
+  // The YouTube player. It sits outside #readText because moving or redrawing an
+  // iframe restarts it, and saving a score redraws the text.
+  function setPlayer(id) {
+    const box = $('player'), v = id && byId(id);
+    if (box.dataset.id === (id || '')) return;
+    box.dataset.id = id || '';
+    if (!v) { box.innerHTML = ''; return; } // this is also what stops the sound
+    box.innerHTML = isGone(v) ? 'gone from YouTube'
+      : '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(id) + '?playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) +
+        '" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+    const frame = box.querySelector('iframe');
+    if (frame) frame.addEventListener('load', () => tellPlayer({ event: 'listening' })); // asks it to report when it plays
+  }
+  function tellPlayer(msg) {
+    const frame = $('player').querySelector('iframe');
+    if (frame) frame.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com');
+  }
+  // Playing it here counts as watching, the same as opening it on YouTube. Once
+  // per video, so a pause and play can't overrule "Read the gist" picked by hand.
+  window.addEventListener('message', e => {
+    const box = $('player'), frame = box.querySelector('iframe');
+    if (!frame || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com' || opened.includes(box.dataset.id)) return;
+    let m = null;
+    try { m = JSON.parse(e.data); } catch (err) { return; }
+    const state = m && (m.event === 'onStateChange' ? m.info : m.event === 'infoDelivery' && m.info ? m.info.playerState : null);
+    if (state === 1) noteWatched(box.dataset.id);
+  });
+
   function defaultVia(v) { return (v.eval && v.eval.consumed_via) || (opened.includes(v.id) ? 'watched' : 'gisted'); }
 
   let via = 'gisted';
@@ -1830,6 +1860,7 @@
       $('readScroll').scrollTop = 0;
       if (!isMobileWidth()) window.scrollTo(0, 0);
     }
+    setPlayer(id);
     revealRow();
     pushWatch();
     $('readTitle').focus({ preventScroll: true });
@@ -1849,6 +1880,7 @@
   function hideReader() {
     const el = $('reader').contains(document.activeElement) && rowEl(selectedId);
     document.body.classList.remove('reading');
+    setPlayer(null);
     window.scrollTo(0, feedY);
     if (el) el.querySelector('.rowtitle').focus({ preventScroll: true });
   }
@@ -1906,7 +1938,7 @@
   // tiers.csv reasons are mostly tags like "low-substance": a fact, not a paragraph.
   function isSlug(s) { return /^[\w-]+$/.test(s); }
   function readerMeta(v) {
-    const parts = [v.channel, fmtUploadFull(v.upload_date), paceLabel(v.wpm)];
+    const parts = [v.channel, minutes(v) && minutes(v) + ' min', fmtUploadFull(v.upload_date), paceLabel(v.wpm)];
     if (isGone(v)) parts.push('gone from YouTube');
     if (!v.has_gist && v.reason && isSlug(v.reason)) parts.push(v.reason.replace(/-/g, ' '));
     if (v.sought_out === 'yes') parts.push('you went looking for this one');
@@ -1966,13 +1998,12 @@
     const said = [];
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
-    const total = minutes(v);
     const done = v.dropped
       ? '<button type="button" class="big" style="flex:1" data-action="undrop">Not for me. Bring it back?</button>'
       : v.watched
       ? '<button type="button" class="big" style="flex:1" data-action="undone">Done. Put it back?</button>'
       : '<button type="button" class="big primary" data-action="done">' + (v.has_gist && via === 'watched' ? 'Watched, next one' : 'Done, next one') + '</button>';
-    const watch = isGone(v) ? '' : '<button type="button" class="big" data-action="watch">' + glyph('watch') + 'Watch' + (total ? ' ' + total + ' min' : '') + '</button>';
+    const watch = isGone(v) ? '' : '<button type="button" class="big" data-action="watch" aria-label="Open on YouTube" title="Open on YouTube">' + glyph('watch') + 'YouTube</button>';
     const drop = v.watched || v.dropped ? '' : '<button type="button" class="big" data-action="drop">Not for me</button>';
     const f = $('readFoot').contains(document.activeElement) ? document.activeElement.dataset : {};
     $('readFoot').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your grade' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
@@ -1988,12 +2019,10 @@
     $('readerPos').textContent = pos >= 0 ? (pos + 1) + ' of ' + filtered.length.toLocaleString() : '';
   }
   function renderReader(v) {
-    const id = v.id, gone = isGone(v);
+    const id = v.id;
     renderPos();
-    const thumb = gone ? '<span class="thumb">gone</span>'
-      : '<button type="button" class="thumb" data-action="watch" aria-label="Watch on YouTube"><img src="' + thumbUrl(id, 'hqdefault') + '" alt=""></button>';
-    let html = '<div class="readhead">' + thumb + '<div><h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' +
-      '<p class="readmeta">' + readerMeta(v) + '</p></div></div>';
+    let html = '<div><h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' +
+      '<p class="readmeta">' + readerMeta(v) + '</p></div>';
     if (v.has_gist) {
       const meters = ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join('');
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') +
@@ -2006,20 +2035,9 @@
         (v.dropped ? '' : '<div><button type="button" class="big" data-action="queue">' + glyph('read') + (v.queued ? 'Take it off the gist queue' : 'Queue a gist') + '</button></div>') +
         (v.has_excerpt ? '<div><button type="button" class="linkbtn" data-action="sample">Show a piece of the transcript</button></div>' : '');
     }
-    $('readScroll').innerHTML = html;
+    $('readText').innerHTML = html;
     renderFoot(v);
-    if (!gone) sharpenThumb(id);
     if (v.has_gist) fillGist(id);
-  }
-
-  // Not every video has the big picture; YouTube answers with a tiny grey one then.
-  function sharpenThumb(id) {
-    const big = new Image();
-    big.onload = () => {
-      const img = selectedId === id && $('readScroll').querySelector('.thumb img');
-      if (img && big.naturalWidth > 480) img.src = big.src;
-    };
-    big.src = thumbUrl(id, 'hq720');
   }
 
   async function fillGist(id) {

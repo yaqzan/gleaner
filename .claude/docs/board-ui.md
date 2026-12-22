@@ -6,13 +6,17 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
 
 - **Feed:** thumbnail with the length on it, grade box where YouTube puts the channel picture. Nothing is
   open until you click. Below 620px the pictures run edge to edge.
-- **Watch page (900px and up):** the gist takes the player's place on the left, the same list is "Up next" on
+- **Watch page (900px and up):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
 - **Leaving:** Back button, Escape, browser Back or a phone swipe, all to the same scroll position (`feedY`).
   Any tab, Compare or a new search leaves it too. It costs one history entry (`history.state.watch`)
   however many videos you go through, so one Back is always the list; a reload stays on the video.
   `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
   close-then-open (or Enter on a pasted link) would shut the video just opened.
+- **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It lives
+  outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
+  empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
+  iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
 - Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: dragging needs one column.
 
 ## Look
@@ -22,10 +26,9 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
   the head before the first paint. The transcript page (`index.html`) follows the same setting with the
   same token values: change both files together. No light mode (owner: "bright mode sucks").
-- Red means S, "what the gist costs you" in the time bar, the play button and the one main action. Don't
+- Red means S, "what the gist costs you" in the time bar, and the one main action. Don't
   spend it elsewhere. Red text uses `--red-text`; `--red` is too dark to read on these grounds.
-- Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists;
-  the watch page swaps in `hq720` when there is one.
+- Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists.
 - The icon stays (owner), and its two halves are the glyphs: triangle = watch, shrinking lines = read.
 - Plain words, sentence case, no emoji. "Done", not "consumed"; "Use", not "Utility". Data keys keep
   their old names (`consumed`, `interest`, `utility`, `watched`).
@@ -62,7 +65,7 @@ cut end, so one 11-hour stream doesn't flatten the rest). Readable: grey bar, re
 31 min". No gist: grey, "14 min, no gist".
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
-not a fixed cutoff); `gone` (private/deleted: no Watch button, no thumbnail because YouTube serves a
+not a fixed cutoff); `gone` (private/deleted: no player, no YouTube button, no thumbnail because YouTube serves a
 grey image for dead ids, left out of Watch, kept in Read); `likely watched` (`left: removed`, dropped
 if the user puts it back).
 
@@ -76,7 +79,7 @@ Title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch
   show the pitch, a queue button and a transcript sample.
 - Grade buttons save at once. Pressing the active one clears it.
 - **Done, next one** saves `watched` + `consumed_via` + touched scores, then opens the next
-  unfinished video in the order on screen. `consumed_via` is `watched` if Watch was pressed for that
+  unfinished video in the order on screen. `consumed_via` is `watched` if it was played here or opened on YouTube for that
   video in this browser, else `gisted`; the button and the score form both show it, the form changes it.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere, then opens the next one, with
   Undo for 8 seconds (or until another toast; from the feed it only puts the video back, on the watch page it reopens it). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
