@@ -1,5 +1,9 @@
 # Gleaner — dev notes
 
+**The product is named Rundown** (owner, 2026-12-22). The web UI says so; repo,
+folder, CLI, `GLEANER_*`, domain and services stay `gleaner` until the cutover
+(kanban: "Rename and full redesign"). New user-facing text says Rundown.
+
 (Formerly Scribe, renamed 2026-09-23. Live at gleaner.yaqzan.dev; scribe.yaqzan.dev
 redirects there. server.ps1 services `gleaner` / `gleaner-tunnel`; the cloudflared tunnel
 itself is still named `scribe`.)
@@ -21,7 +25,7 @@ watch-later.md "Data location".
 - [.claude/docs/watch-later.md](.claude/docs/watch-later.md) — the wl/ pipeline:
   data location, data files, scripts, gist system, Elo engine, calibration.
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
-  tile states, materials, eval flow, Compare mode, deploy/verify rules.
+  look, grade boxes, reader, Compare mode, deploy/verify rules.
 - Elo scorer provenance: ported from
   `C:\Development\Archivist\.claude\docs\face-rank-elo.md` — read it before
   touching `gleaner/recelo.py`; its "don't silently revert" lessons apply here.
@@ -42,14 +46,14 @@ watch-later.md "Data location".
 `scribe.cmd` is a forwarding shim to `gleaner.cmd`. `/gist-run` skill (in
 `.claude/skills/`) runs the gist queue from a fresh session.
 
-## Production (live at scribe.yaqzan.dev, moving to gleaner.yaqzan.dev)
+## Production (live at gleaner.yaqzan.dev)
 
-- Services `scribe` (app) + `scribe-tunnel` (dedicated Cloudflare tunnel,
+- Services `gleaner` (app) + `gleaner-tunnel` (dedicated Cloudflare tunnel,
   config `ops/cloudflared-config.yml`, gitignored) registered in the shared
   controller `C:\Development\server.ps1`; Scheduled Task "Scribe Watchdog"
   (5 min) runs `ops/windows/watchdog.ps1` with no args.
 - The watchdog takes its machine values from `GLEANER_WATCHDOG_*` lines in
-  `.env` (currently controller + service names `scribe`/`scribe-tunnel` +
+  `.env` (currently controller + service names `gleaner`/`gleaner-tunnel` +
   tunnel `scribe`). Remove/rename those at cutover, or the watchdog calls
   services that no longer exist.
 - **Gotcha (bitten twice)**: never pipe `server.ps1` output (`| Out-Null`,

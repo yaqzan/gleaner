@@ -3,170 +3,144 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gleaner</title>
-<meta name="theme-color" content="#0f1216">
+<title>Rundown</title>
+<meta name="theme-color" content="#15171A">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gleaner">
+<meta name="apple-mobile-web-app-title" content="Rundown">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
 <link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <style>
   :root {
-    --bg: #0f1216; --panel: #171c22; --panel2: #1d232b; --line: #2a323d;
-    --text: #e8edf2; --dim: #93a1b1; --accent: #f0b429; --accent2: #38b2ac;
-    --err: #f56565; --ok: #48bb78; --radius: 12px;
+    color-scheme: light;
+    --ground: #ECEEF0; --paper: #fff; --ink: #15171A; --grey: #50565E;
+    --line: #CDD1D6; --edge: #9AA0A8; --red: #D41C1A; --red-dark: #A81412;
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    padding: calc(24px + env(safe-area-inset-top)) 16px
-             calc(80px + env(safe-area-inset-bottom));
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 Archivo, "Helvetica Neue", Arial, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, p { margin: 0; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .top { background: var(--ink); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: calc(12px + env(safe-area-inset-top)) 28px 12px; }
+  .top :focus-visible { outline-color: #fff; }
+  .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font-size: 29px; line-height: 1; font-weight: 850; font-stretch: 75%; letter-spacing: -.01em; }
+  .brand img { width: 40px; height: 40px; display: block; }
+  .top nav { display: flex; gap: 24px; }
+  .top nav a { height: 44px; display: inline-flex; align-items: center; color: #C9CED4; text-decoration: none; font-weight: 500; }
+  .top nav a:hover { color: #fff; }
+  .top nav a[aria-current] { color: #fff; font-weight: 800; box-shadow: inset 0 -3px 0 var(--red); }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 28px calc(48px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 40px; line-height: 1.05; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; }
+  .row { display: flex; gap: 8px; margin-top: 18px; }
+  #url { flex: 1; min-width: 0; height: 50px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); }
+  #url::placeholder { color: var(--grey); opacity: 1; }
+  button { height: 50px; padding: 0 20px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper); font-weight: 700; cursor: pointer; white-space: nowrap; }
+  button:hover { background: #F6F7F8; }
+  button.main { border-color: var(--red); background: var(--red); color: #fff; }
+  button.main:hover { background: var(--red-dark); border-color: var(--red-dark); }
+  button:disabled { opacity: .55; cursor: default; }
+  .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; font-size: 15px; color: var(--grey); }
+  .opts label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+  .opts select, #apikey { font-size: 16px; height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 2px; background: transparent; color: var(--ink); }
+  #apikey { width: 150px; }
+  .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+  #status { display: none; margin-top: 18px; font-weight: 650; }
+  #error { display: none; margin-top: 24px; padding: 18px 20px; background: var(--paper); border-left: 6px solid var(--red); }
+  #error .msg { font-size: 18px; font-weight: 700; }
+  #error ul { margin: 8px 0 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
+  #error ul:empty { display: none; }
+  #result { display: none; margin-top: 32px; padding: 28px; background: var(--paper); }
+  .vid { display: flex; gap: 18px; align-items: flex-start; }
+  .vid > div { flex: 1; min-width: 0; }
+  .vid img { flex: none; width: 168px; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--ground); }
+  #title { font-size: 27px; line-height: 1.08; font-weight: 800; font-stretch: 75%; overflow-wrap: anywhere; }
+  .facts { margin-top: 6px; font-size: 15px; color: var(--grey); }
+  .hint { margin-top: 12px; padding-left: 12px; border-left: 4px solid var(--red); font-size: 15px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .actions .main { flex: 1 1 200px; }
+  textarea { width: 100%; height: 340px; margin-top: 20px; resize: vertical; padding: 16px; border: 1px solid var(--line); border-radius: 0; background: var(--paper); font-size: 16px; line-height: 1.55; }
+  details { margin-top: 14px; font-size: 15px; color: var(--grey); }
+  summary { min-height: 40px; cursor: pointer; display: list-item; line-height: 40px; }
+  details ul { margin: 0; padding-left: 20px; }
+  @media (max-width: 899px) {
+    .top { padding: calc(8px + env(safe-area-inset-top)) 16px 0; }
+    .brand { font-size: 26px; gap: 10px; }
+    .brand img { width: 34px; height: 34px; }
+    .top nav { flex-basis: 100%; }
+    .wrap { padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 32px; }
+    #result { margin-left: -16px; margin-right: -16px; padding: 20px 16px; }
   }
-  .wrap { max-width: 820px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: .3px; }
-  h1 .logo { margin-right: 8px; }
-  .sub { color: var(--dim); font-size: 13px; margin: 0 0 20px; }
-  .card {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
-  }
-  .row { display: flex; gap: 8px; }
-  input[type=text] {
-    flex: 1; background: var(--panel2); color: var(--text);
-    border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px;
-    font-size: 15px; min-width: 0;
-  }
-  input[type=text]:focus { outline: none; border-color: var(--accent2); }
-  button {
-    background: var(--accent); color: #14181d; border: 0; border-radius: 8px;
-    padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
-    white-space: nowrap;
-  }
-  button:hover { filter: brightness(1.08); }
-  button:disabled { opacity: .5; cursor: default; }
-  button.ghost {
-    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-    font-weight: 500;
-  }
-  .opts {
-    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-    margin-top: 12px; color: var(--dim); font-size: 13px;
-  }
-  .opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  select {
-    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-    border-radius: 6px; padding: 4px 8px; font-size: 13px;
-  }
-  #status { color: var(--dim); font-size: 14px; margin-top: 12px; display: none; }
-  #status .spin {
-    display: inline-block; width: 12px; height: 12px; border-radius: 50%;
-    border: 2px solid var(--dim); border-top-color: transparent;
-    animation: r 0.8s linear infinite; margin-right: 8px; vertical-align: -1px;
-  }
-  @keyframes r { to { transform: rotate(360deg); } }
-  #error {
-    display: none; border-color: color-mix(in srgb, var(--err) 45%, var(--line));
-  }
-  #error .msg { color: var(--err); font-weight: 600; margin-bottom: 8px; }
-  #error ul { margin: 4px 0 0; padding-left: 20px; color: var(--dim); font-size: 13px; }
-  #result { display: none; }
-  .vid { display: flex; gap: 14px; align-items: flex-start; }
-  .vid img {
-    width: 150px; border-radius: 8px; border: 1px solid var(--line);
-    display: block; flex-shrink: 0;
-  }
-  .vid .t { font-weight: 650; font-size: 16px; line-height: 1.35; }
-  .vid .c { color: var(--dim); font-size: 13px; margin-top: 2px; }
-  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .badge {
-    background: var(--panel2); border: 1px solid var(--line); color: var(--dim);
-    font-size: 12px; padding: 2px 9px; border-radius: 999px;
-  }
-  .badge.hl { color: var(--accent2); border-color: var(--accent2); }
-  .hints { margin-top: 10px; }
-  .hint {
-    color: var(--accent); font-size: 13px; margin-top: 4px;
-  }
-  textarea {
-    width: 100%; height: 300px; margin-top: 14px; resize: vertical;
-    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-    border-radius: 8px; padding: 12px;
-    font: 12.5px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap;
-  }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  details { margin-top: 12px; color: var(--dim); font-size: 13px; }
-  details li { margin: 2px 0; }
-  .foot { color: var(--dim); font-size: 12px; text-align: center; margin-top: 24px; }
-  .foot code { background: var(--panel); padding: 1px 6px; border-radius: 4px; }
   @media (max-width: 560px) {
-    .vid img { width: 104px; }
     .row { flex-direction: column; }
+    #url { flex: none; }
+    .vid img { width: 112px; }
+    #title { font-size: 24px; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1><span class="logo">&#x270D;&#xFE0F;</span>Gleaner</h1>
-  <p class="sub">YouTube link &rarr; transcript &rarr; your clipboard, ready for Claude triage.</p>
-
-  <div class="card">
-    <div class="row">
-      <input id="url" type="text" placeholder="Paste a YouTube URL (watch / youtu.be / shorts / live)"
-             autocomplete="off" spellcheck="false">
-      <button id="go">Get transcript</button>
-    </div>
-    <div class="opts">
-      <label>strategy
-        <select id="strategy">
-          <option value="auto" selected>auto</option>
-          <option value="api">api</option>
-          <option value="ytdlp">yt-dlp</option>
-          <option value="browser">browser</option>
-        </select>
-      </label>
-      <label><input type="checkbox" id="timestamps"> timestamps</label>
-      <label><input type="checkbox" id="header" checked> title header</label>
-      <label>key
-        <input type="password" id="apikey" placeholder="API key" autocomplete="off"
-               style="width:110px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px;">
-      </label>
-    </div>
-    <div id="status"><span class="spin"></span><span id="statusText"></span></div>
+<header class="top">
+  <a class="brand" href="/wl"><img src="/static/icon-192.png" alt="">Rundown</a>
+  <nav aria-label="Main"><a href="/wl">Your list</a><a href="/" aria-current="page">Transcript</a></nav>
+</header>
+<main class="wrap">
+  <h1>Get a transcript</h1>
+  <div class="row">
+    <label class="sr" for="url">YouTube link</label>
+    <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+    <button id="go" class="main">Get transcript</button>
   </div>
+  <div class="opts">
+    <label><input type="checkbox" id="timestamps">Timestamps</label>
+    <label><input type="checkbox" id="header" checked>Title on top</label>
+    <label>Fetch with
+      <select id="strategy">
+        <option value="auto" selected>whatever works</option>
+        <option value="api">api</option>
+        <option value="ytdlp">yt-dlp</option>
+        <option value="browser">browser</option>
+      </select>
+    </label>
+    <label>API key <input type="password" id="apikey" autocomplete="off"></label>
+  </div>
+  <div id="status" role="status"><span id="statusText"></span></div>
 
-  <div class="card" id="error">
+  <div id="error" role="alert">
     <div class="msg" id="errorMsg"></div>
     <ul id="errorNotes"></ul>
   </div>
 
-  <div class="card" id="result">
+  <section id="result" aria-label="Transcript">
     <div class="vid">
       <img id="thumb" alt="">
       <div>
-        <div class="t" id="title"></div>
-        <div class="c" id="channel"></div>
-        <div class="badges" id="badges"></div>
+        <div id="title"></div>
+        <p class="facts" id="facts"></p>
       </div>
     </div>
-    <div class="hints" id="hints"></div>
-    <textarea id="text" readonly></textarea>
+    <div id="hints"></div>
     <div class="actions">
-      <button id="copyRaw">Copy transcript</button>
-      <button id="copyPrompt" class="ghost">Copy Claude prompt</button>
-      <button id="copyOpen" class="ghost" style="display:none">Copy transcript + open Claude</button>
-      <button id="download" class="ghost">Download .txt</button>
+      <button id="copyRaw" class="main">Copy transcript</button>
+      <button id="copyPrompt">Copy Claude prompt</button>
+      <button id="copyOpen" style="display:none">Copy and open Claude</button>
+      <button id="download">Download</button>
     </div>
+    <textarea id="text" readonly aria-label="Transcript text"></textarea>
     <details>
-      <summary>extraction notes</summary>
+      <summary>How it was fetched</summary>
       <ul id="notes"></ul>
     </details>
-  </div>
-
-  <p class="foot">CLI: <code>gleaner.cmd &lt;url&gt;</code> &middot; plain text: <code>/go?url=...</code> &middot; auto-run: <code>/?url=...</code></p>
-</div>
+  </section>
+</main>
 
 <script>
   // Settings saved before the Scribe -> Gleaner rename lived under 'scribe-*'
@@ -224,20 +198,13 @@
     if (!d) return;
     $('thumb').src = 'https://i.ytimg.com/vi/' + d.video_id + '/hqdefault.jpg';
     $('title').textContent = d.title || d.video_id;
-    $('channel').textContent = d.channel || '';
-    let cap = d.language || '?';
-    if (d.is_generated === true) cap += ' &middot; auto';
-    if (d.is_generated === false) cap += ' &middot; manual';
-    $('badges').innerHTML = [
-      '<span class="badge hl">via ' + d.strategy + '</span>',
-      '<span class="badge">captions ' + cap + '</span>',
-      '<span class="badge">' + d.duration_display + '</span>',
-      '<span class="badge">' + d.words.toLocaleString() + ' words</span>',
-      '<span class="badge">~' + fmtTokens(d.est_tokens) + ' tokens</span>',
-      '<span class="badge">' + d.segments + ' segments</span>',
-    ].join('');
+    let cap = d.language || 'unknown language';
+    if (d.is_generated === true) cap += ', auto captions';
+    if (d.is_generated === false) cap += ', written captions';
+    $('facts').textContent = [d.channel, d.duration_display, d.words.toLocaleString() + ' words',
+      'about ' + fmtTokens(d.est_tokens) + ' tokens', cap, 'via ' + d.strategy].filter(Boolean).join(' · ');
     $('hints').innerHTML = (d.quality_hints || [])
-      .map(h => '<div class="hint">&#9888;&#xFE0F; ' + esc(h) + '</div>').join('');
+      .map(h => '<div class="hint">' + esc(h) + '</div>').join('');
     $('notes').innerHTML = (d.notes || []).map(n => '<li>' + esc(n) + '</li>').join('');
     // Workflow button: only useful once a triage project is configured.
     $('copyOpen').style.display = d.project_url ? '' : 'none';
@@ -254,11 +221,10 @@
     $('status').style.display = b ? 'block' : 'none';
     if (b) {
       const t0 = Date.now();
-      $('statusText').textContent = 'extracting... 0s';
+      $('statusText').textContent = 'Fetching, 0 s';
       timer = setInterval(() => {
         $('statusText').textContent =
-          'extracting... ' + Math.round((Date.now() - t0) / 1000) +
-          's  (api first; yt-dlp and browser fallbacks can take up to a minute)';
+          'Fetching, ' + Math.round((Date.now() - t0) / 1000) + ' s. It can take up to a minute.';
       }, 1000);
     } else if (timer) { clearInterval(timer); timer = null; }
   }
@@ -286,7 +252,7 @@
       if (!j.ok) {
         if (r.status === 401) {
           j.message = (j.message || '') +
-            ' Paste it into the "key" field above (it lives in .env on the PC).';
+            ' Paste it into the API key field above (it lives in .env on the PC).';
         }
         showError(j); return;
       }
@@ -331,7 +297,7 @@
     const blob = new Blob([assemble('raw')], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'transcript-' + (d ? d.video_id : 'gleaner') + '.txt';
+    a.download = 'transcript-' + (d ? d.video_id : 'rundown') + '.txt';
     a.click();
     URL.revokeObjectURL(a.href);
   };

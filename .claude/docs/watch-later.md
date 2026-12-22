@@ -23,7 +23,7 @@ stage is resumable and rerunnable.
 | index_enriched.csv | wlrun + infer_added | per-video extraction row: rank (1=newest add), status, title/channel/upload_date, words, wpm inputs, inferred_added, sought_out |
 | transcripts/ excerpts/ | wlrun | full text + ~850-word samples |
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
-| ratings.json | board | user pre-ratings: rating, mode, stage pre/post, watched, user_score |
+| ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
@@ -86,7 +86,7 @@ local network, which is too much to grant for this.
   E/I/U, post_grade, post_mode, watch_need + watch_why, expect, purpose,
   visual_reconstructible, confidence).
 - **post supplants pre**: once a gist exists its verdicts replace tiers.csv
-  values everywhere (board shows "was X" ghost).
+  values everywhere (the first guess is in the grade box tooltip).
 - `/gist-run` skill: schedules its own +5h10m "continue" wake-up (rate-limit
   survival), then one Sonnet agent per queue video, sequential, resumable.
 
@@ -94,7 +94,8 @@ local network, which is too much to grant for this.
 
 - PRE-gist grade = predicted APPEAL (user's own pre-ratings are the
   reference, knowingly clickbait-gameable). Substance authority = POST-gist.
-- User's rating/eval always wins display; Claude's stays as its own track —
+- User's verdict/eval always wins display (a bare guess from before the gist steps
+  aside for Claude's grade, board-ui.md "Row"); Claude's stays as its own track —
   never blend the two, the mapping between them IS the product.
 - User evals are suggestions from a self-described fickle human: single
   outliers don't move the model, repeated signals do.

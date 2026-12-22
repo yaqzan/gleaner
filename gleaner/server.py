@@ -48,7 +48,7 @@ from .extractors import ExtractionError, extract
 from .prompt import build_header, build_output, build_prompt, triage_instructions
 from .videoid import parse_video_id
 
-app = FastAPI(title="Gleaner", docs_url=None, redoc_url=None)
+app = FastAPI(title="Rundown", docs_url=None, redoc_url=None)
 
 _STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=_STATIC), name="static")
@@ -152,14 +152,14 @@ def health():
 def manifest():
     return JSONResponse(
         {
-            "name": "Gleaner",
-            "short_name": "Gleaner",
-            "description": "YouTube link -> transcript -> Claude triage",
+            "name": "Rundown",
+            "short_name": "Rundown",
+            "description": "YouTube transcripts, and your Watch Later list graded and gisted",
             "start_url": "/",
             "scope": "/",
             "display": "standalone",
-            "background_color": "#0f1216",
-            "theme_color": "#0f1216",
+            "background_color": "#ECEEF0",
+            "theme_color": "#15171A",
             "icons": [
                 {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                 {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
@@ -973,6 +973,8 @@ def _wl_build_payload() -> dict:
             "confidence": _wl_parse_float(agent_row.get("confidence")),
             # user overrides (ratings.json) - effective grade/mode = these else the agent's
             "rating": rating,
+            # the guess they made before reading, once a verdict has replaced it
+            "pre_rating": rating_entry.get("pre_rating") or None,
             "user_mode": user_mode,
             "stage": stage,
             "watched": watched,
@@ -1140,9 +1142,16 @@ def wl_rate(body: _WlRateBody):
         # unrelated fields.
         ratings = _wl_load_ratings()
         entry = dict(ratings.get(vid) or {})
+        # A guess made before reading is calibration data (see watch-later.md):
+        # a verdict takes its place on the board but never erases it.
+        if ("rating" in present and body.stage == "post" and entry.get("rating")
+                and entry.get("stage") != "post" and "pre_rating" not in entry):
+            entry["pre_rating"] = entry["rating"]
+            if entry.get("user_score") is not None:
+                entry["pre_user_score"] = entry["user_score"]
         for field in present:
             _wl_set_or_clear(entry, field, getattr(body, field))
-        if any(f in entry for f in _WL_EDITABLE_FIELDS):
+        if any(f in entry for f in _WL_EDITABLE_FIELDS + ("pre_rating",)):
             entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
             ratings[vid] = entry
         else:
@@ -1233,7 +1242,10 @@ def wl_eval(body: _WlEvalBody):
             ratings = _wl_load_ratings()
             entry = dict(ratings.get(vid) or {})
             _wl_set_or_clear(entry, "watched", True)
-            _wl_set_or_clear(entry, "stage", "post")
+            # stage says when the RATING was given: finishing a video doesn't turn
+            # an earlier guess into a verdict.
+            if not entry.get("rating"):
+                entry["stage"] = "post"
             entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
             ratings[vid] = entry
             _wl_write_ratings(ratings)
@@ -1458,7 +1470,7 @@ def wl_excerpt(id: str):
 def run(host: str = "127.0.0.1", port: int = 7778) -> None:
     import uvicorn
 
-    print(f"Gleaner web app: http://{host}:{port}")
+    print(f"Rundown web app: http://{host}:{port}")
     if data.using_examples(_WL_ROOT):
         print(f"  data: sample corpus in {_WL_ROOT} (read-only; `python -m gleaner init` makes your own)")
     else:

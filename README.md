@@ -5,6 +5,8 @@ through that pile. It pulls the transcript for any video, and on top of that it 
 backlog system: every video gets a grade, the promising ones get a written gist you can read in
 three minutes, and a board ranks what's left so I always know what's worth my evening.
 
+(The app itself is now called **Rundown**; the repo and commands still say Gleaner for the moment.)
+
 It does two jobs:
 
 1. **Transcripts.** Paste a YouTube link, get the transcript on your clipboard, optionally
@@ -117,10 +119,13 @@ formats. Gists show up on the board as soon as they're written, with no restart.
 
 ### 6. Use the board
 
-Rate videos before you watch them, mark them watched or gisted afterwards, and use Compare mode
-to rank what you've consumed against each other. Your own ratings always win the display. Claude's
-predictions sit next to them as a separate track, and the gap between the two is what the system
-learns from.
+The list is on the left, best first. Click a video and its gist opens on the right: read it, grade
+it, press **Done, next one**. Dashed grades are guesses made before reading, solid ones are Claude's
+after reading, and a ring means you graded it after reading, which always wins. A guess you made earlier is
+kept when you change your mind, because the gap between the two is what the system learns from.
+
+Compare ranks what you've finished against each other. Paste a YouTube link in the search box to
+find it on your list or get its transcript.
 
 ## Settings
 
