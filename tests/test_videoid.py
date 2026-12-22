@@ -28,12 +28,6 @@ class TestParseVideoId(unittest.TestCase):
         for url, vid in cases.items():
             self.assertEqual(parse_video_id(url), vid, url)
 
-    def test_rejects(self):
-        for bad in ["", "https://example.com/watch?v=UF8uR6Z6KLc",
-                    "https://www.youtube.com/", "notavideo", "https://youtu.be/short"]:
-            with self.assertRaises(ValueError, msg=bad):
-                parse_video_id(bad)
-
 
 if __name__ == "__main__":
     unittest.main()

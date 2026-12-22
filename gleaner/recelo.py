@@ -53,11 +53,10 @@ CRITICAL, pinned from the source doc - do not silently revert either of these:
     Always reconstruct the weak ordering first via `tiers_from_pairs`, then
     decompose it into the proper Plackett-Luce terms via `decompose_ranking`,
     then feed THAT to `fit_scores`. `test_all_pairs_shortcut_would_overstate`
-    (ported in tests/test_recelo.py) pins this.
+    (tests/test_recelo.py) pins this.
   * Refit from the FULL history after every submission, not an incremental
     update. This is what makes the fit order-independent and lets a
-    transitive result propagate immediately - see `test_order_independence`
-    and `test_transitive_propagation`.
+    transitive result propagate immediately.
 """
 
 from __future__ import annotations
@@ -98,8 +97,7 @@ BAND_ORDER = {'D': 1, 'C': 2, 'B': 3, 'A': 4, 'S': 5}
 # Increment 19 item 3's spot-check trickle needs "how close is this video to
 # a band boundary" - the same question Archivist's tier_bounds/boundary_margin
 # answer for face tiers, ported here now that Gleaner has a real use for it
-# (deliberately left out of the initial port - see the module history in
-# tests/test_recelo.py - since nothing needed it yet). Same 100-Elo-apart
+# (deliberately left out of the initial port, since nothing needed it yet). Same 100-Elo-apart
 # spacing as the display ladder (seed_from_1to5/seed_from_0to100 span
 # 800-1200 too), so a band's bounds sit exactly midway to its neighbours.
 BAND_SEED_ELO = {'D': 800.0, 'C': 900.0, 'B': 1000.0, 'A': 1100.0, 'S': 1200.0}
