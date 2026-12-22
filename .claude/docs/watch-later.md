@@ -79,6 +79,9 @@ account. It also adds the videos to their YouTube watch history.
    captcha, never retry straight away.
 5. At the end: `edge_grab.py import`, check each `look:` line (cut short, odd
    language, unavailable), `--apply`, `backfill_meta.py`, then `infer_added.py`.
+   After "no clean transcript" the late text can land in the NEXT video (it happened, and
+   passed `take`): retry the failed ones first, a `same transcript as` refusal then names the wrong
+   one. Delete its `wl/edge/<id>.json` and read it again.
 
 Files, not a local server: Chromium asks the user to let youtube.com reach the
 local network, which is too much to grant for this.
