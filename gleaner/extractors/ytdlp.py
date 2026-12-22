@@ -118,8 +118,9 @@ def fetch(video_id: str, langs: tuple[str, ...] = ("en",)) -> StrategyOutput:
             "details": {
                 "description": info.get("description"),
                 "chapters": [{"start": c.get("start_time"), "title": c.get("title")}
-                             for c in info.get("chapters") or []],
-                "heatmap": [[h.get("start_time"), h.get("value")] for h in info.get("heatmap") or []],
+                             for c in info.get("chapters") or []] or None,
+                "heatmap": [[h.get("start_time"), h.get("value")]
+                            for h in info.get("heatmap") or []] or None,
                 "tags": info.get("tags") or [],
                 "category": (info.get("categories") or [None])[0],
                 "view_count": info.get("view_count"),

@@ -63,6 +63,7 @@
   const extras = {};
   const keep = d => { const v = d?.currentVideoEndpoint?.watchEndpoint?.videoId; if (v) extras[v] = pageExtras(d); };
   keep(window.ytInitialData);
+  for (const v in extras) extras[v].heatmap = null;   // already emptied for the video that was open
   document.addEventListener('yt-page-data-fetched', e => keep(e.detail?.pageData?.response));
 
   async function grab(id) {
@@ -135,7 +136,8 @@
         const res = await grab(id);
         G.results[id] = { ...res, grabbed_at: new Date().toISOString() };
         G.log.push(id + ' ' + res.status + ' ' + (res.segments?.length || res.note || '') + ' '
-          + Math.round((performance.now() - began) / 1000) + 's');
+          + Math.round((performance.now() - began) / 1000) + 's'
+          + (res.status === 'ok' && !res.heatmap ? ' no page data' : ''));
         if (res.status === 'blocked') { G.state = 'STOPPED: bot check'; return; }
         errors = res.status === 'error' ? errors + 1 : 0;
         if (errors >= 2) { G.state = 'STOPPED: two errors in a row'; return; }

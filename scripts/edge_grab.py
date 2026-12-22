@@ -7,7 +7,7 @@
 
 scripts/edge-grab.js does the reading, in a YouTube tab. `take` checks each
 result and files it as wl/edge/<id>.json. Those files are the resume state: a
-finished video is never handed out twice. `import` writes the same files and
+finished video is not handed out again (see pending for the one exception). `import` writes the same files and
 index rows wlrun would have.
 """
 from __future__ import annotations
@@ -51,14 +51,15 @@ def pending() -> list[str]:
     return [v for _, _, v in _read_sources(Path("wl.txt")) if v and v not in done]
 
 
+def _chars(r: dict) -> int:
+    return sum(len(s["text"]) for s in r["segments"])
+
+
 def save(res: dict) -> str | None:
     """Store one result; returns why not, if refused."""
     vid = res.get("id") or ""
     if not _ID.match(vid) or vid not in pending():
         return f"not a pending video: {vid[:20]}"
-    old = grabbed().get(vid)
-    if old and old["status"] == "ok" and res.get("status") != "ok":
-        return f"kept the transcript already stored; this try said {res.get('status')}"
     if res.get("status") == "ok":
         segs = res.get("segments") or []
         if not segs:
@@ -72,8 +73,17 @@ def save(res: dict) -> str | None:
         for other, r in grabbed().items():
             if other != vid and [s["text"] for s in r.get("segments") or []] == text:
                 return f"same transcript as {other}"
+    old = grabbed().get(vid)
+    if old and old["status"] == "ok":
+        # A second read is for the details; it never costs a stored transcript.
+        if res["status"] not in _TERMINAL:
+            return f"kept the transcript already stored; this try said {res['status']}"
+        if res["status"] != "ok":
+            res = {**old, "description": res.get("description")}
+        elif _chars(res) < 0.9 * _chars(old):
+            res = {**res, "segments": old["segments"]}
     tmp = EDGE / f"{vid}.tmp"
-    tmp.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(json.dumps(res), encoding="utf-8")
     os.replace(tmp, EDGE / f"{vid}.json")
     return None
 
@@ -113,7 +123,7 @@ def do_import(apply: bool) -> None:
     todo = {v: r for v, r in grabbed().items()
             if r["status"] in _TERMINAL and status.get(v) not in _TERMINAL and v in ranks}
     extra = {v: r for v, r in grabbed().items()
-             if "description" in r and not (ROOT / "details" / f"{v}.json").exists()}
+             if r["status"] in _TERMINAL and "description" in r and not (ROOT / "details" / f"{v}.json").exists()}
     print(f"{len(todo)} to import: {dict(Counter(r['status'] for r in todo.values()))}; "
           f"{len(extra)} details files to write")
     for vid, r in todo.items():
