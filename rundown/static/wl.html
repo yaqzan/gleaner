@@ -75,6 +75,9 @@
   #matchCount { flex: 1 1 auto; }
   .tools select, .toolbtn { height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 20px; background: var(--raised); font-size: 16px; font-weight: 500; } /* 16px: iOS zooms in on anything smaller */
   .toolbtn:hover, .tools select:hover { border-color: var(--edge); }
+  #shuffleBtn { display: inline-flex; align-items: center; gap: 8px; }
+  #shuffleBtn[hidden] { display: none; }
+  #shuffleBtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .toolbtn.on { background: var(--fill); color: var(--onfill); }
   .axis { display: flex; flex-wrap: wrap; gap: 6px; }
   .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 10px 12px; font-size: 15px; }
@@ -99,6 +102,7 @@
   .row.done .rowtitle { color: var(--grey); font-weight: 500; }
   .row.gone .gbox { opacity: .55; }
   .flag { color: var(--red-text); font-weight: 600; }
+  .wild { color: var(--ink); font-weight: 600; }
 
   /* One column wherever the order is something you drag or follow: Done's
      draggable axes, and Up next on the watch page. */
@@ -221,7 +225,7 @@
   .chip.active { background: var(--fill); border-color: var(--fill); color: var(--onfill); }
   .chip-count { opacity: .8; font-size: 14px; font-variant-numeric: tabular-nums; }
   .panelfoot { display: flex; justify-content: space-between; margin-top: 14px; }
-  .legend { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--edge); display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; font-size: 15px; }
+  .legend { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--edge); display: grid; grid-template-columns: minmax(48px, max-content) 1fr; gap: 12px; align-items: center; font-size: 15px; }
   .legend .gbox, .legend span { grid-area: auto; }
   .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 45; display: none; }
 
@@ -294,6 +298,8 @@
     .iconbtn { margin: 0 -8px 0 -4px; }
     .main { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
     .tools { padding: 4px 14px 8px; }
+    #shuffleBtn { padding: 0 11px; }
+    #shuffleBtn span { display: none; }
     #axisRow { order: 1; }
     .axis .toolbtn { padding: 0 12px; }
     .strip { padding: 0 14px 10px; }
@@ -316,6 +322,7 @@
     .compare-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   }
   @media (max-width: 619px) { /* one card across: pictures edge to edge, like the YouTube app */
+    .tools select { max-width: 122px; } /* as wide as its longest choice, it pushed Filter to a second line */
     .sheet:not(.draggable) .row { grid-template-columns: 50px minmax(0, 1fr); padding: 0 0 12px; border-radius: 0; }
     .sheet:not(.draggable) .rth { border-radius: 0; }
     .sheet:not(.draggable) .gbox { margin-left: 14px; }
@@ -347,6 +354,7 @@
       <span id="axisRow"></span>
       <label class="sr" for="sortSelect">Sort</label>
       <select id="sortSelect"></select>
+      <button type="button" class="toolbtn" id="shuffleBtn" aria-label="Shuffle" title="A new set now, instead of tomorrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 3.900-3M13.500 9.500C14.400 8 15.600 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Shuffle</span></button>
       <button type="button" class="toolbtn" id="filterToggleBtn">Filter<span id="filterBadge" hidden></span></button>
     </div>
     <div class="strip" id="linkNote" hidden></div>
@@ -386,6 +394,7 @@
     <span class="gbox g-A">A</span><span>Claude's grade after reading the transcript.</span>
     <span class="gbox g-A own">A</span><span>Your grade once you've read or watched it. It always wins.</span>
     <span class="tag lit">3 min</span><span>On the picture: minutes to read the gist, then the video's length. The lit one is the one to do. Both lit: read it, and it's worth watching too.</span>
+    <span class="wild">wildcard</span><span>Picked at random, whatever its grade. One in twelve.</span>
     <span class="gbox g-S">S</span><span>S is must-see, A strong, B solid, C skippable, D pass.</span>
   </div>
 </div>
@@ -430,7 +439,7 @@
   let filtered = [];
   let renderIndex = 0;
   let searchTerm = '';
-  let sortKey = 'best';
+  let sortKey = 'foryou';
   let searchTimer = null;
   const textCache = new Map(); // gist key = video_id, excerpt key = video_id + ':excerpt'
 
@@ -565,12 +574,13 @@
   async function loadData() {
     $('loadError').hidden = true;
     try {
-      const r = await apiFetch('/api/wl/list');
+      const [r] = await Promise.all([apiFetch('/api/wl/list'), loadShown()]);
       if (r.status === 401) return;
       const j = await r.json();
       if (!j.ok) throw new Error(j.message || 'the server said no');
       allVideos = j.videos || [];
       counts = j.counts || {};
+      drawOrder();
       computeWpmP15Threshold();
       renderFilterRow();
       renderTabs();
@@ -880,6 +890,8 @@
   }
 
   const SORTERS = {
+    // For you: today's draw (drawOrder), finished videos last.
+    foryou: (a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || cmpMissingLast(place.get(a.id), place.get(b.id), (x, y) => x - y) || cmpGradeThenScore(a, b),
     // Best first: finished videos sink, then grade, then the user's own, then score inside the grade.
     best: (a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || cmpGradeThenScore(a, b),
     rank: (a, b) => a.rank - b.rank,
@@ -898,6 +910,121 @@
     const gb = GRADE_ORDER[effectiveGrade(b)] ?? 5;
     return ga - gb || gradeWeight(a) - gradeWeight(b) || cmpMissingLast(gradeScore(a), gradeScore(b), (x, y) => y - x);
   }
+
+  // -- For you: a weighted shuffle, drawn once a day --------------------------------
+  // Every video draws a random number and adds it to its score, so the best come up most often
+  // but never in a fixed order. Passed over = lower the next day (rundown/shown.py). One card in
+  // twelve is a wildcard, picked without its score, and no channel comes twice within twelve.
+  // Drawn over the whole list, then kept: a filter or a finished video moves nothing.
+  const LOOSE = 4;      // points of score one step of luck is worth: higher = more random
+  const SINK = 4;       // points a video loses for each day it was passed over
+  const RUN = 12;
+  const GUESS_SCORE = { S: 68, A: 57, B: 43, C: 31, D: 20 }; // the middle of each grade
+  let shown = { draw: new Date().toDateString(), sunk: {} };
+  let place = new Map();
+  let wild = new Set();
+
+  // The same words always give the same number, evenly spread between 0 and 1.
+  function chance(words) {
+    let h = 2166136261;
+    for (let i = 0; i < words.length; i++) h = Math.imul(h ^ words.charCodeAt(i), 16777619);
+    h = Math.imul(h ^ h >>> 16, 0x85ebca6b);
+    h = Math.imul(h ^ h >>> 13, 0xc2b2ae35);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296 + 1e-10;
+  }
+
+  function drawOrder() {
+    const seed = shown.draw + ' ', perChannel = {};
+    allVideos.forEach(v => { perChannel[v.channel] = (perChannel[v.channel] || 0) + 1; });
+    const open = allVideos.filter(v => !v.watched && !v.dropped);
+    const score = v => !userGrade(v) && isRead(v) && v.post.score != null ? v.post.score : GUESS_SCORE[effectiveGrade(v)] || GUESS_SCORE.B;
+    const luck = new Map(open.map(v => [v, (score(v) - SINK * (shown.sunk[v.id] || 0)) / LOOSE - Math.log(-Math.log(chance(seed + v.id)))]));
+    const main = open.slice().sort((a, b) => luck.get(b) - luck.get(a));
+    const isWildcard = v => isRead(v) && !isGone(v) && (effectiveGrade(v) === 'B' || (perChannel[v.channel] === 1 && 'AC'.includes(effectiveGrade(v))));
+    const pool = open.filter(isWildcard).map(v => [chance(seed + 'wild ' + v.id), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const out = [], used = new Set();
+    wild = new Set();
+    const take = from => {
+      const near = new Set(out.slice(1 - RUN).map(v => v.channel).filter(Boolean));
+      let i = from.findIndex(v => !used.has(v) && !near.has(v.channel));
+      if (i < 0) i = from.findIndex(v => !used.has(v));
+      if (i < 0) return null;
+      used.add(from[i]);
+      return from.splice(i, 1)[0];
+    };
+    while (out.length < open.length) {
+      const at = out.length % RUN, slot = 3 + Math.floor(chance(seed + 'slot ' + (out.length - at)) * (RUN - 3)); // never in the first three
+      const w = at === slot ? take(pool) : null;
+      if (w) wild.add(w.id);
+      out.push(w || take(main));
+    }
+    place = new Map(out.map((v, i) => [v.id, i]));
+  }
+
+  async function loadShown() {
+    try {
+      const r = await apiFetch('/api/wl/shown');
+      const j = r.ok ? await r.json() : null;
+      if (j && j.ok) shown = j;
+    } catch (e) { /* the day alone still gives an order */ }
+  }
+  // Nothing on the page waits for this, and one lost note changes nothing.
+  async function noteShown(body) {
+    try {
+      const r = await apiFetch('/api/wl/shown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
+      const j = r.ok ? await r.json() : null;
+      return j && j.ok ? j : null;
+    } catch (e) { return null; }
+  }
+
+  // Passed over = in the feed, in this order, in sight for a second and a half, not opened.
+  let passed = new Set(), noted = new Set(), sendTimer = null;
+  const inSight = new Map();
+  function inFeed() {
+    return sortKey === 'foryou' && !selectedSortDims.size && selectedPreset !== 'consumed' && !compareModeActive && !searchTerm && !reading() && !document.hidden;
+  }
+  const sightings = new IntersectionObserver(entries => entries.forEach(e => {
+    const id = e.target.dataset.id;
+    clearTimeout(inSight.get(id));
+    const look = () => {
+      if (noted.has(id)) return;
+      if (!inFeed()) { inSight.set(id, setTimeout(look, 1500)); return; } // in a video or another app: look again
+      noted.add(id);
+      passed.add(id);
+      sendTimer = sendTimer || setTimeout(sendPassed, 5000);
+    };
+    if (e.isIntersecting) inSight.set(id, setTimeout(look, 1500));
+  }), { threshold: .6 });
+  function sendPassed() {
+    clearTimeout(sendTimer);
+    sendTimer = null;
+    const ids = [...passed];
+    passed.clear();
+    return ids.length ? noteShown({ passed: ids }) : null;
+  }
+  function noteOpened(id) {
+    passed.delete(id);
+    noteShown({ opened: id });
+  }
+
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { sendPassed(); return; }
+    // An app left open overnight: a new day, or a shuffle on another device.
+    const before = shown.draw;
+    await loadShown();
+    if (shown.draw === before) return;
+    noted.clear();
+    if (inFeed()) { await loadData(); window.scrollTo(0, 0); }
+    else { drawOrder(); if (reading()) renderBoard(); } // the list changes behind the video; tabs and searches redraw it themselves
+  });
+
+  $('shuffleBtn').addEventListener('click', async () => {
+    await sendPassed(); // what is on screen now sinks in the new draw
+    shown = await noteShown({ shuffle: true }) || { draw: shown.draw + '+', sunk: shown.sunk };
+    drawOrder();
+    renderBoard();
+    window.scrollTo(0, 0);
+  });
 
   // -- score-sort pills: multi-select, SUM of normalized dims drives order -----
   // Overrides the sort dropdown. Not shown in Done, which sorts by one axis.
@@ -977,6 +1104,7 @@
   function renderAxisRow() {
     const done = selectedPreset === 'consumed';
     $('sortSelect').hidden = done;
+    $('shuffleBtn').hidden = done || sortKey !== 'foryou' || selectedSortDims.size > 0 || !!searchTerm;
     $('sortSelect').disabled = selectedSortDims.size > 0;
     $('sortSelect').title = selectedSortDims.size ? 'Sorted by the scores picked in Filter' : '';
     $('axisRow').innerHTML = !done ? '' : '<span class="axis" role="group" aria-label="Sort by">' + CONSUMED_SORT_DIMS.map(([dim, label]) =>
@@ -1346,7 +1474,7 @@
       list.sort((a, b) => normalizedDimValue(b, consumedSortDim) - normalizedDimValue(a, consumedSortDim));
     } else if (selectedSortDims.size > 0) {
       list.sort((a, b) => sortPillsScore(b) - sortPillsScore(a));
-    } else if (term && !linkId && sortKey === 'best') {
+    } else if (term && !linkId && (sortKey === 'best' || sortKey === 'foryou')) {
       list.sort(cmpSearch(term));
     } else {
       list.sort(SORTERS[sortKey] || SORTERS.best);
@@ -1356,6 +1484,8 @@
     const board = $('board');
     board.className = 'sheet' + (consumedDragEnabled() ? ' draggable' : '');
     board.innerHTML = '';
+    sightings.disconnect();
+    inSight.forEach(clearTimeout);
     do { renderBoardMore(); } while (renderIndex < depth && renderIndex < filtered.length);
     if (keep) window.scrollTo(0, scrollY);
 
@@ -1408,6 +1538,7 @@
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
+    if (wild.has(v.id) && sortKey === 'foryou' && !searchTerm && !selectedSortDims.size && selectedPreset !== 'consumed') parts.push('<span class="wild" title="Picked at random, whatever its grade">wildcard</span>');
     if (v.dropped) parts.push('<span class="flag">not for me</span>');
     if (isGone(v)) parts.push('<span class="flag" title="Private or deleted on YouTube">gone</span>');
     // The user un-marking it done beats the inference.
@@ -1448,6 +1579,7 @@
     const slice = filtered.slice(start, start + BATCH);
     renderIndex += slice.length;
     $('board').insertAdjacentHTML('beforeend', slice.map((v, k) => rowHTML(v, start + k)).join(''));
+    Array.from($('board').children).slice(start).forEach(el => sightings.observe(el));
   }
 
   function rowEl(id) { return Array.from($('board').children).find(el => el.dataset.id === id); }
@@ -1934,6 +2066,7 @@
     }
     markSelected();
     if (!open) return;
+    noteOpened(id);
     if (!reading()) {
       feedY = window.scrollY;
       document.body.classList.add('reading');
@@ -2311,11 +2444,11 @@
 
   // -- sort ---------------------------------------------------------------------------------
   $('sortSelect').innerHTML = [
-    ['best', 'Best first'], ['rank', 'List order'], ['claude', 'Claude\'s interest'],
+    ['foryou', 'For you'], ['best', 'Best first'], ['rank', 'List order'], ['claude', 'Claude\'s interest'],
     ['myeval', 'My scores'], ['worth', 'Worth'], ['newest', 'Newest upload'], ['oldest', 'Oldest upload'],
     ['longest', 'Longest'], ['shortest', 'Shortest'], ['wpm', 'Fastest talk'],
   ].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
-  $('sortSelect').addEventListener('change', () => { sortKey = $('sortSelect').value; renderBoard(); });
+  $('sortSelect').addEventListener('change', () => { sortKey = $('sortSelect').value; renderAxisRow(); renderBoard(); });
 
   // -- layout ---------------------------------------------------------------------------------
   const MOBILE_MQ = window.matchMedia('(max-width: 899px)');
@@ -2395,6 +2528,7 @@
     searchTerm = $('search').value;
     if (compareModeActive && searchTerm) { selectedPreset = 'all'; setCompareMode(false); } // Compare has no list to search
     else renderBoard();
+    renderAxisRow();
     searchInside();
   }
   $('search').addEventListener('input', () => {

@@ -12,6 +12,7 @@ Endpoints:
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
   GET /api/wl/search?q=    - words in the summaries and transcripts (own devices, or API key)
+  GET/POST /api/wl/shown   - today's draw and what was passed over; note more, or shuffle (own devices, or API key)
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
@@ -45,7 +46,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, recelo, saved, search
+from . import config, data, recelo, saved, search, shown
 from .extractors import ExtractionError, extract
 from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt, triage_instructions
@@ -1106,6 +1107,12 @@ class _WlQueueBody(BaseModel):
     queued: bool | None  # required (no default) - true or explicit null, never omitted
 
 
+class _WlShownBody(BaseModel):
+    passed: list[str] = []
+    opened: str | None = None
+    shuffle: bool = False
+
+
 class _WlRankSetResultBody(BaseModel):
     # Best first; ids sharing a sublist are tied. The client sends the weak
     # ordering as placed - the server expands it into C(n,2) pairwise rows
@@ -1547,6 +1554,18 @@ def _wl_text_file(vid: str, dir_path: Path, suffix: str):
 @app.get("/api/wl/gist")
 def wl_gist(id: str):
     return _wl_text_file(id, _WL_ROOT / "summaries", ".md")
+
+
+@app.get("/api/wl/shown")
+def wl_shown():
+    return {"ok": True, **shown.state(_WL_ROOT)}
+
+
+@app.post("/api/wl/shown")
+def wl_note_shown(body: _WlShownBody):
+    known = {v["id"] for v in _wl_payload()["videos"]}
+    return {"ok": True, **shown.note(_WL_ROOT, [v for v in body.passed if v in known],
+                                     body.opened if body.opened in known else None, body.shuffle)}
 
 
 @app.get("/api/wl/search")

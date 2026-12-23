@@ -48,13 +48,20 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and
   always offers its transcript (`/?url=`). Enter on a link that isn't listed goes straight there.
-- Tools row: count, sort, Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
+- Tools row: count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
   from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a
   summary, its words there, then transcripts, best first within each (by closeness alone, D videos led). With
   the line that matched on the card. A word also finds longer ones that start with it. Any sort but Best first applies to all of them alike. A failed call says so next to the count.
 - Filter opens with **Quick picks**: under 15 min (the video), practical (`purpose`, so only with a gist).
-- Default sort is **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
+- Default sort is **For you** (owner, 2026-12-23: "the same ordered list becomes pretty stale"). `drawOrder`: score plus
+  luck (Gumbel noise, `LOOSE` points a step), one draw a day for every device, turning at 5 AM; drawn over the whole list and kept, so
+  Back, filters and finishing a video move nothing (after a reload, a finished one lets the rest close up). Each day a card is in sight 1.5 s in this feed and not opened
+  costs it `SINK` points **from the next draw on** (`wl/shown.json`, `rundown/shown.py`); opening clears it, 30 days halve it. One card
+  in 12 is a labelled **wildcard** (a B, or an A or C from a channel with one video here), never in the first three. No
+  channel twice within 12. **Shuffle** draws again now, counting today. Tuned on 20-30 simulated days: about 8 S, 3 A, 1 B
+  in the top 12, under 1 of them the same as the day before.
+- **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
   one axis at a time (Worth / Enjoy / Learn / Use / Claude) replaces the sort menu.
@@ -143,7 +150,7 @@ Archivist doc; never reintroduce it. Set priority: unplaced, then high sigma, th
 
 `/api/wl/`: search (`rundown/search.py`: SQLite full text in `wl/search.db`, a cache that rebuilds in seconds; same
 rule as the list, a file edited in place needs one added), list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
-rec_elo), rate, eval, queue, gist, excerpt, rank-set, rank-set-result, rank-set-undo. Auth =
+rec_elo), rate, eval, queue, gist, excerpt, shown, rank-set, rank-set-result, rank-set-undo. Auth =
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 

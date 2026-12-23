@@ -121,7 +121,7 @@ end, your review: every tap saves itself. Dashed grades are guesses made before 
 after reading, and a ring means you graded it after reading, which always wins. A guess you made earlier is
 kept when you change your mind, because the gap between the two is what the system learns from.
 
-Compare ranks what you've finished against each other. Paste a YouTube link in the search box to
+The list is shuffled once a day, best videos most often, and what you pass over sinks. Compare ranks what you've finished against each other. Paste a YouTube link in the search box to
 find it on your list or get its transcript.
 
 ## Settings
