@@ -28,6 +28,7 @@ stage is resumable and rerunnable.
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
+| saved.json | rundown/saved.py | videos added with the phone's share button, and which still owe a transcript |
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
@@ -47,7 +48,9 @@ curate_queue → /gist-run skill (gists) → pilot_select/analyze_ratings as nee
 
 New saves go on top, so wl_rank (1 = newest) shifts. Before `wlrun` on a fresh
 wl.txt, add the number of new videos to every existing wl_rank in index.csv, or
-new and old rows share ranks. Then `python scripts/mark_left.py [--apply]`.
+new and old rows share ranks. The phone can save a video at any moment and only the server's own lock guards the
+index files: stop the `rundown` service while wlrun, backfill_meta, infer_added or an import runs, or a save (or half
+the page) is lost without a word. Same reason: no second server on the live `wl/`. Then `python scripts/mark_left.py [--apply]`.
 
 Owner rule (2026-12-22): a video that left the list was watched, unless YouTube
 took it down, which is `gone` and not watched, or it was marked "Not for me"
@@ -57,6 +60,30 @@ backlog watched, so it refuses when the oldest known video is missing (a short
 load always loses that end; `--tail-ok` if it really is gone) or over 100 left at
 once. An existing `watched` value is never changed, and a video that is re-added
 loses only a mark this script made (`set_watched` in left.json).
+
+## Saving one video from the phone
+
+`GET /api/wl/save?url=` (`rundown/saved.py`) is what the iPhone Shortcut calls; it answers in words for the
+notification. The video gets rank 1 in both index files (all others move down) with status `pending`, then one
+background thread fetches the transcript (`ytdlp,api`, never the browser).
+- A block means nobody asks YouTube for 6 h (`quiet_until`), and costs the video no try; other failures retry after 10 min, 1 h, 6 h, 24 h, since
+  captions often come hours after an upload. A restart picks up what is owed.
+- These videos are only in Rundown, so `mark_left.py` skips everything in saved.json. Don't drop that: a regrab
+  would mark each of them watched.
+- The page is left alone (owner, 2026-12-22: "It can remain at the bottom and our Claude runs can basically gist
+  it"): a new one sits low in Best first until its summary gives it a grade.
+
+## Summaries without a session (`scripts/gist_write.py`)
+
+One `claude -p` call per video (Sonnet, no tools, nothing but the transcript and the rules), so about 18k tokens and 20 s
+where a /gist-run agent takes 95k. The "Rundown Gists" task (`ops/windows/install-gist-task.ps1`, 5:30 every morning;
+owner: daily is enough) runs it with `--saved --apply`: at most 30 videos a run; three unusable answers and a video waits for a person
+(`wl/gist-tries.json`; Claude being down counts for nothing), log in `wl/gist-write.log`.
+Name ids to write others. It never overwrites a summary.
+- Prompt: `rundown/prompts/gist-prose.md` + `wl/taste.md`, `wl/channels.md`, the "Rules" of `wl/prose/style.md` and
+  every file in `wl/prose/models/`. Those last two hold the owner's prose style, learned from their picks between
+  versions: change them there and the next run follows.
+- Output is one block of prose and the RATINGS json, without the older sections.
 
 ## Transcripts through your own browser (when wlrun is blocked)
 

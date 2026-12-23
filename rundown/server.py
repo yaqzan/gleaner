@@ -44,7 +44,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, recelo
+from . import config, data, recelo, saved
 from .extractors import ExtractionError, extract
 from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt, triage_instructions
@@ -1118,6 +1118,42 @@ def wl_page():
 @app.get("/api/wl/list")
 def wl_list():
     return _wl_payload()
+
+
+@app.on_event("startup")
+def _finish_saves():
+    if not data.using_examples(_WL_ROOT):
+        try:
+            saved.start(_WL_ROOT)
+        except (OSError, ValueError, KeyError) as e:  # a damaged saved.json must not keep the board down
+            print(f"saved videos not picked up: {type(e).__name__}: {e}")
+
+
+@app.get("/api/wl/save", response_class=PlainTextResponse)
+def wl_save(url: str = ""):
+    """Put a video on the list from a phone's share button. Answers in words, for a notification.
+
+    A GET, so the Shortcut is one plain action; `guard` still turns away other websites."""
+    def say(text: str, status: int = 200):
+        return PlainTextResponse(text, status_code=status, headers={"Cache-Control": "no-store"})
+
+    if data.using_examples(_WL_ROOT):
+        return say("Not saved: this is the sample list. Run `python -m rundown init` first.", 409)
+    try:
+        vid = parse_video_id(url)
+    except ValueError:
+        return say("Not saved: that isn't a link to a YouTube video.", 400)
+    known = next((v for v in _wl_payload()["videos"] if v["id"] == vid), None)
+    if known:
+        where = ("under Done" if known["watched"] else
+                 "marked Not for me" if known["dropped"] else "on your list")
+        return say(f"Already {where}: {known['title'] or vid}")
+    try:
+        title = saved.add(_WL_ROOT, vid)
+    except Exception as e:  # noqa: BLE001 - the phone must hear that it didn't work
+        print(f"save {vid}: {type(e).__name__}: {e}")
+        return say("Not saved: Rundown couldn't write its list. Try again.", 500)
+    return say(f"Saved: {title}" if title else "Saved. The title comes with the transcript.")
 
 
 @app.post("/api/wl/rate")

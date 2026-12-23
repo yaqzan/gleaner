@@ -153,9 +153,13 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 
 1. Open your Rundown URL in Safari. If you set a key, put `#key=<your key>` on the end this once.
 2. Share, then Add to Home Screen.
-3. For the share sheet, make a Shortcut: **URL Encode** the Shortcut Input, then **Open URLs**
-   with `https://<your rundown url>/?url=[URL Encoded]`, and turn on Show in Share Sheet. Now
-   YouTube's share button can send a video straight to Rundown.
+3. For the share sheet, make a Shortcut and turn on Show in Share Sheet. **URL Encode** the Shortcut
+   Input, then **Get Contents of URL** with `https://<your rundown url>/api/wl/save?url=[URL Encoded]`
+   (with a key, add an `X-API-Key` header), then **Show Notification** with the result. Sharing a
+   video from YouTube now saves it to your list and leaves you in YouTube. The transcript follows
+   within a minute or so. To have Claude summarize and grade what you save, once a day and on your
+   own subscription, run `ops\windows\install-gist-task.ps1` once.
+   To open the transcript instead, use **Open URLs** with `https://<your rundown url>/?url=[URL Encoded]`.
 
 ## How extraction works
 

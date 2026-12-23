@@ -36,6 +36,8 @@ _BACKOFF_LIMIT = 3       # cooldowns in one run before giving up
 def _classify(notes: list[str]) -> str:
     """Bucket a failed extraction from its notes. Order matters - checked top to bottom."""
     blob = " ".join(notes).lower()
+    if "not a bot" in blob or "rate-limited" in blob:  # whatever else the other strategy said
+        return "blocked"
     if "no_captions" in blob or "captions are disabled" in blob:
         return "no_captions"
     if "age_restricted" in blob or "age-restricted" in blob or "confirm your age" in blob:
@@ -43,7 +45,7 @@ def _classify(notes: list[str]) -> str:
     if "unavailable" in blob or "private" in blob or "removed" in blob or "terminated" in blob:
         return "unavailable"
     if ("ip_blocked" in blob or "blocked" in blob or "429" in blob
-            or "too many requests" in blob or "confirm you're not a bot" in blob):
+            or "too many requests" in blob):
         return "blocked"
     return "error"
 
@@ -101,6 +103,27 @@ def _append_row(index_path: Path, row: dict) -> None:
         w.writerow(row)
 
 
+def store_ok(out_dir: Path, rank: int, r) -> dict:
+    """Write one fetched video's files (transcript, excerpt, details); returns its index row."""
+    fname = f"{rank:04d}-{r.video_id}.txt"
+    for folder, text in (("transcripts", build_output(r, timestamps=False, header=True)),
+                         ("excerpts", build_header(r) + "\n\n" + _excerpt(r.text))):
+        (out_dir / folder).mkdir(parents=True, exist_ok=True)
+        (out_dir / folder / fname).write_text(text, encoding="utf-8")
+    write_details(out_dir, r.video_id, r.strategy, r.details, r.segments)
+    return {
+        "wl_rank": rank, "video_id": r.video_id, "url": canonical_url(r.video_id),
+        "title": r.title, "channel": r.channel, "upload_date": r.upload_date,
+        "duration_s": int(r.duration_est) if r.duration_est else "",
+        "language": r.language,
+        "generated": "" if r.is_generated is None else r.is_generated,
+        "strategy": r.strategy, "words": r.words, "est_tokens": r.est_tokens,
+        "hints": "; ".join(r.quality_hints()), "status": "ok", "note": "",
+        "transcript_file": f"transcripts/{fname}", "excerpt_file": f"excerpts/{fname}",
+        "extracted_at": datetime.now().isoformat(timespec="seconds"),
+    }
+
+
 def run(argv: list[str] | None = None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -147,10 +170,7 @@ def run(argv: list[str] | None = None) -> int:
         items = items[: a.limit]
 
     out_dir = Path(a.out)
-    transcripts_dir = out_dir / "transcripts"
-    excerpts_dir = out_dir / "excerpts"
-    transcripts_dir.mkdir(parents=True, exist_ok=True)
-    excerpts_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     index_path = out_dir / "index.csv"
 
     resume_status = _load_resume(index_path) if index_path.exists() else {}
@@ -225,25 +245,7 @@ def run(argv: list[str] | None = None) -> int:
             continue
 
         blocked_streak = 0
-        fname = f"{rank:04d}-{vid}.txt"
-        (transcripts_dir / fname).write_text(
-            build_output(r, timestamps=False, header=True), encoding="utf-8"
-        )
-        (excerpts_dir / fname).write_text(
-            build_header(r) + "\n\n" + _excerpt(r.text), encoding="utf-8"
-        )
-        write_details(out_dir, vid, r.strategy, r.details, r.segments)
-        _append_row(index_path, {
-            "wl_rank": rank, "video_id": vid, "url": canonical_url(vid),
-            "title": r.title, "channel": r.channel, "upload_date": r.upload_date,
-            "duration_s": int(r.duration_est) if r.duration_est else "",
-            "language": r.language,
-            "generated": "" if r.is_generated is None else r.is_generated,
-            "strategy": r.strategy, "words": r.words, "est_tokens": r.est_tokens,
-            "hints": "; ".join(r.quality_hints()), "status": "ok",
-            "transcript_file": f"transcripts/{fname}", "excerpt_file": f"excerpts/{fname}",
-            "extracted_at": now,
-        })
+        _append_row(index_path, store_ok(out_dir, rank, r))
         counts["ok"] = counts.get("ok", 0) + 1
         print(f"[{i}/{total}] {vid} ok {r.words}w via {r.strategy}")
 
