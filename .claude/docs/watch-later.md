@@ -41,6 +41,9 @@ Also in wl/: `taste.md` (the rubric — grade=appeal, mode, datedness,
 visual-necessity, already-known discount, fickle-human rule),
 `channels.md` (per-channel priors incl. `assess=prior-only` = skip gist).
 
+**Backups under `wl/`** (gitignored, from the 2026-12-23 rewrite): `summaries-old/` (July), `summaries-before-funnel3/`,
+`summaries-backup-20261223*/`, `ratings-before-*.json`, `evals-before-*.json`. Safe to delete once the owner is happy with what replaced them.
+
 ## Scripts (run order for a fresh corpus)
 
 wlrun (sweep) → backfill_meta → infer_added → gen_worksheet →
