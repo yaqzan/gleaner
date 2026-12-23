@@ -75,7 +75,7 @@ background thread fetches the transcript (`ytdlp,api`, never the browser).
 
 ## Summaries without a session (`scripts/gist_write.py`)
 
-One `claude -p` call per video (Opus, no tools, nothing but the transcript and the rules), so about 18k tokens and 20 s
+One `claude -p` call per video (Opus, no tools, nothing but the transcript, four pictures and the rules), so about 18k tokens and 20 s
 where a /gist-run agent takes 95k. The "Rundown Gists" task (`ops/windows/install-gist-task.ps1`, 5:30 every morning;
 owner: daily is enough) runs it with `--saved --apply`: at most 30 videos a run; three unusable answers and a video waits for a person
 (`wl/gist-tries.json`; Claude being down counts for nothing), log in `wl/gist-write.log`.
@@ -84,6 +84,14 @@ Name ids to write others. It never overwrites a summary.
   every file in `wl/prose/models/`. Those last two hold the owner's prose style, learned from their picks between
   versions: change them there and the next run follows.
 - Output is one block of prose and the RATINGS json, without the older sections.
+- **Worth watching is judged from pictures too** (owner, 2026-12-23: "the model should be able to suggest when a video is
+  worth watching over just reading"). Each call carries the cover and YouTube's three stored frames
+  (`i.ytimg.com/vi/<id>/hq1-3.jpg`, not behind the bot check). Tested with a short prompt on
+  excerpts of videos the owner had marked: the old wording without pictures matched 18 of 30 "watch" and 25 of 30 "gist";
+  pictures 19 and 26; pictures plus "a story told for its dread" 22 of 30 and 57 of 60. So the wording did most of it, tuned
+  on those same 30, and the full prompt was only spot-checked. The pictures are what lets it say what is there to see.
+- Editing a summary in place doesn't refresh its verdict on the board (the cache goes by the folder's time): add and
+  remove any file in `wl/summaries/` afterwards.
 
 ## Transcripts through your own browser (when wlrun is blocked)
 

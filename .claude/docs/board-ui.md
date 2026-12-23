@@ -68,7 +68,7 @@ Claude's grade in the box, the sort AND the grade filter, until they grade it fo
 disagree (box showed Claude's, sort used the guess). The guess stays on file; see Server surface.
 
 **On the picture** (owner, 2026-12-22, in place of "Read 3, not 22"): minutes to read the gist (`read_min`) and the
-length of the video. **The lit one is the one to do.** Both lit = read it, and watching adds a bit
+length of the video. **The lit one is the one to do.** Both lit = read it, and it is worth watching too
 (`watch_need: adds`). The length is lit for watch-type (`watch_need` essential or mode watch, a first guess included).
 No reading time = no gist yet. No play icon and no line under the title (owner). The words are in the tooltip and
 for screen readers.

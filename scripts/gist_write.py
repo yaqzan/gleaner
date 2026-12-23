@@ -11,14 +11,17 @@ wl/prose/style.md ("Rules") and wl/prose/models/*.md, whichever are there.
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import csv
+import http.client
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -75,23 +78,41 @@ def system_prompt() -> str:
     return "\n\n".join((f"===== {name} =====\n\n" if name else "") + text for name, text in parts.items() if text)
 
 
-def ask(system: str, user: str) -> dict:
+def pictures(video_id: str) -> list[bytes]:
+    """The cover and three frames YouTube keeps for every video: a transcript never says what is on screen."""
+    found = []
+    for name in ("hqdefault", "hq1", "hq2", "hq3"):
+        with contextlib.suppress(OSError, http.client.HTTPException):   # a missing one only makes the verdict less sure
+            with urllib.request.urlopen(f"https://i.ytimg.com/vi/{video_id}/{name}.jpg", timeout=10) as r:
+                found.append(r.read())
+    return found
+
+
+def ask(system: str, user: str, images: list[bytes] = ()) -> dict:
     """No tools, no MCP, no settings and an empty folder: the transcript is a stranger's text."""
     with tempfile.TemporaryDirectory() as folder:
         prompt = Path(folder) / "system.md"
         prompt.write_text(system, encoding="utf-8")
+        content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                "data": base64.b64encode(i).decode()}} for i in images]
+        content.append({"type": "text", "text": user})
         r = subprocess.run(
             ["claude", "-p", "--model", MODEL, "--system-prompt-file", str(prompt), "--tools", "",
              "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
-             "--setting-sources", "", "--no-session-persistence", "--output-format", "json",
-             "--json-schema", json.dumps(SCHEMA)],
-            input=user, capture_output=True, text=True, encoding="utf-8", cwd=folder, timeout=900,
+             "--setting-sources", "", "--no-session-persistence", "--input-format", "stream-json",
+             "--output-format", "stream-json", "--verbose", "--json-schema", json.dumps(SCHEMA)],
+            input=json.dumps({"type": "user", "message": {"role": "user", "content": content}}) + "\n",
+            capture_output=True, text=True, encoding="utf-8", cwd=folder, timeout=900,
             env={k: v for k, v in os.environ.items() if k != "CLAUDECODE"},
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    try:
-        data = json.loads(r.stdout)
-    except json.JSONDecodeError:
-        raise ClaudeDown((r.stdout or r.stderr)[:300]) from None
+    data = None
+    for line in r.stdout.split("\n"):   # not splitlines(), which also cuts at U+2028 inside a text
+        with contextlib.suppress(ValueError):
+            event = json.loads(line)
+            if event.get("type") == "result":
+                data = event
+    if data is None:
+        raise ClaudeDown((r.stdout or r.stderr)[-300:])
     if data.get("is_error") or not data.get("structured_output"):
         raise ClaudeDown(str(data.get("result"))[:300])
     u = data.get("usage") or {}
@@ -159,7 +180,7 @@ def main() -> int:
                 if gist_input.main(vid):
                     raise RuntimeError("no transcript")
             source = next((ROOT / "gistq").glob(f"input-*-{vid}.txt"))
-            page = render(vid, row, ask(system, source.read_text(encoding="utf-8")))
+            page = render(vid, row, ask(system, source.read_text(encoding="utf-8"), pictures(vid)))
             (ROOT / "summaries").mkdir(exist_ok=True)
             path = ROOT / "summaries" / f"{int(row['wl_rank']):04d}-{vid}.md"
             with path.open("x", encoding="utf-8", newline="\n") as f:

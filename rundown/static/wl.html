@@ -665,12 +665,12 @@
     return !!(v.post && v.post.watch_need === 'essential') || effectiveMode(v) === 'watch';
   }
   function minutes(v) { return v.duration_s > 0 ? Math.max(1, Math.round(v.duration_s / 60)) : null; }
-  // Two numbers on the picture, the one to do lit. Both lit: read it, and watching
-  // adds a bit. No reading time = no gist yet.
+  // Two numbers on the picture, the one to do lit. Both lit: read it, and it is
+  // worth watching too. No reading time = no gist yet.
   function tagsHTML(v) {
     const readMin = v.post && v.post.read_min, watch = mustWatch(v) && !isGone(v);
     const both = !watch && !isGone(v) && v.post && v.post.watch_need === 'adds';
-    const say = watch ? 'Watch it' : both ? 'Read it, watching adds a bit' : readMin ? 'Read it' : '';
+    const say = watch ? 'Watch it' : both ? 'Read it, and watch it if you have time' : readMin ? 'Read it' : '';
     return '<span class="tags"' + (say ? ' title="' + say + '"' : '') + '>' +
       (readMin ? '<span class="tag' + (watch ? '' : ' lit') + '">' + glyph('read') + '<span class="sr">Gist </span>' + readMin + '<span class="unit"> min</span></span>' : '') +
       (v.duration_s > 0 ? '<span class="tag' + (watch || both ? ' lit' : '') + '"><span class="sr">Video </span>' + fmtLength(v.duration_s) + '</span>' : '') +
@@ -1988,7 +1988,7 @@
   function needHTML(v) {
     const need = v.post && v.post.watch_need;
     if (!need) return '';
-    const answer = { essential: 'Yes.', adds: 'It adds a bit.', unnecessary: 'No, the gist covers it.' }[need] || esc(need);
+    const answer = { essential: 'Yes, watch it.', adds: 'Yes, if you have time.', unnecessary: 'No, the gist covers it.' }[need] || esc(need);
     const why = v.post.watch_why ? ' ' + esc(v.post.watch_why.charAt(0).toUpperCase() + v.post.watch_why.slice(1)) : '';
     return '<p class="prose"><strong>Worth watching?</strong> ' + answer + why + (v.post.verdict_note ? ' ' + esc(v.post.verdict_note) : '') + '</p>';
   }
