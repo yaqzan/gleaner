@@ -42,7 +42,7 @@ visual-necessity, already-known discount, fickle-human rule),
 wlrun (sweep) → backfill_meta → infer_added → gen_worksheet →
 inherit_priors (free channel-prior fill) → meta_prep + Haiku agents →
 merge_meta → batch_prep/calib_prep + Sonnet agents (excerpt tiering) →
-curate_queue → /gist-run skill (gists) → pilot_select/analyze_ratings as needed.
+gist_write --new (summaries; `/gist-run` skill) → pilot_select/analyze_ratings as needed.
 
 ## Regrabbing the list
 
@@ -139,8 +139,7 @@ local network, which is too much to grant for this.
   visual_reconstructible, confidence).
 - **post supplants pre**: once a gist exists its verdicts replace tiers.csv
   values everywhere (the first guess is in the grade box tooltip).
-- `/gist-run` skill: schedules its own +5h10m "continue" wake-up (rate-limit
-  survival), then one Sonnet agent per queue video, sequential, resumable.
+- `/gist-run` skill: runs `gist_write.py` over many videos, then the grades.
 
 ## Calibration principles (do not regress)
 

@@ -108,9 +108,8 @@ This is the part Claude does. I run each step from a Claude Code session opened 
 - `scripts\meta_prep.py wl/meta 50` bundles the remaining videos into chunks. I ask Claude Code
   to have a subagent grade each chunk against `wl/taste.md` and `wl/channels.md` and write
   `wl/meta/verdicts-N.json`, then `scripts\merge_meta.py` validates and merges them.
-- `scripts\curate_queue.py` picks the next batch of videos worth a full gist, and the
-  `/gist-run` skill in `.claude/skills/` works through that queue one subagent at a time, writing
-  a gist per video into `wl/summaries/`.
+- `scripts\gist_write.py --new 50 --apply` writes a summary for the next 50 videos into `wl/summaries/`,
+  through `claude -p`. The `/gist-run` skill in `.claude/skills/` covers bigger runs.
 
 [`.claude/docs/watch-later.md`](.claude/docs/watch-later.md) has the full run order and the file
 formats. Gists show up on the board as soon as they're written, with no restart.

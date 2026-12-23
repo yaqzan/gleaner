@@ -182,9 +182,13 @@ def check(text: str, source: str, says: list) -> str:
     """The text with what the source doesn't bear out put right."""
     for fix in ask(CHECK, f"===== SOURCE =====\n\n{source}\n\n===== TEXT =====\n\n{text}",
                    _object(fixes=_list(quote=TEXT, replacement=TEXT, why=TEXT)), CHECKER)["fixes"]:
-        used = bool(fix["quote"].strip()) and text.count(fix["quote"]) == 1 \
+        # A misheard name is wrong everywhere it appears; any other quote has to point at one place.
+        name = re.fullmatch(r"[A-Z][\w'-]*( [A-Z\d][\w'-]*){0,2}", fix["quote"]) and not re.search(r"\b\d{4}\b", fix["quote"])
+        used = bool(fix["quote"].strip()) and (text.count(fix["quote"]) == 1 or bool(name) and fix["quote"] in text) \
             and not re.search(r"\n|\d:\d\d", fix["quote"] + fix["replacement"])
-        if used:
+        if used and name:
+            text = re.sub(rf"(?<!\w){re.escape(fix['quote'])}(?!\w)", lambda _: fix["replacement"], text)
+        elif used:
             text = text.replace(fix["quote"], fix["replacement"])
         says.append(f"  {'fixed' if used else 'NOT FIXED'}: {fix['quote']!r} -> {fix['replacement']!r}")
     return text

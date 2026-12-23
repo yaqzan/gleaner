@@ -38,8 +38,7 @@ watch-later.md "Data location".
 .\rundown.cmd --serve                                # FastAPI app on 127.0.0.1:7778
 ```
 
-`/gist-run` skill (in
-`.claude/skills/`) runs the gist queue from a fresh session.
+`/gist-run` skill (in `.claude/skills/`): how to run `scripts/gist_write.py` over many videos.
 
 ## Production (Tailscale-only)
 
