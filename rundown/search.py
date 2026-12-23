@@ -47,7 +47,7 @@ def _refresh(root: Path, db: Path) -> None:
     with closing(sqlite3.connect(db, timeout=30)) as con, con:
         con.execute("CREATE TABLE IF NOT EXISTS seen (n INTEGER PRIMARY KEY, id TEXT UNIQUE, sig TEXT)")
         con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(title, summary, transcript, "
-                    "tokenize='porter unicode61 remove_diacritics 2')")
+                    "tokenize='unicode61 remove_diacritics 2')")
         seen = {i: (n, sig) for n, i, sig in con.execute("SELECT n, id, sig FROM seen")}
         for r in {r["video_id"]: r for r in rows}.values():
             vid, page = r["video_id"], pages.get(r["video_id"])
@@ -85,11 +85,14 @@ def _transcript(p: Path | None) -> str:
 
 
 def search(root: Path, q: str, limit: int = 500) -> list[dict]:
-    """[{id, where, text}], the exact phrase first, then best match. Every word has to be there; the last may be half typed."""
+    """[{id, where, text, tier}], the exact phrase first. Tier 0 is the phrase in the summary, 1 its words there,
+    2 and 3 the same for the transcript: the page puts the best videos first within one. Every word has to be there, or the start of a longer one:
+    "sleep" finds sleeping, and a half-typed word finds something. (A stemmer loses the half-typed ones.)"""
     words = re.findall(r"\w+", q)[:10]
     if not words:
         return []
-    asked = dict.fromkeys(('"' + " ".join(words) + '"*', " ".join(f'"{w}"' for w in words) + "*"))
+    star = ["*" if len(w) > 2 else "" for w in words]  # the start of nearly every word is slow, and no use
+    asked = dict.fromkeys(('"' + " ".join(words) + '"' + star[-1], " ".join(f'"{w}"{s}' for w, s in zip(words, star))))
     db = _db(root)
     with _lock:
         try:
@@ -99,15 +102,19 @@ def search(root: Path, q: str, limit: int = 500) -> list[dict]:
             _refresh(root, db)
     snip = ", ".join(f"snippet(docs, {col}, '{MARK}', '{END}', '…', 18)" for col in (1, 2))
     with closing(sqlite3.connect(db, timeout=30)) as con:
-        found = [row for match in asked for row in con.execute(
+        found = [(*row, n) for n, match in enumerate(asked) for row in con.execute(
             f"SELECT seen.id, {snip} FROM docs JOIN seen ON seen.n = docs.rowid "
             "WHERE docs MATCH ? ORDER BY bm25(docs, 10, 5, 1) LIMIT ?", (match, limit))]
+    first: dict[str, tuple] = {}
+    for row in found:
+        first.setdefault(row[0], row)
     out = []
-    for vid, summary, transcript in {row[0]: row for row in reversed(found)}.values():
+    for vid, summary, transcript, loose in list(first.values())[:limit]:
         where, text = ("summary", summary) if MARK in (summary or "") else \
             ("transcript", transcript) if MARK in (transcript or "") else ("title", "")
-        out.append({"id": vid, "where": where, "text": " ".join(text.split())})
-    return out[:-limit - 1:-1]  # filled back to front, so that the phrase's row wins
+        out.append({"id": vid, "where": where, "text": " ".join(text.split()),
+                    "tier": loose + 2 * (where == "transcript")})
+    return out
 
 
 def warm(root: Path) -> None:

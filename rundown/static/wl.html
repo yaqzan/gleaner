@@ -820,7 +820,7 @@
 
   // -- filter / sort ---------------------------------------------------------
   // Titles and channels are matched here as you type; what is inside the videos comes from the
-  // server a moment later. `inside` holds that answer: video id -> { place, where, text }.
+  // server a moment later. `inside` holds that answer: video id -> { tier, where, text }.
   let inside = { term: '', found: new Map() };
   function inTitle(v, term) {
     return (v.title || '').toLowerCase().includes(term) || (v.channel || '').toLowerCase().includes(term);
@@ -832,7 +832,7 @@
 
   async function searchInside() {
     const term = currentTerm();
-    if (!searchesInside(term) || inside.term === term) return;
+    if (!searchesInside(term) || (inside.term === term && !inside.failed)) return;
     let found = [];
     try {
       const r = await apiFetch('/api/wl/search?q=' + encodeURIComponent(term));
@@ -844,15 +844,14 @@
       return;
     }
     if (currentTerm() !== term) return; // they typed on
-    inside = { term, found: new Map(found.map((f, place) => [f.id, Object.assign({ place }, f)])) };
+    inside = { term, found: new Map(found.map(f => [f.id, f])) };
     renderBoard({ keep: true });
   }
-  // Best titles first, then what was found inside, closest match first.
+  // Titles, then the phrase in a summary, its words there, then transcripts; best first within each.
   function cmpSearch(term) {
     return (a, b) => {
-      const ta = inTitle(a, term), tb = inTitle(b, term);
-      if (ta !== tb) return ta ? -1 : 1;
-      return ta ? SORTERS.best(a, b) : insideHit(a, term).place - insideHit(b, term).place;
+      const tier = v => inTitle(v, term) ? -1 : insideHit(v, term).tier;
+      return tier(a) - tier(b) || SORTERS.best(a, b);
     };
   }
   function foundHTML(v) {

@@ -50,8 +50,9 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   always offers its transcript (`/?url=`). Enter on a link that isn't listed goes straight there.
 - Tools row: count, sort, Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
-  from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches, exact phrase first, with
-  the line that matched on the card. Any sort but Best first applies to all of them alike. A failed call says so next to the count.
+  from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a
+  summary, its words there, then transcripts, best first within each (by closeness alone, D videos led). With
+  the line that matched on the card. A word also finds longer ones that start with it. Any sort but Best first applies to all of them alike. A failed call says so next to the count.
 - Filter opens with **Quick picks**: under 15 min (the video), practical (`purpose`, so only with a gist).
 - Default sort is **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
