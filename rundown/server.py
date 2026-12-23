@@ -183,7 +183,7 @@ def manifest():
             "name": "Rundown",
             "short_name": "Rundown",
             "description": "YouTube transcripts, and your Watch Later list graded and gisted",
-            "start_url": "/",
+            "start_url": "/wl",  # the home-screen icon opens the list
             "scope": "/",
             "display": "standalone",
             "background_color": "#161412",
