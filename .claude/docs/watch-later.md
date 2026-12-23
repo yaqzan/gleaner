@@ -148,6 +148,8 @@ local network, which is too much to grant for this.
 - User's verdict/eval always wins display (a bare guess from before the gist steps
   aside for Claude's grade, board-ui.md "Row"); Claude's stays as its own track —
   never blend the two, the mapping between them IS the product.
+- **The grades from before 2026-12-22 don't count** (owner: "I dont remember ranking those"). All 231 are filed
+  as `pre_rating`; the file as it was: `wl/ratings-before-audit-20261223.json`. Don't calibrate against them.
 - User evals are suggestions from a self-described fickle human: single
   outliers don't move the model, repeated signals do.
 - Everything on the list passed the user's interest bar once: grade asks

@@ -76,6 +76,7 @@ watch-later.md "Data location".
 - `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md`, `verdict.md`, `parts.md`, `take.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
+- `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button: one video onto the list, transcript in the background.
 - `scripts/gist_write.py` — summaries through `claude -p`; the "Rundown Gists" task runs it daily on phone saves.
 - `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce

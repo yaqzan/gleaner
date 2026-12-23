@@ -11,6 +11,7 @@ Endpoints:
   POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (own devices, or API key)
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
+  GET /api/wl/search?q=    - words in the summaries and transcripts (own devices, or API key)
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
@@ -44,7 +45,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, recelo, saved
+from . import config, data, recelo, saved, search
 from .extractors import ExtractionError, extract
 from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt, triage_instructions
@@ -649,6 +650,8 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "expect": expect,
             "claude_interest": raw.get("claude_interest"),
             "claude_score": raw.get("claude_score"),
+            # How good it is for the reader, 0-100: what the grade is cut from, and the order inside one.
+            "score": raw.get("reader_score"),
             "predicted_user": predicted_user,
             "purpose": purpose,
             "confidence": raw.get("confidence"),
@@ -1125,6 +1128,11 @@ def wl_list():
 
 
 @app.on_event("startup")
+def _warm_search():
+    search.warm(_WL_ROOT)
+
+
+@app.on_event("startup")
 def _finish_saves():
     if not data.using_examples(_WL_ROOT):
         try:
@@ -1539,6 +1547,11 @@ def _wl_text_file(vid: str, dir_path: Path, suffix: str):
 @app.get("/api/wl/gist")
 def wl_gist(id: str):
     return _wl_text_file(id, _WL_ROOT / "summaries", ".md")
+
+
+@app.get("/api/wl/search")
+def wl_search(q: str = ""):
+    return {"ok": True, "found": search.search(_WL_ROOT, q[:200])}
 
 
 @app.get("/api/wl/excerpt")

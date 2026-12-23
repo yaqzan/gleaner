@@ -93,6 +93,9 @@
   .no { display: none; grid-area: no; align-self: center; text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
   .rowtitle { width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 16px; line-height: 1.32; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rowmeta { display: block; margin-top: 3px; font-size: 14px; color: var(--grey); }
+  .found { margin-top: 5px; font-size: 14px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .found b { color: var(--ink); font-weight: 600; }
+  body.reading .found { display: none; }
   .row.done .rowtitle { color: var(--grey); font-weight: 500; }
   .row.gone .gbox { opacity: .55; }
   .flag { color: var(--red-text); font-weight: 600; }
@@ -420,7 +423,6 @@
   const GRADES = ['S', 'A', 'B', 'C', 'D'];
   const GRADE_MIDPOINT = { S: 88, A: 70, B: 50, C: 32, D: 15 };
   const GRADE_ORDER = { S: 0, A: 1, B: 2, C: 3, D: 4 };
-  const RATING_BAND_EDGES = { S: { lo: 80 }, A: { lo: 60, hi: 80 }, B: { lo: 40, hi: 60 }, C: { lo: 25, hi: 40 }, D: { lo: 0, hi: 25 } };
   const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   let allVideos = [];
@@ -609,35 +611,10 @@
     return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
   }
 
-  function scoreToGrade(score) {
-    if (score >= 80) return 'S';
-    if (score >= 60) return 'A';
-    if (score >= 40) return 'B';
-    if (score >= 25) return 'C';
-    return 'D';
-  }
-
-  function clampScoreToBand(score, letter) {
-    if (scoreToGrade(score) === letter) return score;
-    const edges = RATING_BAND_EDGES[letter];
-    return score < edges.lo ? edges.lo + 1 : edges.hi - 1;
-  }
-
-  // Pre-gist numeric score, reconciled into the post-grade's band if gisting
-  // revised the grade - same "snap into band" logic user ratings use below.
-  function agentScore(v) {
-    const ag = agentGrade(v);
-    if (v.score == null) return ag ? GRADE_MIDPOINT[ag] : null;
-    if (!ag) return v.score;
-    return clampScoreToBand(v.score, ag);
-  }
-
-  function effectiveScore(v) {
-    const g = userGrade(v);
-    if (!g) return agentScore(v);
-    if (v.user_score != null) return v.user_score;
-    return v.score != null ? clampScoreToBand(v.score, g) : GRADE_MIDPOINT[g];
-  }
+  // Who gave the grade: the user, Claude after reading, or a guess from the title.
+  function gradeWeight(v) { return isOwnVerdict(v) ? 0 : isRead(v) ? 1 : 2; }
+  // The score the grade was cut from; for an unread video, the guess's.
+  function gradeScore(v) { return isRead(v) && v.post.score != null ? v.post.score : v.score; }
 
   function modeMatches(v, target) {
     const m = effectiveMode(v);
@@ -704,6 +681,8 @@
     'wn-adds': v => v.post && v.post.watch_need === 'adds',
     'wn-covered': v => v.post && v.post.watch_need === 'unnecessary',
     'claude-hi': v => v.post && v.post.claude_interest != null && v.post.claude_interest >= 4,
+    short: v => v.duration_s > 0 && v.duration_s < 15 * 60,
+    practical: v => !!(v.post && v.post.purpose && v.post.purpose.includes('practical')),
   };
 
   const CHIP_DIMENSIONS = {
@@ -718,12 +697,15 @@
     mode: ['watch', 'gist', 'either'],
     watchneed: ['wn-essential', 'wn-adds', 'wn-covered'],
     claude: ['claude-hi'],
+    length: ['short'],
+    practical: ['practical'],
   };
   const DIM_KEYS = Object.keys(CHIP_DIMENSIONS);
   const KEY_TO_DIM = {};
   DIM_KEYS.forEach(dim => CHIP_DIMENSIONS[dim].forEach(k => { KEY_TO_DIM[k] = dim; }));
 
   const CHIP_BASE_ORDER = [
+    'short', 'practical',
     'ok', 'no-transcript', 'rated', 'unrated', 'watched', 'gone', 'dropped',
     'gists', 'evaluated', 'unevaled', 'queued',
     'S', 'A', 'B', 'C', 'D',
@@ -733,11 +715,12 @@
     ok: 'has transcript', 'no-transcript': 'no transcript', rated: 'graded or guessed by you', unrated: 'no grade from you',
     watched: 'done', gone: 'gone from YouTube', dropped: 'not for me', gists: 'has a gist', evaluated: 'scored', unevaled: 'gist, not scored',
     queued: 'gist queued', gist: 'read', 'wn-essential': 'needed', 'wn-adds': 'worth it too', 'wn-covered': 'not needed',
-    'claude-hi': 'Claude liked it',
+    'claude-hi': 'Claude liked it', short: 'under 15 min', practical: 'practical',
   };
   // Visual grouping only; CHIP_DIMENSIONS drives the OR-within/AND-across algebra.
-  const CHIP_GROUP_LABELS = ['Status', 'Grade', 'Best way', 'Is the video needed?'];
+  const CHIP_GROUP_LABELS = ['Quick picks', 'Status', 'Grade', 'Best way', 'Is the video needed?'];
   const CHIP_GROUP_OF = {
+    short: 'Quick picks', practical: 'Quick picks',
     S: 'Grade', A: 'Grade', B: 'Grade', C: 'Grade', D: 'Grade',
     watch: 'Best way', gist: 'Best way', either: 'Best way',
     'wn-essential': 'Is the video needed?', 'wn-adds': 'Is the video needed?', 'wn-covered': 'Is the video needed?', 'claude-hi': 'Status',
@@ -836,10 +819,47 @@
   }
 
   // -- filter / sort ---------------------------------------------------------
-  function matchesSearch(v, term) {
-    if (!term) return true;
-    return (v.title || '').toLowerCase().includes(term) ||
-           (v.channel || '').toLowerCase().includes(term);
+  // Titles and channels are matched here as you type; what is inside the videos comes from the
+  // server a moment later. `inside` holds that answer: video id -> { place, where, text }.
+  let inside = { term: '', found: new Map() };
+  function inTitle(v, term) {
+    return (v.title || '').toLowerCase().includes(term) || (v.channel || '').toLowerCase().includes(term);
+  }
+  function insideHit(v, term) { return term && inside.term === term ? inside.found.get(v.id) : undefined; }
+  function matchesSearch(v, term) { return !term || inTitle(v, term) || !!insideHit(v, term); }
+  function searchesInside(term) { return term.length >= 3 && !youtubeIdIn(term); }
+  function currentTerm() { return searchTerm.trim().toLowerCase(); }
+
+  async function searchInside() {
+    const term = currentTerm();
+    if (!searchesInside(term) || inside.term === term) return;
+    let found = [];
+    try {
+      const r = await apiFetch('/api/wl/search?q=' + encodeURIComponent(term));
+      const j = r.ok ? await r.json() : null;
+      if (j && j.ok) found = j.found;
+      else throw new Error();
+    } catch (e) {
+      if (currentTerm() === term) { inside = { term, found: new Map(), failed: true }; renderBoard({ keep: true }); }
+      return;
+    }
+    if (currentTerm() !== term) return; // they typed on
+    inside = { term, found: new Map(found.map((f, place) => [f.id, Object.assign({ place }, f)])) };
+    renderBoard({ keep: true });
+  }
+  // Best titles first, then what was found inside, closest match first.
+  function cmpSearch(term) {
+    return (a, b) => {
+      const ta = inTitle(a, term), tb = inTitle(b, term);
+      if (ta !== tb) return ta ? -1 : 1;
+      return ta ? SORTERS.best(a, b) : insideHit(a, term).place - insideHit(b, term).place;
+    };
+  }
+  function foundHTML(v) {
+    const hit = insideHit(v, currentTerm());
+    if (!hit || !hit.text) return '';
+    return '<span class="found">' + (hit.where === 'summary' ? 'Summary: ' : 'Transcript: ') +
+      esc(hit.text).replace(/\x01/g, '<b>').replace(/\x02/g, '</b>') + '</span>';
   }
 
   function matchesFilter(v) {
@@ -861,10 +881,9 @@
   }
 
   const SORTERS = {
-    // Best first: finished videos sink, then grade, then score inside the grade.
+    // Best first: finished videos sink, then grade, then the user's own, then score inside the grade.
     best: (a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || cmpGradeThenScore(a, b),
     rank: (a, b) => a.rank - b.rank,
-    score: (a, b) => cmpMissingLast(effectiveScore(a), effectiveScore(b), (x, y) => y - x),
     newest: (a, b) => cmpMissingLast(a.upload_date, b.upload_date, (x, y) => y.localeCompare(x)),
     oldest: (a, b) => cmpMissingLast(a.upload_date, b.upload_date, (x, y) => x.localeCompare(y)),
     longest: (a, b) => cmpMissingLast(a.duration_s, b.duration_s, (x, y) => y - x),
@@ -878,8 +897,7 @@
   function cmpGradeThenScore(a, b) {
     const ga = GRADE_ORDER[effectiveGrade(a)] ?? 5;
     const gb = GRADE_ORDER[effectiveGrade(b)] ?? 5;
-    if (ga !== gb) return ga - gb;
-    return cmpMissingLast(effectiveScore(a), effectiveScore(b), (x, y) => y - x);
+    return ga - gb || gradeWeight(a) - gradeWeight(b) || cmpMissingLast(gradeScore(a), gradeScore(b), (x, y) => y - x);
   }
 
   // -- score-sort pills: multi-select, SUM of normalized dims drives order -----
@@ -1320,7 +1338,7 @@
         '<a href="/?url=' + encodeURIComponent('https://youtu.be/' + linkId) + '">Get its transcript</a>';
     }
 
-    const term = searchTerm.trim().toLowerCase();
+    const term = currentTerm();
     let list = linkId ? allVideos.filter(v => v.id === linkId)
       : allVideos.filter(v => !isHidden(v) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v));
     if (selectedPreset === 'consumed' && consumedSortDim === 'worth') {
@@ -1329,6 +1347,8 @@
       list.sort((a, b) => normalizedDimValue(b, consumedSortDim) - normalizedDimValue(a, consumedSortDim));
     } else if (selectedSortDims.size > 0) {
       list.sort((a, b) => sortPillsScore(b) - sortPillsScore(a));
+    } else if (term && !linkId && sortKey === 'best') {
+      list.sort(cmpSearch(term));
     } else {
       list.sort(SORTERS[sortKey] || SORTERS.best);
     }
@@ -1341,11 +1361,13 @@
     if (keep) window.scrollTo(0, scrollY);
 
     $('matchCount').textContent = filtered.length.toLocaleString() + (filtered.length === 1 ? ' video' : ' videos') +
-      (consumedDragEnabled() ? '. Press and hold one to move it.' : '');
+      (consumedDragEnabled() ? '. Press and hold one to move it.' : '') +
+      (!searchesInside(term) ? '' : inside.term !== term ? '. Searching inside the videos…'
+        : inside.failed ? ". Couldn't search inside the videos." : '');
     const empty = $('emptyState');
     empty.hidden = filtered.length > 0;
     if (!filtered.length) {
-      empty.textContent = linkId ? '' : selectedFilters.size > 0 || term ? 'Nothing matches. Clear the search or a filter.'
+      empty.textContent = linkId || (searchesInside(term) && inside.term !== term) ? '' : selectedFilters.size > 0 || term ? 'Nothing matches. Clear the search or a filter.'
         : { ready: 'No gists left to read.', watch: 'Nothing left to watch.', consumed: "Nothing done yet. Finished videos land here." }[selectedPreset] || 'Nothing here yet.';
     }
 
@@ -1418,7 +1440,7 @@
       '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
       tagsHTML(v) + '</span>' + gradeBoxHTML(v, true) +
-      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span></div>' + '</li>';
+      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + '</div>' + '</li>';
   }
 
   function renderBoardMore() {
@@ -2290,7 +2312,7 @@
 
   // -- sort ---------------------------------------------------------------------------------
   $('sortSelect').innerHTML = [
-    ['best', 'Best first'], ['rank', 'List order'], ['score', 'Score'], ['claude', 'Claude\'s interest'],
+    ['best', 'Best first'], ['rank', 'List order'], ['claude', 'Claude\'s interest'],
     ['myeval', 'My scores'], ['worth', 'Worth'], ['newest', 'Newest upload'], ['oldest', 'Oldest upload'],
     ['longest', 'Longest'], ['shortest', 'Shortest'], ['wpm', 'Fastest talk'],
   ].map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
@@ -2374,6 +2396,7 @@
     searchTerm = $('search').value;
     if (compareModeActive && searchTerm) { selectedPreset = 'all'; setCompareMode(false); } // Compare has no list to search
     else renderBoard();
+    searchInside();
   }
   $('search').addEventListener('input', () => {
     clearTimeout(searchTimer);
