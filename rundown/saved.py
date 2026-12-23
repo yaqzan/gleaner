@@ -4,7 +4,7 @@
 fetches its transcript. wl/saved.json remembers which videos came in this way:
 scripts/mark_left.py must not take their absence from YouTube's list for "watched".
 Its fields: saved_at; tries + next_try while the transcript is still owed; and the
-file-wide quiet_until, set when YouTube blocks us.
+file-wide quiet_until, set when YouTube blocks us; blocked, when the next try is the browser's turn.
 """
 from __future__ import annotations
 
@@ -107,10 +107,15 @@ def add(root: Path, video_id: str) -> str:
 
 def _fetch_one(root: Path, video_id: str) -> None:
     try:
-        result, status, new = extract(video_id, strategy="ytdlp,api"), "ok", {}
+        # Blocked last time, and hours have passed: ask the way a visitor would, in a signed-out browser.
+        way = "browser" if load(root)["videos"].get(video_id, {}).get("blocked") else "ytdlp,api"
+        result, status, new = extract(video_id, strategy=way), "ok", {}
     except ExtractionError as e:
         result, status = None, _classify(e.notes)
-        new = {**fetch_oembed(video_id), "status": status, "note": (e.notes[-1] if e.notes else "")[:160]}
+        new = {"status": status, "note": (e.notes[-1] if e.notes else "")[:160]}
+        if status == "blocked":
+            _settle(root, video_id, status, way)   # first: a locked index file must not cost us the quiet hours
+        new = {**fetch_oembed(video_id), **new}
     with _lock:
         _put_on_top(root, video_id, {})
         with (root / "index.csv").open(newline="", encoding="utf-8-sig") as f:
@@ -128,18 +133,21 @@ def _fetch_one(root: Path, video_id: str) -> None:
         for name in ("index.csv", "index_enriched.csv"):
             if (root / name).exists():
                 _edit_rows(root / name, fill)
-        _settle(root, video_id, status)
+        if status != "blocked":
+            _settle(root, video_id, status, way)
 
 
-def _settle(root: Path, video_id: str, status: str) -> None:
+def _settle(root: Path, video_id: str, status: str, way: str = "") -> None:
     """Note how a try went, and when the next one is, if any."""
     now = _now()
     with _lock:
         data = load(root)
         entry = data["videos"][video_id]
         entry.pop("next_try", None)
+        entry.pop("blocked", None)
         if status == "blocked":   # not this video's fault, so not one of its tries
             data["quiet_until"] = entry["next_try"] = (now + QUIET).isoformat()
+            entry["blocked"] = way != "browser"   # the two ways take turns
         elif status not in _FINAL:
             entry["tries"] = tries = entry.get("tries", 0) + 1
             if tries <= len(RETRY_MINUTES):

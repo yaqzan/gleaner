@@ -44,8 +44,8 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
 
 ## Header, tabs, tools
 
-- Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, plus Backfill only while it has
-  videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
+- Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once there is a page), Clear out (its number
+  waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and
   always offers its transcript (`/?url=`). Enter on a link that isn't listed goes straight there.
 - Tools row: count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
@@ -61,10 +61,24 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   in 12 is a labelled **wildcard** (a B, or an A or C from a channel with one video here), never in the first three. No
   channel twice within 12. **Shuffle** draws again now, counting today. Tuned on 20-30 simulated days: about 8 S, 3 A, 1 B
   in the top 12, under 1 of them the same as the day before.
+  It **leans** toward channels and topics that get opened, finished and graded well more often than the rest (`shown.lean`, from
+  `wl/events.jsonl`, `LEAN` points at most), from the next day on. Nothing until there is enough to go on.
 - **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
   one axis at a time (Worth / Enjoy / Learn / Use / Claude) replaces the sort menu.
+
+## Clear out and Topics (`SIDE_TABS`)
+
+Pages of their own that hide the list; opening a video from one shows the reader as usual, with the page's videos as Up next.
+
+- **Clear out**, top half: every video marked watched or "Not for me" that YouTube's Watch Later still has (`leaving:
+  staged`). **Nothing is removed before the owner says Remove for it** (owner: "I have to confirm those"); how it then
+  happens: watch-later.md "Taking videos off YouTube's list". Undo, "Don't remove" and un-marking all take it back.
+- Bottom half: old videos (saved over two years ago) a topic at a time, one plain question. The first version, with
+  ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
+  the top half; after an answer the page scrolls back to the question, because that half grew.
+- **Topics**: one page about many videos (`scripts/topic_page.py`).
 
 ## Row
 
@@ -87,6 +101,10 @@ length of the video. **The lit one is the one to do.** Both lit = read it, and i
 (`watch_need: adds`). The length is lit for watch-type (`watch_need` essential or mode watch, a first guess included).
 No reading time = no gist yet. No play icon and no line under the title (owner). The words are in the tooltip and
 for screen readers.
+
+**The tick on the picture** (owner, 2026-12-23): "I've already watched this", without opening it. Always there on a touch
+screen, on hover with a mouse; Undo for 8 seconds. Not in draggable lists or Up next. It says
+nothing about wanting more, so "For you" doesn't learn from it.
 
 Flags in the meta line: `visual-heavy` only for the bottom ~15% wpm of this list (computed per load,
 not a fixed cutoff); `gone` (private/deleted: no player, no thumbnail because YouTube serves a
@@ -113,8 +131,8 @@ needed"). No YouTube button either: the player has its own link.
 - `consumed_via` starts as `watched` if it was played here in this browser, else `gisted`; "How did you finish
   it?" changes it, and saves once there is a score or it is done. Playing after scoring still turns it to `watched`,
   unless it was picked by hand.
-- **Mark as done** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. A grade or
-  score alone does not make a video done.
+- **Mark as done** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. **A grade or a score
+  after reading marks it done too** (owner, 2026-12-23), on the server as well; a guess before reading does not.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
   seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
   Compare. The "not for me" filter shows them, each with "Bring it back?"; a pasted link finds one too.
@@ -150,7 +168,7 @@ Archivist doc; never reintroduce it. Set priority: unplaced, then high sigma, th
 
 `/api/wl/`: search (`rundown/search.py`: SQLite full text in `wl/search.db`, a cache that rebuilds in seconds; same
 rule as the list, a file edited in place needs one added), list (mtime-cached merge of all wl/ files incl. parsed gist RATINGS as `post{}` + wpm +
-rec_elo), rate, eval, queue, gist, excerpt, shown, rank-set, rank-set-result, rank-set-undo. Auth =
+rec_elo), rate, eval, queue, gist, excerpt, shown, leaving, clear, page, rank-set, rank-set-result, rank-set-undo. Auth =
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 

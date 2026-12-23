@@ -11,6 +11,9 @@ Endpoints:
   POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (own devices, or API key)
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
+  POST /api/wl/leaving     - say which watched videos may leave YouTube's Watch Later (own devices, or API key)
+  POST /api/wl/clear       - answer for one topic of old videos, or take it back   (own devices, or API key)
+  GET /api/wl/page?name=   - one topic page               (own devices, or API key)
   GET /api/wl/search?q=    - words in the summaries and transcripts (own devices, or API key)
   GET/POST /api/wl/shown   - today's draw and what was passed over; note more, or shuffle (own devices, or API key)
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
@@ -46,8 +49,9 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, recelo, saved, search, shown
+from . import config, data, leaving, recelo, saved, search, shown
 from .extractors import ExtractionError, extract
+from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
 from .prompt import build_header, build_output, build_prompt, triage_instructions
 from .videoid import parse_video_id
@@ -199,6 +203,33 @@ def manifest():
     )
 
 
+def _saved_transcript(vid: str) -> TranscriptResult | None:
+    """The one already in wl/, so that a pasted link needs no YouTube. None: not there, or unreadable."""
+    row = _wl_index().get(vid) or {}
+    try:
+        words = (_WL_ROOT / row["transcript_file"]).read_text(encoding="utf-8").split("\n\n", 1)[1]
+    except (KeyError, OSError, IndexError):
+        return None
+    lines, length, times = [x for x in words.splitlines() if x.strip()], _wl_parse_int(row.get("duration_s")), "estimated"
+    try:
+        segments = [Segment(at, text) for at, text in
+                    json.loads((_WL_ROOT / "details" / f"{vid}.json").read_text(encoding="utf-8"))["segments"]]
+        times = "real"
+    except (OSError, ValueError, KeyError):
+        # Older ones have no times: by place in the text, right to about 10 seconds (watch-later.md).
+        total, before, segments = max(1, sum(map(len, lines))), 0, []
+        for x in lines:
+            segments.append(Segment(before / total * (length or 0), x))
+            before += len(x)
+    if not segments:
+        return None
+    return TranscriptResult(
+        video_id=vid, url=row.get("url") or f"https://www.youtube.com/watch?v={vid}", strategy="saved",
+        language=row.get("language") or "", is_generated={"True": True, "False": False}.get(row.get("generated") or ""),
+        title=row.get("title") or "", channel=row.get("channel") or "", upload_date=row.get("upload_date") or "",
+        duration=length, segments=segments, notes=[f"saved: from your list, {times} times, YouTube not asked"])
+
+
 def _do_extract(url: str, strategy: str, lang: str):
     """Shared by /api/transcript and /go. Returns TranscriptResult or Response."""
     try:
@@ -207,6 +238,11 @@ def _do_extract(url: str, strategy: str, lang: str):
         return JSONResponse(
             {"ok": False, "error": "bad_url", "message": str(e)}, status_code=400
         )
+
+    if strategy == "auto" and lang == "en":
+        kept = _saved_transcript(vid)
+        if kept:
+            return kept
 
     if not _extract_sem.acquire(timeout=90):
         return JSONResponse(
@@ -853,11 +889,18 @@ def _wl_is_unplaced_or_unsettled(v: dict, match_counts: dict[str, int]) -> bool:
     return sigma is None or sigma > _WL_REC_SETTLE_THRESHOLD
 
 
+def _wl_index() -> dict[str, dict]:
+    enriched = _WL_ROOT / "index_enriched.csv"
+    return _wl_last_by_id(_wl_read_csv(enriched if enriched.exists() else _WL_ROOT / "index.csv"))
+
+
 def _wl_sig() -> tuple:
     paths = (
         _WL_ROOT / "index_enriched.csv", _WL_ROOT / "index.csv", _WL_ROOT / "tiers.csv",
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
+        _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "topics.json", _WL_ROOT / "saved.json",
+        _WL_ROOT / "pages",
     )
     sig = []
     for p in paths:
@@ -869,10 +912,8 @@ def _wl_sig() -> tuple:
 
 
 def _wl_build_payload() -> dict:
-    enriched = _WL_ROOT / "index_enriched.csv"
-    source = enriched if enriched.exists() else _WL_ROOT / "index.csv"
     tiers_path = _WL_ROOT / "tiers.csv"
-    videos_by_id = _wl_last_by_id(_wl_read_csv(source))
+    videos_by_id = _wl_index()
     tiers_by_id = _wl_last_by_id(_wl_read_csv(tiers_path))
     ratings = _wl_load_ratings()
     evals = _wl_load_evals()
@@ -887,6 +928,13 @@ def _wl_build_payload() -> dict:
     rec_elo_map = _wl_load_rec_elo()
     rec_match_counts = _wl_rec_match_counts()
     left = _wl_load_left()
+    going, topics, cleared, off_list = {}, {}, {}, set(left)
+    try:
+        off_list |= set(saved.load(_WL_ROOT)["videos"])
+        going = leaving.states(_WL_ROOT, ratings, off_list)
+        topics, cleared = leaving.topics(_WL_ROOT), leaving.load(_WL_ROOT, "cleared.json")
+    except (OSError, ValueError, KeyError) as e:  # a damaged side file must not take the board down
+        print(f"clear out not available: {type(e).__name__}: {e}")
 
     videos = []
     by_status: dict[str, int] = {}
@@ -1005,6 +1053,10 @@ def _wl_build_payload() -> dict:
             "status": status,
             # "removed" (owner took it off Watch Later) | "gone" (private/deleted) | None
             "left": left.get(vid),
+            # on its way off YouTube's list (leaving.py): "staged" | "confirmed" | "kept" | "removed" | None
+            "leaving": going.get(vid),
+            "on_list": vid not in off_list and going.get(vid) != "removed",
+            "topic": topics.get(vid),
             "hints": row.get("hints") or "",
             # agent verdict (tiers.csv), None until tiering has run for this video
             "grade": grade,
@@ -1054,7 +1106,8 @@ def _wl_build_payload() -> dict:
         # Agent-value breakdowns only - once tiers.csv exists, even a mid-sweep partial file.
         counts["by_grade"] = by_grade
         counts["by_mode"] = by_mode
-    return {"ok": True, "videos": videos, "counts": counts}
+    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared,
+            "pages": sorted(p.stem for p in (_WL_ROOT / "pages").glob("*.json"))}
 
 
 def _wl_payload() -> dict:
@@ -1111,6 +1164,17 @@ class _WlShownBody(BaseModel):
     passed: list[str] = []
     opened: str | None = None
     shuffle: bool = False
+
+
+class _WlLeavingBody(BaseModel):
+    ids: list[str]
+    state: str | None   # required: confirmed, kept, or an explicit null (back to staging)
+
+
+class _WlClearBody(BaseModel):
+    topic: str
+    answer: str | None  # all, best, none, or an explicit null to take it back
+    ids: list[str] = []  # the videos it hides, or brings back
 
 
 class _WlRankSetResultBody(BaseModel):
@@ -1173,6 +1237,13 @@ def wl_save(url: str = ""):
         print(f"save {vid}: {type(e).__name__}: {e}")
         return say("Not saved: Rundown couldn't write its list. Try again.", 500)
     return say(f"Saved: {title}" if title else "Saved. The title comes with the transcript.")
+
+
+def _note_event(vid: str, what: str | None, instead_of: set[str] = frozenset()) -> None:
+    try:
+        shown.log(_WL_ROOT, vid, what, instead_of=instead_of)
+    except OSError as e:  # the save itself went through
+        print(f"event not kept: {e}")
 
 
 @app.post("/api/wl/rate")
@@ -1242,6 +1313,8 @@ def wl_rate(body: _WlRateBody):
                 entry["pre_user_score"] = entry["user_score"]
         for field in present:
             _wl_set_or_clear(entry, field, getattr(body, field))
+        if body.stage == "post" and body.rating:
+            entry["watched"] = True  # a grade after reading finishes it (owner, 2026-12-23)
         if entry.get("watched"):
             entry.pop("dropped", None)  # a stale tab can send either; finished wins
         if any(f in entry for f in _WL_EDITABLE_FIELDS + ("pre_rating",)):
@@ -1250,6 +1323,15 @@ def wl_rate(body: _WlRateBody):
         else:
             ratings.pop(vid, None)
         _wl_write_ratings(ratings)
+    if not entry.get("watched") and not entry.get("dropped"):
+        leaving.unmarked(_WL_ROOT, [vid])
+    # What "For you" learns from. The tick on a card (watched, nothing else) says nothing about wanting more.
+    if "rating" in present and body.stage == "post":
+        _note_event(vid, body.rating, instead_of=_WL_RATING_LETTERS)
+    if "watched" in present and not body.watched:
+        _note_event(vid, None, instead_of={"finished"})
+    if "dropped" in present:
+        _note_event(vid, "dropped" if body.dropped else None, instead_of={"dropped"})
 
     return {"ok": True, "rated": len(ratings)}
 
@@ -1330,7 +1412,9 @@ def wl_eval(body: _WlEvalBody):
     # lock right before merging, since production may write ratings.json
     # concurrently) but inline here so the client's one eval-save request
     # updates both stores.
-    if "watched" in fields_set and body.watched is True:
+    scored = any(getattr(body, f) is not None for f in _WL_EVAL_STAR_FIELDS if f in fields_set)
+    if scored or ("watched" in fields_set and body.watched is True):
+        _note_event(vid, "finished")
         with _wl_ratings_lock:
             ratings = _wl_load_ratings()
             entry = dict(ratings.get(vid) or {})
@@ -1556,21 +1640,77 @@ def wl_gist(id: str):
     return _wl_text_file(id, _WL_ROOT / "summaries", ".md")
 
 
+@app.post("/api/wl/leaving")
+def wl_leaving(body: _WlLeavingBody):
+    if body.state not in ("confirmed", "kept", None):  # "removed" is for scripts/leaving.py, once it is true
+        return JSONResponse({"ok": False, "error": "bad_state", "message": "state must be confirmed, kept or null"},
+                            status_code=400)
+    now = {v["id"]: v["leaving"] for v in _wl_payload()["videos"]}
+    # Only from staging can a video be let go: a page left open must not turn a "keep" into a removal.
+    ids = [v for v in body.ids if now.get(v) in (("staged",) if body.state == "confirmed" else ("staged", "confirmed", "kept"))]
+    leaving.decide(_WL_ROOT, ids, body.state)
+    return {"ok": True, "ids": ids}
+
+
+@app.post("/api/wl/clear")
+def wl_clear(body: _WlClearBody):
+    if body.answer not in leaving.ANSWERS | {None}:
+        return JSONResponse({"ok": False, "error": "bad_answer", "message": "answer must be all, best, none or null"},
+                            status_code=400)
+    ids = {v["id"] for v in _wl_payload()["videos"] if v["topic"] == body.topic and v["id"] in set(body.ids)}
+    changed = []
+    with _wl_ratings_lock:
+        ratings = _wl_load_ratings()
+        for vid in ids:
+            entry = dict(ratings.get(vid) or {})
+            if body.answer is None and entry.pop("dropped", None) is None:
+                continue
+            if body.answer is not None:
+                if entry.get("watched") or entry.get("dropped"):
+                    continue
+                entry["dropped"] = True
+            entry["rated_at"] = datetime.now().isoformat(timespec="seconds")
+            if set(entry) == {"rated_at"}:
+                ratings.pop(vid, None)
+            else:
+                ratings[vid] = entry
+            changed.append(vid)
+        _wl_write_ratings(ratings)
+    if body.answer is None:
+        leaving.unmarked(_WL_ROOT, changed)
+    leaving.answer(_WL_ROOT, body.topic, body.answer)
+    return {"ok": True, "ids": changed}
+
+
+def _wl_lean() -> dict[str, float]:
+    return shown.lean(_WL_ROOT, {v["id"]: [f"channel {v['channel']}"] + ([f"topic {v['topic']}"] if v["topic"] else [])
+                                 for v in _wl_payload()["videos"]})
+
+
 @app.get("/api/wl/shown")
 def wl_shown():
-    return {"ok": True, **shown.state(_WL_ROOT)}
+    return {"ok": True, **shown.state(_WL_ROOT), "lean": _wl_lean()}
 
 
 @app.post("/api/wl/shown")
 def wl_note_shown(body: _WlShownBody):
     known = {v["id"] for v in _wl_payload()["videos"]}
     return {"ok": True, **shown.note(_WL_ROOT, [v for v in body.passed if v in known],
-                                     body.opened if body.opened in known else None, body.shuffle)}
+                                     body.opened if body.opened in known else None, body.shuffle), "lean": _wl_lean()}
 
 
 @app.get("/api/wl/search")
 def wl_search(q: str = ""):
     return {"ok": True, "found": search.search(_WL_ROOT, q[:200])}
+
+
+@app.get("/api/wl/page")
+def wl_page_of(name: str):
+    """One topic page (scripts/topic_page.py)."""
+    pages = {p.stem: p for p in (_WL_ROOT / "pages").glob("*.json")}
+    if name not in pages:
+        return JSONResponse({"ok": False, "error": "not_found", "message": "no such page"}, status_code=404)
+    return {"ok": True, "page": json.loads(pages[name].read_text(encoding="utf-8"))}
 
 
 @app.get("/api/wl/excerpt")

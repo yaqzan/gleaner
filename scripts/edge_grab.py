@@ -1,11 +1,13 @@
-"""Transcripts through your own signed-in browser, for when YouTube blocks wlrun.
+"""Transcripts through a signed-out browser, for when YouTube blocks wlrun.
 
+    python scripts/edge_grab.py run [-n 25]         # all of it: opens a hidden Edge of its own, stores each
     python scripts/edge_grab.py next [-n 25]        # ids for rundownGrab.run
     python scripts/edge_grab.py take FILE           # store a saved batch
     python scripts/edge_grab.py status
     python scripts/edge_grab.py import [--apply]    # into index.csv + transcripts/
 
-scripts/edge-grab.js does the reading, in a YouTube tab. `take` checks each
+scripts/edge-grab.js does the reading, in a YouTube tab, and refuses a signed-in one: what is opened there
+lands in the owner's watch history. `run` and `take` check each
 result and files it as wl/edge/<id>.json. Those files are the resume state: a
 finished video is not handed out again (see pending for the one exception). `import` writes the same files and
 index rows wlrun would have.
@@ -88,9 +90,46 @@ def save(res: dict) -> str | None:
     return None
 
 
+def run(ids: list[str]) -> int:
+    """edge-grab.js in a fresh, hidden Edge with no account, 25 to 55 s a video."""
+    from playwright.sync_api import sync_playwright
+
+    if not ids:
+        print("nothing to fetch")
+        return 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page(locale="en-US", viewport={"width": 1280, "height": 900})
+        page.goto(canonical_url(ids[0]), wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_function("() => window.ytcfg && document.querySelector('ytd-app')", timeout=30000)
+        page.evaluate((Path(__file__).parent / "edge-grab.js").read_text(encoding="utf-8"))
+        page.evaluate("ids => { rundownGrab.run(ids); }", ids)
+        said, refused = 0, 0
+        while True:
+            page.wait_for_timeout(2000)
+            try:
+                state, log, new = page.evaluate(
+                    "n => [rundownGrab.state, rundownGrab.log, Object.values(rundownGrab.results).slice(n)]", said)
+            except Exception as e:  # noqa: BLE001 - the page reloaded or died; what came in is stored
+                state, log, new = f"STOPPED: the page is gone ({str(e)[:80]})", [], []
+            for r in new:   # one at a time: nothing is lost if the browser goes
+                print(f"{r['id']} {r['status']} {len(r.get('segments') or []) or r.get('note', '')}", flush=True)
+                refused += store([r], quiet=True)
+            said += len(new)
+            if state != "running":
+                break
+        browser.close()
+    print(state)
+    return 0 if state == "chunk done" and not refused else 1
+
+
 def take(path: Path) -> int:
+    return 1 if store(json.loads(path.read_text(encoding="utf-8"))) else 0
+
+
+def store(results: list[dict], quiet: bool = False) -> int:
     counts: Counter = Counter()
-    for res in json.loads(path.read_text(encoding="utf-8")):
+    for res in results:
         if (EDGE / f"{res.get('id')}.json").exists() and res.get("id") not in pending():
             counts["already stored"] += 1
             continue
@@ -98,8 +137,9 @@ def take(path: Path) -> int:
         counts["REFUSED" if err else res["status"]] += 1
         if err:
             print(f"  REFUSED {res.get('id')}: {err}")
-    print(f"{path.name}: {dict(counts)}")
-    return 1 if counts["REFUSED"] else 0
+    if not quiet:
+        print(dict(counts))
+    return counts["REFUSED"]
 
 
 def doubts(r: dict) -> str:
@@ -162,13 +202,15 @@ def do_import(apply: bool) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["next", "take", "status", "import"])
+    p.add_argument("cmd", choices=["run", "next", "take", "status", "import"])
     p.add_argument("file", nargs="?")
     p.add_argument("-n", type=int, default=25)
     p.add_argument("--apply", action="store_true")
     a = p.parse_args()
     EDGE.mkdir(parents=True, exist_ok=True)
-    if a.cmd == "next":
+    if a.cmd == "run":
+        sys.exit(run(pending()[:a.n]))
+    elif a.cmd == "next":
         print(json.dumps(pending()[:a.n]))
     elif a.cmd == "take":
         sys.exit(take(Path(a.file)))

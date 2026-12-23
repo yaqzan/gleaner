@@ -1,0 +1,81 @@
+"""Videos on their way out of YouTube's own Watch Later list, and the topics cleared from this one.
+
+YouTube has no way in for programs, so removing happens on the signed-in list page
+(scripts/leaving.py, scripts/wl-remove.js). Nothing gets that far by itself: a video marked watched
+or "Not for me" is `staged` until the owner says remove (`confirmed`) or leave it there (`kept`).
+Taking the mark back takes the video off the way out again, whatever was said before.
+
+wl/leaving.json  {video id: {state: confirmed | kept | removed, at}}
+wl/cleared.json  {topic: {answer: all | best | none, at}}; the topics are wl/topics.json {topic: [ids]}
+"""
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+from collections.abc import Iterable
+from datetime import datetime
+from pathlib import Path
+
+STATES = {"confirmed", "kept", "removed"}
+ANSWERS = {"all", "best", "none"}
+_lock = threading.Lock()
+
+
+def load(root: Path, name: str = "leaving.json") -> dict:
+    path = root / name
+    for attempt in range(20):   # Windows can't read a file while it is being replaced
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.05)
+
+
+def _set(root: Path, name: str, keys: Iterable[str], entry: dict | None) -> None:
+    with _lock:
+        data = load(root, name)
+        for k in keys:
+            if entry is None:
+                data.pop(k, None)
+            else:
+                data[k] = {**entry, "at": datetime.now().isoformat(timespec="seconds")}
+        tmp = root / (name + ".tmp")
+        tmp.write_text(json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, root / name)
+
+
+def decide(root: Path, ids: Iterable[str], state: str | None) -> None:
+    """None puts them back on the staging list."""
+    _set(root, "leaving.json", ids, {"state": state} if state else None)
+
+
+def unmarked(root: Path, ids: Iterable[str]) -> None:
+    """No longer watched or put aside: an old yes must not count if it is marked again later."""
+    old = load(root)
+    ids = [v for v in ids if v in old and old[v]["state"] != "removed"]
+    if ids:
+        decide(root, ids, None)
+
+
+def answer(root: Path, topic: str, said: str | None) -> None:
+    _set(root, "cleared.json", [topic], {"answer": said} if said else None)
+
+
+def states(root: Path, ratings: dict, not_there: Iterable[str]) -> dict[str, str]:
+    """Where each video stands. `not_there`: never on YouTube's list (phone saves), or already gone from it."""
+    decided, away = load(root), set(not_there)
+    out = {v: "removed" for v, e in decided.items() if e["state"] == "removed"}
+    for v, r in ratings.items():
+        if (r.get("watched") or r.get("dropped")) and v not in away and v not in out:
+            out[v] = decided[v]["state"] if v in decided else "staged"
+    return out
+
+
+def topics(root: Path) -> dict[str, str]:
+    """{video id: topic}"""
+    return {v: name for name, ids in load(root, "topics.json").items() for v in ids}

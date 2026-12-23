@@ -43,7 +43,7 @@ def api_key() -> str | None:
 
 
 def cookies_path() -> Path | None:
-    """Netscape cookies.txt for YouTube auth (Watch Later, age-restricted)."""
+    """Netscape cookies.txt for YouTube auth: the Watch Later list, nothing else."""
     raw = get("RUNDOWN_COOKIES")
     if not raw:
         return None

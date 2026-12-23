@@ -37,6 +37,11 @@ class TestMarkLeft(unittest.TestCase):
         self.assertEqual((left, ratings), ({}, {"mine": {"watched": True}, "rated": {"rating": "B"},
                                                 "nope": {"dropped": True}}))
 
+    def test_one_we_took_off_ourselves_is_not_missing(self):
+        """Rule: our own removals neither count as news nor add up to a "half-loaded" refusal."""
+        rows = {v: {"wl_rank": n} for n, v in enumerate("abc", 1)}
+        self.assertEqual(mark_left.grabbed(rows, {}, {"c": {"state": "removed"}, "b": {"state": "confirmed"}}), ["a", "b"])
+
     def test_a_video_shared_from_the_phone_is_not_watched_for_missing_the_list(self):
         """Rule (2026-12-22): the share button saves to Rundown only, so YouTube's list never has it."""
         rows = {f"video{i:06d}": {"wl_rank": str(i + 1)} for i in range(5)}

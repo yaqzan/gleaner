@@ -12,7 +12,8 @@ unless that video already has a watched value (yours wins) or is marked
 "Not for me" (taking it off the list is not watching it). Videos already
 labelled are left alone. One that is back on the list loses its label, and the
 watched mark too if this script was what set it. Videos saved with the phone's
-share button (wl/saved.json) were never on YouTube's list, so they are skipped.
+share button (wl/saved.json) were never on YouTube's list, so they are skipped, and so are
+the ones scripts/leaving.py took off it.
 """
 from __future__ import annotations
 
@@ -50,9 +51,9 @@ def probe(video_id: str) -> str:
     return "unknown"
 
 
-def grabbed(rows: dict[str, dict], saved: dict) -> list[str]:
-    """Ids that came from YouTube's list, newest first."""
-    return sorted((v for v in rows if v not in saved), key=lambda v: int(rows[v]["wl_rank"] or 0))
+def grabbed(rows: dict[str, dict], saved: dict, leaving: dict = {}) -> list[str]:  # noqa: B006 - only read
+    """Ids that should be on YouTube's list, newest first."""
+    return sorted((v for v in rows if v not in saved and leaving.get(v, {}).get("state") != "removed"), key=lambda v: int(rows[v]["wl_rank"] or 0))
 
 
 def plan(known: list[str], listed: set[str], left: dict, max_left: int = MAX_LEFT,
@@ -112,7 +113,7 @@ def main() -> int:
     with (ROOT / "index.csv").open(newline="", encoding="utf-8-sig") as f:
         rows = {r["video_id"]: r for r in csv.DictReader(f)}
     saved = _read(ROOT / "saved.json").get("videos", {})
-    known = grabbed(rows, saved)
+    known = grabbed(rows, saved, _read(ROOT / "leaving.json"))
     titles = {v: r.get("title") or "" for v, r in rows.items()}
     listed = set(re.findall(r"(?:youtu\.be/|[?&]v=)([\w-]{11})", Path(a.list).read_text(encoding="utf-8-sig")))
     left = _read(ROOT / "left.json")

@@ -34,18 +34,8 @@ def fetch(video_id: str, langs: tuple[str, ...] = ("en",)) -> StrategyOutput:
         "skip_download": True,
         "noplaylist": True,
     }
-    from .. import config
-
-    # Live-browser cookies beat the exported file for age-gated videos
-    # (mirrors Archivist: on Windows only Firefox is readable; Chrome/Edge
-    # use app-bound encryption yt-dlp can't decrypt).
-    browser = config.get("RUNDOWN_COOKIES_BROWSER")
-    if browser:
-        opts["cookiesfrombrowser"] = (browser,)
-    else:
-        cookies = config.cookies_path()
-        if cookies:
-            opts["cookiefile"] = str(cookies)
+    # Signed out, always (owner, 2026-12-23): nothing we read may touch the account's history or
+    # recommendations. The cookies are for the Watch Later list alone (rundown/wl.py).
     with yt_dlp.YoutubeDL(opts) as ydl:
         try:
             info = ydl.extract_info(canonical_url(video_id), download=False)

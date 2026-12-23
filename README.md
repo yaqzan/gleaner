@@ -131,8 +131,7 @@ All optional, in a `.env` file in the repo root (gitignored):
 | key | what it does |
 |---|---|
 | `RUNDOWN_API_KEY` | Only needed to put Rundown on the public internet: the transcript API and the whole board API then require it. Without one they answer only this machine and your own Tailscale network. |
-| `RUNDOWN_COOKIES` | Path to a YouTube cookies.txt. Unlocks Watch Later and age-restricted videos. |
-| `RUNDOWN_COOKIES_BROWSER` | Or let yt-dlp read cookies straight from a browser, e.g. `firefox`. |
+| `RUNDOWN_COOKIES` | Path to a YouTube cookies.txt. For `rundown wl`, which lists your Watch Later. Transcripts are always fetched signed out. |
 | `RUNDOWN_PROJECT_URL` | A Claude project URL for the "copy prompt and open Claude" button. |
 | `RUNDOWN_WATCHDOG_*` | Machine settings for the Windows watchdog, see [`ops/windows/README.md`](ops/windows/README.md). |
 

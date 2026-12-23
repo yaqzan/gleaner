@@ -58,8 +58,8 @@ watch-later.md "Data location".
   `| Select-Object`) — its children hold the pipe open forever. Use
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
 - `.env` (gitignored): RUNDOWN_API_KEY (unset here; required for a public address),
-  RUNDOWN_PROJECT_URL (open-Claude button), RUNDOWN_COOKIES /
-  RUNDOWN_COOKIES_BROWSER=firefox. `config.get` also accepts the old
+  RUNDOWN_PROJECT_URL (open-Claude button), RUNDOWN_COOKIES (for `rundown wl` only:
+  transcripts are always fetched signed out). `config.get` also accepts the old
   `GLEANER_*` and `SCRIBE_*` spellings, so an old install keeps its key.
 
 
@@ -76,6 +76,8 @@ watch-later.md "Data location".
 - `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md`, `verdict.md`, `parts.md`, `take.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
+- `rundown/leaving.py` + `scripts/leaving.py` + `scripts/wl-remove.js` — videos on their way off YouTube's Watch Later: staged, confirmed, removed.
+- `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
 - `rundown/shown.py` — what the feed has shown (`wl/shown.json`), for the daily "For you" order.
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button: one video onto the list, transcript in the background.

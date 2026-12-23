@@ -1,5 +1,7 @@
-// Reads transcripts off YouTube's own transcript panel, one video at a time, in
-// a signed-in browser tab. Paste into any youtube.com/watch page, then
+// Reads transcripts off YouTube's own transcript panel, one video at a time, in a
+// SIGNED-OUT browser: `edge_grab.py run` opens one and does all of this. Opening a
+// video signed in puts it in the owner's history and recommendations, so it refuses.
+// By hand: paste into a youtube.com/watch page in a guest window, then
 // rundownGrab.run([ids from `edge_grab.py next`]); when state says "chunk done",
 // rundownGrab.link('name.json') adds a download link for `edge_grab.py take`.
 // It stops on the first sign of a bot check and never retries by itself.
@@ -149,6 +151,8 @@
 
   G.run = async ids => {
     if (G.running) return;
+    // Not known counts as signed in.
+    if (window.ytcfg?.get('LOGGED_IN') !== false) { G.state = 'STOPPED: signed in. Use a signed-out browser'; return; }
     G.running = true; G.stop = false; G.state = 'running';
     let errors = 0;
     try {

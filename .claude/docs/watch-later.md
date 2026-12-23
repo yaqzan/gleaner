@@ -30,6 +30,10 @@ stage is resumable and rerunnable.
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
 | saved.json | rundown/saved.py | videos added with the phone's share button, and which still owe a transcript |
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
+| shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
+| leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
+| topics.json, cleared.json | an agent (2026-12-22) / board | topic -> video ids, and the owner's answer for a topic of old videos. New videos have no topic yet |
+| pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
 
@@ -102,33 +106,37 @@ The funnel (2026-12-23). `--saved` (the daily 5:30 "Rundown Gists" task, `ops/wi
 - Editing a summary in place doesn't refresh its verdict on the board (the cache goes by the folder's time): add and
   remove any file in `wl/summaries/` afterwards.
 
-## Transcripts through your own browser (when wlrun is blocked)
+## Transcripts through a signed-out browser (when wlrun is blocked)
 
-`wlrun` first. If YouTube answers "confirm you're not a bot", a signed-in tab
-still shows transcripts. Only with the owner's OK for that run: it is their
-account. It also adds the videos to their YouTube watch history.
+**Never open videos in the owner's signed-in browser to read them** (owner, 2026-12-23): it fills their watch history
+and shapes their recommendations. The 216 of 2026-12-22 were read that way, before the rule. `edge-grab.js` refuses a signed-in
+page, `ytdlp.py` sends no cookies, and the signed-in Edge opens only the Watch Later list page.
 
-`scripts/edge-grab.js` reads the transcript panel in one tab, 15-35 s between videos;
-`scripts/edge_grab.py` hands out ids, checks results and imports them.
-1. Open a youtube.com/watch page in a new tab, paste edge-grab.js.
-2. `edge_grab.py next -n 25`, then `rundownGrab.run([...])`. Poll
-   `rundownGrab.state` and `.log`. The log ends with each video's
-   seconds, about 7-20. `rundownGrab.awake.readyState` must be `open`: without it Edge
-   freezes the tab, and every check wakes it, so a stall looks fine while you watch.
-3. On `chunk done`: `rundownGrab.link('rundown-batch-NN.json')`, click the yellow
-   link, `edge_grab.py take <file>`, delete the file, `rundownGrab.forget()`.
-   Edge unloads hidden tabs (new tab id, `rundownGrab` gone, no bot check): results
-   are kept in the browser, so open the page again, paste, run the same ids.
-4. Any `STOPPED`: save what it has, then leave it for hours. Never solve a
-   captcha, never retry straight away.
-5. At the end: `edge_grab.py import`, check each `look:` line (cut short, odd
-   language, unavailable), `--apply`, `backfill_meta.py`, then `infer_added.py`.
-   After "no clean transcript" the late text can land in the NEXT video (it happened, and
-   passed `take`): retry the failed ones first, a `same transcript as` refusal then names the wrong
-   one. Delete its `wl/edge/<id>.json` and read it again.
+- `python scripts/edge_grab.py run -n 25` opens a hidden Edge of its own with no account, reads the transcript panel (15-35 s
+  between videos) and stores each result as `wl/edge/<id>.json`, with description, chapters and the most-replayed curve.
+- Any `STOPPED`: leave it for hours. Never solve a captcha, never retry straight away.
+- Then `edge_grab.py import`, check each `look:` line (cut short, odd language, unavailable), `--apply`, `backfill_meta.py`,
+  `infer_added.py`. After "no clean transcript" the late text can land in the NEXT video (it happened): retry the failed
+  ones first, a `same transcript as` refusal then names the wrong one. Delete its `wl/edge/<id>.json` and read it again.
+- Phone saves: after a block the next try is the same kind of browser's (`saved.py`, `blocked`), then they take turns.
+- A signed-out browser can't read age-restricted videos. Those stay without a summary.
 
-Files, not a local server: Chromium asks the user to let youtube.com reach the
-local network, which is too much to grant for this.
+## Taking videos off YouTube's list
+
+YouTube's API can't reach Watch Later, so it happens on the signed-in list page, with the owner's OK for that run. It opens no
+video, so nothing lands in the history.
+1. The owner says Remove on the Clear out tab (`wl/leaving.json`; board-ui.md). `python scripts/leaving.py` shows what waits.
+2. Open youtube.com/playlist?list=WL in their Edge, paste `scripts/wl-remove.js`, `rundownRemove.run([ids], true)` for a dry run,
+   then without `true`. Each click is checked against YouTube's own data: this row, this list, removal.
+3. `python scripts/leaving.py done <rundownRemove.removed>`, never `.missing`: a half-loaded page looks the same. Copy the
+   list on the same visit, after removing; `mark_left.py` settles the missing ones.
+`mark_left.py` skips what we removed; one the owner puts back on YouTube's list needs its entry deleted from `leaving.json`.
+
+## Topic pages (`scripts/topic_page.py`)
+
+One page for a whole topic (`wl/pages/<name>.json`, the Topics tab): each game, book or tool, which of the owner's videos named it
+and what each said, split by whether they own it. Board games was the first (2026-12-23); its command is in the script's help.
+Which video said what comes from the reading, never from the joining step.
 
 ## Gist system (Phase 4)
 

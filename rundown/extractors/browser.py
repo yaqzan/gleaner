@@ -149,6 +149,12 @@ def fetch(
                     break
                 page.wait_for_timeout(600)
 
+            # The words saved.py and wlrun take for a block: wait for hours, don't try again.
+            wall = page.evaluate("() => /not a bot/i.test(document.body.innerText)"
+                                 " || !!document.querySelector('iframe[src*=\"recaptcha\"]')")
+            if state != "open" and wall:
+                raise StrategyError("blocked", "YouTube asks to confirm you're not a bot")
+
             if state != "open":
                 try:
                     page.wait_for_selector(

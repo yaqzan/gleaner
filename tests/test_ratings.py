@@ -20,7 +20,7 @@ class TestGuessSurvivesVerdict(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         self.store = tmp / "ratings.json"
-        for name, value in {"_WL_RATINGS": self.store, "_WL_EVALS": tmp / "evals.json",
+        for name, value in {"_WL_ROOT": tmp, "_WL_RATINGS": self.store, "_WL_EVALS": tmp / "evals.json",
                             "_wl_payload": lambda: {"videos": [{"id": VID}]}}.items():
             patcher = mock.patch.object(server, name, value)
             patcher.start()
