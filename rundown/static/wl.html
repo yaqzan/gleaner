@@ -1007,6 +1007,7 @@
   const SINK = 4;       // points a video loses for each day it was passed over
   const RUN = 12;
   const GUESS_SCORE = { S: 68, A: 57, B: 43, C: 31, D: 20 }; // the middle of each grade
+  const FRESH = 6;      // points for a video saved this month, half of it a year later, and so on
   const LEAN = 8;       // points a video's channel and topic can give or take together
   let shown = { draw: new Date().toDateString(), sunk: {}, lean: {} };
   let place = new Map();
@@ -1028,7 +1029,12 @@
     const score = v => !userGrade(v) && isRead(v) && v.post.score != null ? v.post.score : GUESS_SCORE[effectiveGrade(v)] || GUESS_SCORE.B;
     // What they open and finish more, or less, than the rest (rundown/shown.py).
     const lean = v => Math.max(-LEAN, Math.min(LEAN, ((shown.lean || {})['channel ' + v.channel] || 0) + ((shown.lean || {})['topic ' + v.topic] || 0)));
-    const luck = new Map(open.map(v => [v, (score(v) + lean(v) - SINK * (shown.sunk[v.id] || 0)) / LOOSE - Math.log(-Math.log(chance(seed + v.id)))]));
+    const now = new Date();
+    const fresh = v => {
+      const [y, m] = (v.inferred_added || '').split('-').map(Number);
+      return y && m ? FRESH * Math.pow(.5, Math.max(0, (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m) / 12) : 0;
+    };
+    const luck = new Map(open.map(v => [v, (score(v) + lean(v) + fresh(v) - SINK * (shown.sunk[v.id] || 0)) / LOOSE - Math.log(-Math.log(chance(seed + v.id)))]));
     const main = open.slice().sort((a, b) => luck.get(b) - luck.get(a));
     const isWildcard = v => isRead(v) && !isGone(v) && (effectiveGrade(v) === 'B' || (perChannel[v.channel] === 1 && 'AC'.includes(effectiveGrade(v))));
     const pool = open.filter(isWildcard).map(v => [chance(seed + 'wild ' + v.id), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);

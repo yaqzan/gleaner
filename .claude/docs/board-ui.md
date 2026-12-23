@@ -63,6 +63,8 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
   in the top 12, under 1 of them the same as the day before.
   It **leans** toward channels and topics that get opened, finished and graded well more often than the rest (`shown.lean`, from
   `wl/events.jsonl`, `LEAN` points at most), from the next day on. Nothing until there is enough to go on.
+  **Recent saves come up a little more** (owner, 2026-12-23: "favor recency slightly on top of claude's ratings"): `FRESH`
+  points by save month, halving each year. Only here, not in Best first.
 - **Best first**: done videos sink, then grade, then the user's own grades, then `post.score`, the
   `reader_score` the grade was cut from. It used to be the July guess from the title (`tiers.csv`), which put the
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
