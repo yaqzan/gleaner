@@ -61,8 +61,8 @@ def main(video_id: str) -> int:
     if marks:
         body = marks[0]
     w = body.split(" ") if marks else body.split()  # one line per mark must survive the cut
-    if len(w) > 30000:
-        body = " ".join(w[:30000]) + " [...transcript truncated at 30k words]"
+    if len(w) > 90000:
+        body = " ".join(w[:90000]) + " [...transcript truncated at 90k words]"
 
     header = (
         f"VIDEO: {r.get('title') or '(unknown)'}\nCHANNEL: {r.get('channel') or '(unknown)'}\n"

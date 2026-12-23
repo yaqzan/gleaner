@@ -660,6 +660,10 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "verdict_note": raw.get("verdict_note") or None,
             # As written; checked against the video's length in _wl_build_payload.
             "watch_parts": raw.get("watch_parts"),
+            # From funnel 3 on (scripts/gist_write.py) the parts are what the summary left out, on any video.
+            "parts_always": (raw.get("funnel") or 0) >= 3,
+            "title_delivers": raw.get("title_delivers") if raw.get("title_delivers") in ("partly", "no") else None,
+            "title_answer": str(raw.get("title_answer") or "")[:300] if raw.get("title_delivers") in ("partly", "no") else None,
         }
     except Exception:
         return None
@@ -954,7 +958,7 @@ def _wl_build_payload() -> dict:
             read_min = post_for_vid.get("read_min")
             post_for_vid["watch_parts"] = (
                 clean_parts(post_for_vid.get("watch_parts"), duration_s)[0]
-                if post_for_vid.get("watch_need") == "adds" else []
+                if post_for_vid.get("watch_need") == "adds" or post_for_vid.pop("parts_always", False) else []
             )
             post_for_vid["saved_min"] = (
                 max(0, round(duration_s / 60) - read_min)

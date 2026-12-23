@@ -1597,7 +1597,8 @@
     });
     gap(v.duration_s);
     const min = Math.max(1, Math.round(parts.reduce((n, p) => n + p.end - p.start, 0) / 60));
-    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">Worth watching: ' +
+    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">' +
+      (v.post.watch_need === 'unnecessary' ? 'If you want more: ' : 'Worth watching: ') +
       (parts.length === 1 ? '1 part' : parts.length + ' parts') + ', ' + min + ' min. The gist covers the rest.</span>';
   }
   function partRange(p) { return fmtLength(p.start) + ' to ' + fmtLength(p.end); }
@@ -1990,7 +1991,13 @@
     if (!need) return '';
     const answer = { essential: 'Yes, watch it.', adds: 'Yes, if you have time.', unnecessary: 'No, the gist covers it.' }[need] || esc(need);
     const why = v.post.watch_why ? ' ' + esc(v.post.watch_why.charAt(0).toUpperCase() + v.post.watch_why.slice(1)) : '';
-    return '<p class="prose"><strong>Worth watching?</strong> ' + answer + why + (v.post.verdict_note ? ' ' + esc(v.post.verdict_note) : '') + '</p>';
+    return '<p class="prose"><strong>Worth watching?</strong> ' + answer + why + (v.post.verdict_note ? ' ' + esc(v.post.verdict_note) : '') + '</p>' + titleHTML(v.post);
+  }
+  // Only when the video doesn't give what its title promises.
+  function titleHTML(post) {
+    if (!post.title_delivers) return '';
+    const says = post.title_delivers === 'no' ? 'No.' : 'Partly.';
+    return '<p class="prose"><strong>Does the title deliver?</strong> ' + says + (post.title_answer ? ' ' + esc(post.title_answer) : '') + '</p>';
   }
 
   // tiers.csv reasons are mostly tags like "low-substance": a fact, not a paragraph.
