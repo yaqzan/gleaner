@@ -75,6 +75,7 @@ def _summary(p: Path | None) -> str:
         return ""
     text = p.read_text(encoding="utf-8", errors="replace")
     text = re.split(r"\n\W*RATINGS\b", text)[0]  # scores and flags, not words to find
+    text = re.sub(r"\*\*One more thing(?:: (.*?))?\*\*", r"\1", text)  # the page shows only its own headline
     return re.sub(r"\]\([^)\s]*\)|\[\d+:[\d:–-]+\]|[*#_`\[]", " ", text.split("\n", 1)[-1])
 
 

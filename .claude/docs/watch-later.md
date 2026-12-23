@@ -90,6 +90,7 @@ The funnel (2026-12-23). `--saved` (the daily 5:30 "Rundown Gists" task, `ops/wi
 | Parts the summary left out | Opus | `parts.md` |
 | One paragraph from beyond the video | Opus 4.6, web search | `take.md`, sources listed, may be empty |
 | The line under the title (`expect`) | Opus | `subtitle.md`, ten videos per call so no two are alike |
+| A headline over that paragraph | Opus, then Sonnet checks it (about 1 in 50 overreached) | `headline.md`, twenty per call; `--heads` writes any that are missing |
 
 - **The briefs and models were chosen by the owner in 14 blind rounds** (log: `wl/prose/style.md`, texts in `wl/prose/r*`).
   Keep them short and don't add a rule per complaint: at over 6,000 words of rules the owner called the result "so poorly
