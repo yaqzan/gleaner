@@ -72,7 +72,9 @@ opens. `body.reading` is the switch; one row markup serves both and CSS decides 
 
 Pages of their own that hide the list; opening a video from one shows the reader as usual, with the page's videos as Up next.
 
-- **Clear out**, top half: every video marked watched or "Not for me" that YouTube's Watch Later still has (`leaving:
+- **Clear out** opens with a review list while there is one (`wl/review.json`, by hand): the 32 the owner rated S or A in July and
+  wants to go through ("I need to review those"). Watched / Still want it / Not for me; reading and grading one answers it too.
+- Then, every video marked watched or "Not for me" that YouTube's Watch Later still has (`leaving:
   staged`). **Nothing is removed before the owner says Remove for it** (owner: "I have to confirm those"); how it then
   happens: watch-later.md "Taking videos off YouTube's list". Undo, "Don't remove" and un-marking all take it back.
 - Bottom half: old videos (saved over two years ago) a topic at a time, one plain question. The first version, with

@@ -7,6 +7,7 @@ Taking the mark back takes the video off the way out again, whatever was said be
 
 wl/leaving.json  {video id: {state: confirmed | kept | removed, at}}
 wl/cleared.json  {topic: {answer: all | best | none, at}}; the topics are wl/topics.json {topic: [ids]}
+wl/review.json   {video id: {answer: keep | null, at}}  videos the owner wants to go through one by one
 """
 from __future__ import annotations
 
@@ -64,6 +65,17 @@ def unmarked(root: Path, ids: Iterable[str]) -> None:
 
 def answer(root: Path, topic: str, said: str | None) -> None:
     _set(root, "cleared.json", [topic], {"answer": said} if said else None)
+
+
+def reviewed(root: Path, video_id: str, said: str | None) -> bool:
+    if video_id not in load(root, "review.json"):
+        return False
+    _set(root, "review.json", [video_id], {"answer": said})
+    return True
+
+
+def to_review(root: Path) -> set[str]:
+    return {v for v, e in load(root, "review.json").items() if not e.get("answer")}
 
 
 def states(root: Path, ratings: dict, not_there: Iterable[str]) -> dict[str, str]:

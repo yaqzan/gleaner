@@ -12,6 +12,7 @@ Endpoints:
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
   POST /api/wl/leaving     - say which watched videos may leave YouTube's Watch Later (own devices, or API key)
+  POST /api/wl/review      - "still want it" for one video on the review list      (own devices, or API key)
   POST /api/wl/clear       - answer for one topic of old videos, or take it back   (own devices, or API key)
   GET /api/wl/page?name=   - one topic page               (own devices, or API key)
   GET /api/wl/search?q=    - words in the summaries and transcripts (own devices, or API key)
@@ -900,7 +901,7 @@ def _wl_sig() -> tuple:
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "topics.json", _WL_ROOT / "saved.json",
-        _WL_ROOT / "pages",
+        _WL_ROOT / "pages", _WL_ROOT / "review.json",
     )
     sig = []
     for p in paths:
@@ -928,11 +929,12 @@ def _wl_build_payload() -> dict:
     rec_elo_map = _wl_load_rec_elo()
     rec_match_counts = _wl_rec_match_counts()
     left = _wl_load_left()
-    going, topics, cleared, off_list = {}, {}, {}, set(left)
+    going, topics, cleared, off_list, review = {}, {}, {}, set(left), set()
     try:
         off_list |= set(saved.load(_WL_ROOT)["videos"])
         going = leaving.states(_WL_ROOT, ratings, off_list)
         topics, cleared = leaving.topics(_WL_ROOT), leaving.load(_WL_ROOT, "cleared.json")
+        review = leaving.to_review(_WL_ROOT)
     except (OSError, ValueError, KeyError) as e:  # a damaged side file must not take the board down
         print(f"clear out not available: {type(e).__name__}: {e}")
 
@@ -1057,6 +1059,7 @@ def _wl_build_payload() -> dict:
             "leaving": going.get(vid),
             "on_list": vid not in off_list and going.get(vid) != "removed",
             "topic": topics.get(vid),
+            "review": vid in review,  # still to be gone through (Clear out)
             "hints": row.get("hints") or "",
             # agent verdict (tiers.csv), None until tiering has run for this video
             "grade": grade,
@@ -1169,6 +1172,11 @@ class _WlShownBody(BaseModel):
 class _WlLeavingBody(BaseModel):
     ids: list[str]
     state: str | None   # required: confirmed, kept, or an explicit null (back to staging)
+
+
+class _WlReviewBody(BaseModel):
+    video_id: str
+    keep: bool | None  # required: true, or an explicit null to take it back
 
 
 class _WlClearBody(BaseModel):
@@ -1650,6 +1658,13 @@ def wl_leaving(body: _WlLeavingBody):
     ids = [v for v in body.ids if now.get(v) in (("staged",) if body.state == "confirmed" else ("staged", "confirmed", "kept"))]
     leaving.decide(_WL_ROOT, ids, body.state)
     return {"ok": True, "ids": ids}
+
+
+@app.post("/api/wl/review")
+def wl_review(body: _WlReviewBody):
+    if not leaving.reviewed(_WL_ROOT, body.video_id, "keep" if body.keep else None):
+        return JSONResponse({"ok": False, "error": "not_found", "message": "not on the review list"}, status_code=404)
+    return {"ok": True}
 
 
 @app.post("/api/wl/clear")

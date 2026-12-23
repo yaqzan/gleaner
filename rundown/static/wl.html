@@ -159,7 +159,7 @@
     .outrow { grid-template-columns: 96px minmax(0, 1fr); }
     .outrow img { width: 96px; }
     .outrow .acts2 { grid-column: 1 / -1; padding-bottom: 4px; }
-    .outrow .acts2 button { flex: 1; }
+    .outrow .acts2 button { flex: 1; padding: 0 8px; }
     .pilerow { grid-template-columns: 40px minmax(0, 1fr); }
   }
 
@@ -611,7 +611,7 @@
   // Pages of their own beside the list. While one is open the list holds what it is about, for Up next.
   const SIDE_TABS = [
     { key: 'topics', label: 'Topics', box: 'topicPages', render: () => renderTopics(), predicate: v => topicIds.has(v.id) },
-    { key: 'clear', label: 'Clear out', box: 'clearOut', render: () => renderClear(), predicate: v => v.leaving === 'staged' || pileIds.has(v.id) },
+    { key: 'clear', label: 'Clear out', box: 'clearOut', render: () => renderClear(), predicate: v => v.leaving === 'staged' || toReview(v) || pileIds.has(v.id) },
   ];
   function sideTab() { return compareModeActive ? undefined : SIDE_TABS.find(t => t.key === selectedPreset); }
   const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via && !v.dropped };
@@ -637,7 +637,7 @@
     let html = TABS.map(t => tabHTML(t.key, t.label, 0, !compareModeActive && selectedPreset === t.key)).join('');
     html += tabHTML('compare', 'Compare', countNeedsPlacement(), compareModeActive);
     if (pages.length) html += tabHTML('topics', 'Topics', 0, !compareModeActive && selectedPreset === 'topics');
-    html += tabHTML('clear', 'Clear out', allVideos.reduce((n, v) => n + (v.leaving === 'staged' ? 1 : 0), 0), !compareModeActive && selectedPreset === 'clear');
+    html += tabHTML('clear', 'Clear out', allVideos.reduce((n, v) => n + (v.leaving === 'staged' || toReview(v) ? 1 : 0), 0), !compareModeActive && selectedPreset === 'clear');
     if (backfillN) html += tabHTML(BACKFILL_TAB.key, BACKFILL_TAB.label, backfillN, !compareModeActive && selectedPreset === BACKFILL_TAB.key);
     $('tabs').innerHTML = html;
   }
@@ -2085,12 +2085,19 @@
       .map(([name, l]) => ({ name, list: l.sort(cmpGradeThenScore) })).sort((a, b) => good(a.list) - good(b.list) || b.list.length - a.list.length);
   }
 
+  // wl/review.json: watched and "Not for me" answer it too.
+  function toReview(v) { return v.review && !v.watched && !v.dropped; }
+
   function renderClear() {
+    const review = allVideos.filter(toReview).sort(cmpGradeThenScore);
     const staged = allVideos.filter(v => v.leaving === 'staged'), going = allVideos.filter(v => v.leaving === 'confirmed');
     const piles = nextPiles();
     pile = piles[0] || null;
     pileIds = new Set(pile ? pile.list.map(v => v.id) : []);
-    let html = '<h2>Take these off YouTube\'s Watch Later?</h2>' +
+    let html = (review.length ? '<h2>' + count(review.length, 'video') + ' you rated in July</h2><p>Tap a title to read it first. Watched and not for you go to the question below. A still-want-it just stays on your list.</p><ul>' +
+      review.map(v => outRow(v, ['you gave it ' + (guessBeforeReading(v) || '–'), agentGrade(v) && 'Claude ' + agentGrade(v), isGone(v) && 'gone from YouTube'].filter(Boolean).join(', '),
+        '<button type="button" class="act" data-review="watched">Watched</button><button type="button" class="act" data-review="keep">Still want it</button><button type="button" class="act" data-review="drop">Not for me</button>')).join('') + '</ul>' : '') +
+      '<h2>Take these off YouTube\'s Watch Later?</h2>' +
       (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' watched or not for you. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
         '<div class="btns"><button type="button" class="first" data-leave="confirmed" data-all>Remove ' + (staged.length === 1 ? 'it' : staged.length > STAGE_SHOW ? 'these ' + STAGE_SHOW : 'all ' + staged.length) + '</button></div>' +
         '<ul>' + staged.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="confirmed">Remove</button><button type="button" class="act" data-leave="kept">Keep there</button>')).join('') + '</ul>' +
@@ -2152,6 +2159,14 @@
   // The list above grows with every topic let go: keep the question in sight.
   function toPiles() { if ($('oldVideos')) window.scrollTo(0, $('oldVideos').getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 12); }
 
+  async function keepReviewed(v, on) {
+    try { await post('/api/wl/review', { video_id: v.id, keep: on || null }); } catch (e) { sideFailed(e); return; }
+    v.review = !on;
+    renderTabs();
+    renderBoard({ keep: true });
+    if (on) showToast('Stays on your list: ' + (v.title || v.id), 'Undo', 8000, () => keepReviewed(byId(v.id), false));
+  }
+
   let sideBusy = false;
   $('clearOut').addEventListener('click', async e => {
     const open = e.target.closest('[data-open]'), leave = e.target.closest('[data-leave]'), p = e.target.closest('[data-pile]');
@@ -2159,9 +2174,15 @@
     if (sideBusy || e.detail > 1) return; // the next topic slides under a double click
     if (p && p.dataset.pile === 'open') { pileOpen = true; renderClear(); return; }
     if (p && p.dataset.pile === 'later') { askLater.add(pile.name); pileOpen = false; renderBoard({ keep: true }); toPiles(); return; }
+    const said = e.target.closest('[data-review]');
     sideBusy = true;
     try {
-      if (leave) {
+      if (said) {
+        const v = byId(said.closest('[data-id]').dataset.id), what = said.dataset.review;
+        if (what === 'keep') await keepReviewed(v, true);
+        else if (what === 'drop') await setDropped(v, true);
+        else if (!v.watched) await toggleSeen(v);
+      } else if (leave) {
         const list = 'all' in leave.dataset ? allVideos.filter(v => v.leaving === 'staged').slice(0, STAGE_SHOW) // the ones shown
           : [byId(leave.closest('[data-id]').dataset.id)];
         await setLeaving(list.map(v => v.id), leave.dataset.leave === 'back' ? null : leave.dataset.leave);
