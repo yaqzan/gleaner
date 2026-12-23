@@ -157,8 +157,10 @@ Which video said what comes from the reading, never from the joining step.
 - User's verdict/eval always wins display (a bare guess from before the gist steps
   aside for Claude's grade, board-ui.md "Row"); Claude's stays as its own track —
   never blend the two, the mapping between them IS the product.
-- **The grades from before 2026-12-22 don't count** (owner: "I dont remember ranking those"). All 231 are filed
-  as `pre_rating`; the file as it was: `wl/ratings-before-audit-20261223.json`. Don't calibrate against them. Read/watch picks were left alone.
+- **The July ratings are gone** (owner, 2026-12-23: "I have no idea where \"my\" ratings came from but lets clear that out"). They
+  were quick guesses from titles, made in one sitting on 2026-07-27 to calibrate the first version: 231 grades, 111 read/watch picks and the
+  scores of four videos never finished. Kept only in `wl/ratings-before-audit-20261223.json` and `wl/evals-before-july-cleared-20261223.json`.
+  Don't calibrate against them. `taste.md`, `channels.md` and `anchors.md` still carry corrections drawn from them.
 - User evals are suggestions from a self-described fickle human: single
   outliers don't move the model, repeated signals do.
 - Everything on the list passed the user's interest bar once: grade asks
