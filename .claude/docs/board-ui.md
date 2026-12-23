@@ -113,8 +113,19 @@ if the user puts it back).
 
 ## Reader (the watch page's left side)
 
-Player, title, facts, one bold line (`expect`), "Worth watching?" (`watch_need` + `watch_why` +
-`verdict_note`), gist, three meters (Claude's guess for you until you score), and last **Your review**.
+Player, title, sub-title (`expect`), channel and age, **two tiles** (Read / Watch, the one to do lit; `watch_need`), what is on screen
+(`watch_why`, then `verdict_note` on long ones), gist, three meters (Claude's guess for you until you score), and last **Your review**. Pace, exact date and
+Claude's own score are only in the tooltip of the channel line.
+
+**The gist is set like a magazine** (owner's pick of three mockups, 2026-12-23; it was "kind of a word wall"): no box, Source
+Serif 4, a larger opening paragraph, the paragraph from beyond the video ("One more thing" in the files) on its own ground with three dots and no
+heading (owner: "I dont think it should be called one more thing"), parts to watch as rows at the end
+(left out when the video is gone). `setStory` arranges what `renderMarkdown` made; apart from the two headings it changes no word;
+`shortParagraphs` cuts a paragraph over 85 words in two at a sentence end (checked on all 2,319).
+**Stills:** YouTube keeps a frame at about 1/4, 1/2 and 3/4 of every video (`maxres1-3.jpg`, else `hq1-3.jpg`; a missing size
+comes back as a tiny grey picture, not an error). "Play from" plays on without a stop, so 30 seconds of it counts as watched (a video under two
+minutes ends first and doesn't).
+
 **Nothing is pinned to the bottom** (owner, 2026-12-22: the bar "takes up so much space for utility that isnt
 needed"). No YouTube button either: the player has its own link.
 

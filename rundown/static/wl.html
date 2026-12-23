@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,850&family=Roboto:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,850&family=Roboto:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
 <script>
   // Before the first paint: warm unless the header button was switched to grey.
   try { if (localStorage.getItem('rundown-tint') === 'grey') { document.documentElement.dataset.tint = 'grey'; document.querySelector('meta[name=theme-color]').content = '#0F0F0F'; } } catch (e) { /* storage blocked: warm */ }
@@ -25,6 +25,7 @@
     --ground: #161412; --paper: #1F1C19; --raised: #2B2723; --ink: #E9E1D6; --grey: #A89E91;
     --line: #2E2925; --edge: #7E7365; --bar: #4E463E; --seg: #40392F; --fill: #D8CBB6; --onfill: #1B1815;
     --red: #C23B2E; --red-hover: #A93226; --onred: #FFF5F0; --red-text: #EC8B78; /* red as text needs the lighter one */
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
     --head: 112px; /* real header height, kept current by the script */
   }
   :root[data-tint=grey] {
@@ -197,22 +198,44 @@
   .partbar button { min-width: 52px; padding: 0 4px; border: 0; background: var(--fill); color: var(--onfill); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .partchip { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
-  .readtext { display: flex; flex-direction: column; gap: 16px; max-width: 800px; }
-  .readtitle { font-size: 23px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; outline: none; }
-  .readmeta { margin-top: 6px; font-size: 14.5px; color: var(--grey); }
-  .lede { font-size: 18px; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
+  .readtext { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+  .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
+  .readmeta { font-size: 15px; color: var(--grey); }
+  .lede { font: italic 23px/1.4 var(--serif); color: var(--fill); text-wrap: pretty; }
+  /* Read or watch: the lit one is the one to do */
+  .ways { display: flex; gap: 8px; }
+  .way { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 13px 16px; border-radius: 12px; background: var(--raised); font-size: 14.5px; line-height: 1.35; }
+  .way b { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .way.lit { background: var(--fill); color: var(--onfill); }
+  .because { font-size: 15.5px; line-height: 1.5; color: var(--grey); }
+  .because strong { color: var(--ink); }
+
+  /* The gist, set like a magazine (owner, 2026-12-23): no box, a reading face, stills from the video */
+  .story { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 22px; font: 20px/1.66 var(--serif); overflow-wrap: break-word; }
+  .story p { text-wrap: pretty; }
+  .story .opener { font-size: 26px; line-height: 1.48; }
+  .story h3, .story h4 { font: 700 19px/1.3 Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .story ul { margin: 0; padding-left: 22px; }
+  .story code { font: 16px ui-monospace, Consolas, monospace; }
+  .still { margin: 6px 0 0; }
+  .still img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; background: var(--raised); filter: brightness(.9); }
+  .still button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--grey); font: 15px Roboto, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .still button:hover { color: var(--ink); }
+  .still svg { width: 17px; height: 17px; fill: currentColor; }
+  .aside { margin-top: 10px; padding: 24px 28px 18px; border-radius: 14px; background: var(--raised); display: flex; flex-direction: column; gap: 10px; font-size: 19px; line-height: 1.6; }
+  /* No heading (owner, 2026-12-23): the ground and three dots say it is not from the video */
+  .aside::before { content: ""; width: 38px; height: 6px; margin-bottom: 6px; background: radial-gradient(circle at 3px 3px, var(--fill) 3px, transparent 3.5px) 0 0 / 16px 6px; }
+  .story .sources { font: 14.5px/2 Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
+  .see { margin-top: 10px; font: 15.5px/1.5 Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--grey); }
+  .see h3 { margin-bottom: 8px; color: var(--ink); }
+  .story .see ul { list-style: none; margin-top: 14px; padding: 0; }
+  .see li { position: relative; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+  .see li strong { display: block; margin-bottom: 2px; font-size: 16.5px; line-height: 1.35; color: var(--ink); }
+  .see .partchip { width: 66px; height: 30px; padding: 0; border-radius: 8px; font-size: 15px; }
+  .see .partchip:hover { filter: none; } /* a filter would shrink the row's click area to the chip */
+  .see .partchip::after { content: ""; position: absolute; inset: 0; } /* the whole row plays it */
+  @media (hover: hover) { .see li:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
   .prose { font-size: 16px; line-height: 1.6; overflow-wrap: break-word; }
-  div.prose { padding: 16px 18px; border-radius: 12px; background: var(--raised); }
-  .prose .md-h { margin: 24px 0 6px; font-size: 15px; line-height: 1.3; font-weight: 700; }
-  .prose .md-h:first-child { margin-top: 0; }
-  .prose .md-p { margin: 0 0 14px; }
-  .prose .md-ul { margin: 0 0 14px; padding-left: 20px; }
-  .prose .md-ul li { margin-bottom: 6px; }
-  .prose .md-hr { border: 0; border-top: 1px solid var(--edge); margin: 18px 0; }
-  .prose code { background: var(--ground); padding: 1px 5px; border-radius: 4px; font: 14px ui-monospace, Consolas, monospace; }
-  .prose pre { background: var(--ground); padding: 12px 14px; border-radius: 8px; overflow-x: auto; margin: 0 0 14px; }
-  .prose pre code { padding: 0; background: none; }
-  .prose > :last-child { margin-bottom: 0; }
   .meters { display: flex; flex-wrap: wrap; gap: 16px; }
   .meter { flex: 1 1 90px; display: flex; flex-direction: column; gap: 7px; font-size: 15px; }
   .meter b { font-weight: 700; }
@@ -350,8 +373,7 @@
     .reader { position: fixed; inset: 0; z-index: 40; }
     body.reading { overflow: hidden; }
     .readertop { padding: calc(6px + env(safe-area-inset-top)) 16px 8px; }
-    .readscroll { padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
-    .readtitle { font-size: 20px; }
+    .readscroll { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); }
 
     .filterpanel { inset: auto 0 0 0; width: auto; max-width: none; max-height: 82vh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); visibility: hidden; transition: transform .2s ease-out, visibility 0s .2s; }
     .filterpanel.open { transform: none; visibility: visible; transition: transform .2s ease-out; }
@@ -363,6 +385,15 @@
     .compare-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   }
   @media (max-width: 619px) { /* one card across: pictures edge to edge, like the YouTube app */
+    .readtitle { font-size: 27px; }
+    .lede { font-size: 20.5px; }
+    .story { gap: 20px; font-size: 18.5px; }
+    .story .opener { font-size: 22.5px; }
+    .player, .still, .aside { margin-left: -20px; margin-right: -20px; } /* pictures edge to edge */
+    .player { width: auto; border-radius: 0; }
+    .still img, .aside { border-radius: 0; }
+    .still button { padding: 0 20px; }
+    .aside { padding: 24px 20px 16px; font-size: 17.5px; }
     .tools select { max-width: 122px; } /* as wide as its longest choice, it pushed Filter to a second line */
     .sheet:not(.draggable) .row { grid-template-columns: 50px minmax(0, 1fr); padding: 0 0 12px; border-radius: 0; }
     .sheet:not(.draggable) .rth { border-radius: 0; }
@@ -1839,10 +1870,18 @@
   function playPart(v, i) {
     const p = partsOf(v)[i];
     if (!p) return;
-    part = { start: p.start, end: p.end, begun: false };
+    jumpTo({ start: p.start, end: p.end, begun: false });
+    $('partSays').textContent = partRange(p) + ': ' + p.why;
+  }
+  // From a still: no end, so half a minute on it is watching, not a look.
+  function playFrom(at) {
+    jumpTo({ start: at, end: Infinity, begun: false });
+    renderParts(byId(selectedId)); // the line under the player still named the last part
+  }
+  function jumpTo(p) {
+    part = p;
     if (playerReady) startPart();
     else { const mine = part; setTimeout(() => { if (part === mine && !mine.sent) startPart(); }, 3000); } // should it never answer
-    $('partSays').textContent = partRange(p) + ': ' + p.why;
     $('readScroll').scrollTo({ top: 0, behavior: 'smooth' }); // the times in the gist are below the player
   }
   function startPart() {
@@ -1854,6 +1893,7 @@
   function followPart(at) {
     if (!part || at == null) return;
     if (!part.begun) { part.begun = Math.abs(at - part.start) < 3; return; } // reports from before the jump
+    if (part.end === Infinity && at > part.start + 30) { part = null; countAsWatched(); return; }
     if (at >= part.end && at < part.end + 3) {
       if (!part.done) tellPlayer({ event: 'command', func: 'pauseVideo', args: [] });
       part.done = true;
@@ -2387,31 +2427,46 @@
       '<div class="segs" role="img" aria-label="' + esc(val) + ' of 5, ' + who + '">' + segs + '</div></div>';
   }
 
+  // Two tiles, the one to do lit, and one line on what watching gives.
   function needHTML(v) {
-    const need = v.post && v.post.watch_need;
-    if (!need) return '';
-    const answer = { essential: 'Yes, watch it.', adds: 'Yes, if you have time.', unnecessary: 'No, the gist covers it.' }[need] || esc(need);
-    const why = v.post.watch_why ? ' ' + esc(v.post.watch_why.charAt(0).toUpperCase() + v.post.watch_why.slice(1)) : '';
-    return '<p class="prose"><strong>Worth watching?</strong> ' + answer + why + (v.post.verdict_note ? ' ' + esc(v.post.verdict_note) : '') + '</p>' + titleHTML(v.post);
+    const p = v.post;
+    if (!p || !p.watch_need) return '';
+    const watch = mustWatch(v) && !isGone(v), adds = !watch && p.watch_need === 'adds';
+    const tile = (lit, name, time, says) => '<div class="way' + (lit ? ' lit' : '') + '"><span>' + name + '</span><b>' + (time ? time + ' min' : '–') + '</b><span>' + says + '</span></div>';
+    const why = p.watch_why ? sentence(p.watch_why) : '';
+    return '<div class="ways">' + tile(!watch, 'Read', p.read_min, p.watch_need === 'essential' ? 'only part of it' : 'covers it') +
+      tile(watch, 'Watch', minutes(v), isGone(v) ? 'gone from YouTube' : watch ? 'the one to do' : adds ? 'if you have time' : 'no need to') + '</div>' +
+      (why || p.verdict_note ? '<p class="because">' + (why ? 'On screen: ' + why + ' ' : '') + (p.verdict_note ? sentence(p.verdict_note) : '') + '</p>' : '') + titleHTML(p);
+  }
+  function sentence(s) {
+    s = esc(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
+    return /[.!?]["”’)]?$/.test(s) ? s : s + '.';
   }
   // Only when the video doesn't give what its title promises.
   function titleHTML(post) {
     if (!post.title_delivers) return '';
     const says = post.title_delivers === 'no' ? 'No.' : 'Partly.';
-    return '<p class="prose"><strong>Does the title deliver?</strong> ' + says + (post.title_answer ? ' ' + esc(post.title_answer) : '') + '</p>';
+    return '<p class="because"><strong>Does the title deliver?</strong> ' + says + (post.title_answer ? ' ' + esc(post.title_answer) : '') + '</p>';
   }
 
   // tiers.csv reasons are mostly tags like "low-substance": a fact, not a paragraph.
   function isSlug(s) { return /^[\w-]+$/.test(s); }
   function readerMeta(v) {
-    const parts = [v.channel, minutes(v) && minutes(v) + ' min', fmtUploadFull(v.upload_date), paceLabel(v.wpm)];
+    // The rest (exact date, pace, Claude's own score) is in the tooltip: none of it helps you choose.
+    const parts = v.has_gist ? [v.channel, ageWords(v.upload_date)] : [v.channel, minutes(v) && minutes(v) + ' min', fmtUploadFull(v.upload_date), paceLabel(v.wpm)];
     if (isGone(v)) parts.push('gone from YouTube');
     if (!v.has_gist && v.reason && isSlug(v.reason)) parts.push(v.reason.replace(/-/g, ' '));
     if (v.sought_out === 'yes') parts.push('you went looking for this one');
-    if (v.post && v.post.claude_score != null) parts.push('Claude scored it ' + v.post.claude_score);
-    else if (v.post && v.post.claude_interest != null) parts.push('Claude scored it ' + v.post.claude_interest + ' of 5');
-    if (v.post && v.post.purpose && v.post.purpose.length) parts.push(v.post.purpose.join(', '));
     return esc(parts.filter(Boolean).join(' · '));
+  }
+  function ageWords(date) {
+    const m = /^(\d+)(d|w|mo|y)$/.exec(fmtAge(date));
+    return m ? m[1] + ' ' + { d: 'day', w: 'week', mo: 'month', y: 'year' }[m[2]] + (m[1] === '1' ? '' : 's') + ' ago' : fmtAge(date);
+  }
+  function readerMore(v) {
+    if (!v.has_gist) return '';
+    const p = v.post || {};
+    return esc([fmtUploadFull(v.upload_date), paceLabel(v.wpm), p.claude_score != null ? 'Claude scored it ' + p.claude_score : '', (p.purpose || []).join(', ')].filter(Boolean).join(' · '));
   }
 
   function evalDistribution(field) {
@@ -2488,11 +2543,11 @@
   function renderReader(v) {
     const id = v.id;
     renderPos();
-    let html = '<div><h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' +
-      '<p class="readmeta">' + readerMeta(v) + '</p></div>';
+    const meta = '<p class="readmeta" title="' + readerMore(v) + '">' + readerMeta(v) + '</p>';
+    let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + (v.has_gist ? '' : meta);
     if (v.has_gist) {
-      html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') +
-        needHTML(v) + '<div class="prose" id="readBody"><p class="dim">Loading the gist…</p></div>' +
+      html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +
+        needHTML(v) + '<div class="story" id="readBody"><p class="dim">Loading the gist…</p></div>' +
         '<div class="meters" id="meters">' + metersHTML(v) + '</div>';
     } else {
       html += (v.pitch ? '<p class="lede">' + esc(v.pitch) + '</p>' : '') +
@@ -2510,14 +2565,90 @@
   }
 
   async function fillGist(id) {
-    let html;
+    let html, ok = true;
     try {
       const text = await loadText('gist', id);
-      html = text === null ? '<p>The gist file is missing.</p>' : renderMarkdown(stripRatingsTail(text));
+      html = text === null ? '<p>The gist file is missing.</p>' : renderMarkdown(shortParagraphs(stripRatingsTail(text)));
     } catch (e) {
+      ok = false;
       html = '<p>Couldn\'t load the gist: ' + esc(e.message) + '.</p><button type="button" class="linkbtn" data-action="retry">Try again</button>';
     }
-    if (selectedId === id && $('readBody')) $('readBody').innerHTML = html; // else another video opened meanwhile
+    if (selectedId !== id || !$('readBody')) return; // another video opened meanwhile
+    $('readBody').innerHTML = html;
+    if (ok) setStory($('readBody'), byId(id));
+  }
+
+  // A paragraph over this many words is cut in two at the end of a sentence, as near the middle as it goes.
+  const LONG = 85;
+  function shortParagraphs(md) {
+    const words = s => s.split(/\s+/).length;
+    const cut = p => {
+      if (words(p) <= LONG || /^\s*([-#>|`]|\*\*)/.test(p)) return p;
+      const ends = /([\w%’')\]]+)[.!?]+["”’)*]*\s+(?=["“‘(*]*[A-Z0-9])/g;
+      let m, best = 0;
+      while ((m = ends.exec(p))) {
+        const at = m.index + m[0].length;
+        if (/^(?:[A-Z]|Mrs?|Ms|Dr|St|vs|Jr|Sr|Inc|Ltd|Prof|Gen|Sgt|Capt|Lt|Col|No|Mt|etc)$/.test(m[1]) || p.slice(0, at).split('*').length % 2 === 0 || p.slice(0, at).split('**').length % 2 === 0) continue;
+        if (Math.abs(at - p.length / 2) < Math.abs(best - p.length / 2)) best = at;
+      }
+      if (words(p.slice(0, best)) < 20 || words(p.slice(best)) < 20) return p;
+      return cut(p.slice(0, best).trim()) + '\n\n' + cut(p.slice(best).trim());
+    };
+    return md.split(/\n{2,}/).map(cut).join('\n\n');
+  }
+
+  // The rendered gist, laid out: opening larger, three stills between the paragraphs, "One more thing" on its own
+  // ground, and the parts to watch as rows at the end. The words are the file's.
+  function setStory(box, v) {
+    const heads = [...box.querySelectorAll('h3')], find = re => heads.find(h => re.test(h.textContent.trim()));
+    const under = h => { const out = []; for (let n = h && h.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) out.push(n); return out; };
+    const wrap = (h, cls) => { const s = document.createElement('section'), rest = under(h); s.className = cls; s.append(h, ...rest); return s; }; // takes them out of the box
+    const text = [];
+    for (let n = box.firstElementChild; n && n.tagName !== 'H3'; n = n.nextElementSibling) if (n.tagName === 'P') text.push(n);
+    if (text.length > 1) text[0].className = 'opener';
+
+    const parts = find(/^worth watching yourself$/i), see = parts && wrap(parts, 'see');
+    const more = find(/^one more thing$/i);
+    if (more) {
+      const s = wrap(more, 'aside'), last = s.lastElementChild;
+      more.className = 'sr'; // still a heading for a screen reader
+      more.textContent = 'Beyond the video';
+      if (/^sources?:/i.test(last.textContent)) last.className = 'sources';
+      box.append(s);
+    }
+    if (see && !isGone(v)) { // gone from YouTube: nothing left to see
+      see.firstElementChild.textContent = mustWatch(v) ? 'If you only watch some of it' : 'If you want to see it';
+      see.querySelectorAll('li').forEach(li => {
+        const chip = li.querySelector('.partchip'), rest = document.createElement('div');
+        if (!chip) { li.style.display = 'block'; li.innerHTML = li.innerHTML.replace(/^\s*\[[\d:\s–-]+\]\s*/, ''); return; } // a time the server didn't trust
+        chip.setAttribute('aria-label', 'Play ' + chip.textContent);
+        chip.textContent = chip.textContent.split(' ')[0];
+        const name = li.querySelector('strong');
+        if (name) name.textContent = name.textContent.replace(/\.$/, '');
+        chip.remove();
+        rest.append(...li.childNodes);
+        li.append(chip, rest);
+      });
+      box.append(see);
+    }
+    if (!isGone(v) && v.duration_s > 0) [1, 2, 3].map(k => [k, Math.floor(text.length * k / 4)])
+      .filter(([, at], i, all) => at > 0 && all.findIndex(x => x[1] === at) === i).forEach(([k, at]) => text[at - 1].after(stillEl(v, k)));
+  }
+
+  // YouTube keeps a frame from about a quarter, half and three quarters of the way through. A missing size
+  // comes back as a tiny grey picture, not as an error.
+  function stillEl(v, k) {
+    const at = Math.round(v.duration_s * k / 4), fig = document.createElement('figure'), img = new Image(), base = 'https://i.ytimg.com/vi/' + encodeURIComponent(v.id) + '/';
+    fig.className = 'still';
+    fig.innerHTML = '<button type="button" data-from="' + at + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg>Play from ' + fmtLength(at) + '</button>';
+    img.alt = '';
+    img.loading = 'lazy';
+    const missing = () => { if (img.src.includes('/maxres')) img.src = base + 'hq' + k + '.jpg'; else fig.remove(); };
+    img.onerror = missing;
+    img.onload = () => { if (img.naturalWidth <= 120) missing(); };
+    img.src = base + 'maxres' + k + '.jpg';
+    fig.prepend(img);
+    return fig;
   }
 
   async function showSample(btn, id) {
@@ -2553,6 +2684,8 @@
     }
     const partBtn = e.target.closest('[data-part]');
     if (partBtn) { playPart(v, +partBtn.dataset.part); return; }
+    const from = e.target.closest('[data-from]');
+    if (from) { playFrom(+from.dataset.from); return; }
     const act = e.target.closest('[data-action]');
     if (!act) return;
     switch (act.dataset.action) {
