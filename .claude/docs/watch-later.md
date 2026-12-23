@@ -75,7 +75,7 @@ background thread fetches the transcript (`ytdlp,api`, never the browser).
 
 ## Summaries without a session (`scripts/gist_write.py`)
 
-One `claude -p` call per video (Sonnet, no tools, nothing but the transcript and the rules), so about 18k tokens and 20 s
+One `claude -p` call per video (Opus, no tools, nothing but the transcript and the rules), so about 18k tokens and 20 s
 where a /gist-run agent takes 95k. The "Rundown Gists" task (`ops/windows/install-gist-task.ps1`, 5:30 every morning;
 owner: daily is enough) runs it with `--saved --apply`: at most 30 videos a run; three unusable answers and a video waits for a person
 (`wl/gist-tries.json`; Claude being down counts for nothing), log in `wl/gist-write.log`.

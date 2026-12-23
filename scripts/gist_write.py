@@ -29,7 +29,7 @@ import gist_input  # noqa: E402
 from rundown.gistparts import clean_parts  # noqa: E402
 
 ROOT = Path("wl")
-MODEL = "sonnet"
+MODEL = "opus"
 PER_RUN = 30     # a day of heavy sharing must not eat the usage window in one go
 MAX_TRIES = 3    # then it waits for a person
 
