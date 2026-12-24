@@ -64,6 +64,8 @@
   #apikey { width: 150px; }
   .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--fill); }
   #status { display: none; margin-top: 18px; font-weight: 650; }
+  #summary { margin-top: 20px; font-size: 18px; font-weight: 700; }
+  #summary a { color: var(--red-text); }
   #error { display: none; margin-top: 24px; padding: 18px 20px; border-radius: 12px; background: var(--raised); border-left: 6px solid var(--red); }
   #error .msg { font-size: 18px; font-weight: 700; }
   #error ul { margin: 8px 0 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
@@ -98,14 +100,14 @@
 <body>
 <header class="top">
   <a class="brand" href="/wl"><img src="/static/icon-192.png" alt="">Rundown</a>
-  <nav aria-label="Main"><a href="/wl">Your list</a><a href="/" aria-current="page">Transcript</a></nav>
+  <nav aria-label="Main"><a href="/wl">Your list</a><a href="/" aria-current="page">Add a video</a></nav>
 </header>
 <main class="wrap">
-  <h1>Get a transcript</h1>
+  <h1>Summarize a video</h1>
   <div class="row">
     <label class="sr" for="url">YouTube link</label>
     <input id="url" type="text" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
-    <button id="go" class="main">Get transcript</button>
+    <button id="go" class="main">Summarize</button>
   </div>
   <div class="opts">
     <label><input type="checkbox" id="timestamps">Timestamps</label>
@@ -135,11 +137,10 @@
         <p class="facts" id="facts"></p>
       </div>
     </div>
+    <p id="summary" role="status" hidden></p>
     <div id="hints"></div>
     <div class="actions">
       <button id="copyRaw" class="main">Copy transcript</button>
-      <button id="copyPrompt">Copy Claude prompt</button>
-      <button id="copyOpen" style="display:none">Copy and open Claude</button>
       <button id="download">Download</button>
     </div>
     <textarea id="text" readonly aria-label="Transcript text"></textarea>
@@ -180,12 +181,9 @@
     }));
   }
 
-  function assemble(kind) {
+  function assemble() {
     if (!d) return '';
     const body = opts.timestamps.checked ? d.transcript_ts : d.transcript;
-    if (kind === 'prompt') {
-      return d.triage.trim() + '\n\n---\n\n' + d.header + '\n\nTranscript:\n' + body + '\n';
-    }
     return (opts.header.checked ? d.header + '\n\n' : '') + body;
   }
 
@@ -205,9 +203,7 @@
     $('hints').innerHTML = (d.quality_hints || [])
       .map(h => '<div class="hint">' + esc(h) + '</div>').join('');
     $('notes').innerHTML = (d.notes || []).map(n => '<li>' + esc(n) + '</li>').join('');
-    // Workflow button: only useful once a triage project is configured.
-    $('copyOpen').style.display = d.project_url ? '' : 'none';
-    $('text').value = assemble('raw');
+    $('text').value = assemble();
     $('result').style.display = 'block';
   }
 
@@ -216,6 +212,7 @@
   }
 
   function setBusy(b) {
+    clearInterval(timer);
     $('go').disabled = b;
     $('status').style.display = b ? 'block' : 'none';
     if (b) {
@@ -234,33 +231,71 @@
     $('error').style.display = 'block';
   }
 
-  async function run() {
+  async function api(path, body) {
+    const key = localStorage.getItem('rundown-key') || '';
+    const init = { headers: key ? { 'X-API-Key': key } : {} };
+    if (body) {
+      init.method = 'POST';
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    const r = await fetch(path, init);
+    const j = await r.json();
+    if (!j.ok && r.status === 401) {
+      j.message = (j.message || '') + ' Paste it into the API key field above (it lives in .env on the PC).';
+    }
+    return j;
+  }
+
+  let asked = 0;   // a newer link ends the wait for an older one
+
+  // End to end: the server keeps the transcript and writes the summary, then we open it.
+  // `here` swaps this page for the summary in history, so Back from a ?url= link doesn't bounce.
+  async function run(transcriptOnly, here) {
     const url = $('url').value.trim();
     if (!url) return;
     saveOpts();
+    const mine = ++asked;
+    const open = id => location[here ? 'replace' : 'assign']('/wl#v=' + id);
     setBusy(true);
     $('error').style.display = 'none';
     $('result').style.display = 'none';
+    $('summary').hidden = true;
     d = null;
     try {
-      const qs = new URLSearchParams({ url, strategy: opts.strategy.value });
-      const key = localStorage.getItem('rundown-key') || '';
-      const r = await fetch('/api/transcript?' + qs,
-                            key ? { headers: { 'X-API-Key': key } } : {});
-      const j = await r.json();
-      if (!j.ok) {
-        if (r.status === 401) {
-          j.message = (j.message || '') +
-            ' Paste it into the API key field above (it lives in .env on the PC).';
-        }
-        showError(j); return;
+      let job = null;
+      if (!transcriptOnly) {
+        const j = await api('/api/wl/run', { url, strategy: opts.strategy.value });
+        if (mine !== asked) return;
+        if (j.ok && j.state === 'done') { open(j.id); return; }
+        if (j.ok) job = j;
+        else if (j.error !== 'sample_data') { showError(j); return; }   // the sample list is read-only
       }
-      d = j;
-      render();
+      // after a run the server has the transcript: "auto" reads that copy instead of asking YouTube again
+      const j = await api('/api/transcript?' + new URLSearchParams({ url, strategy: job ? 'auto' : opts.strategy.value }));
+      if (mine !== asked) return;
+      if (j.ok) { d = j; render(); } else showError(j);
+      if (job) follow(job, mine, open);
     } catch (e) {
-      showError({ message: String(e) });
+      if (mine === asked) showError({ message: String(e) });
     } finally {
-      setBusy(false);
+      if (mine === asked) setBusy(false);
+    }
+  }
+
+  async function follow(job, mine, open) {
+    const say = text => { $('summary').textContent = text; $('summary').hidden = false; $('result').style.display = 'block'; };
+    const t0 = Date.now();
+    let j = job;
+    while (mine === asked) {
+      if (j.state === 'done') { say('Summary written.'); open(j.id); return; }
+      if (j.state !== 'writing') { say('No summary: ' + (j.message || 'the server restarted. Press Summarize again.')); return; }
+      say('Writing the summary, ' + Math.round((Date.now() - t0) / 1000) + ' s. It takes a minute or two and opens by itself. You can leave: it lands on your list.');
+      await new Promise(done => setTimeout(done, 5000));
+      try {
+        const next = await api('/api/wl/run?id=' + job.id);
+        if (next.ok) j = next;
+      } catch (e) { /* the server is away for a moment: keep asking */ }
     }
   }
 
@@ -279,21 +314,15 @@
     return ok;
   }
 
-  $('go').onclick = run;
+  $('go').onclick = () => run();
   $('url').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
-  opts.timestamps.onchange = () => { saveOpts(); if (d) $('text').value = assemble('raw'); };
-  opts.header.onchange = () => { saveOpts(); if (d) $('text').value = assemble('raw'); };
+  opts.timestamps.onchange = () => { saveOpts(); if (d) $('text').value = assemble(); };
+  opts.header.onchange = () => { saveOpts(); if (d) $('text').value = assemble(); };
   opts.strategy.onchange = saveOpts;
 
-  $('copyRaw').onclick = e => copyText(assemble('raw'), e.target);
-  $('copyPrompt').onclick = e => copyText(assemble('prompt'), e.target);
-  $('copyOpen').onclick = async e => {
-    // The project holds the triage instructions, so copy just the transcript.
-    await copyText(assemble('raw'), e.target);
-    if (d && d.project_url) window.open(d.project_url, '_blank');
-  };
+  $('copyRaw').onclick = e => copyText(assemble(), e.target);
   $('download').onclick = () => {
-    const blob = new Blob([assemble('raw')], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([assemble()], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'transcript-' + (d ? d.video_id : 'rundown') + '.txt';
@@ -301,9 +330,9 @@
     URL.revokeObjectURL(a.href);
   };
 
-  // ?url= autoload (this is the future share-target hook)
-  const qUrl = new URLSearchParams(location.search).get('url');
-  if (qUrl) { $('url').value = qUrl; run(); }
+  // ?url= runs straight away; &only=transcript stops there (the board's "Get its transcript").
+  const query = new URLSearchParams(location.search), qUrl = query.get('url');
+  if (qUrl) { $('url').value = qUrl; run(query.get('only') === 'transcript', true); }
 </script>
 </body>
 </html>

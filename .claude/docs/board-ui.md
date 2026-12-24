@@ -37,9 +37,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - YouTube-like: Roboto, pills and rounded cards. Archivo condensed is only the wordmark.
 - All colours are tokens in `:root`, so a tint is one block. **Warm** (default) or **YouTube grey**
   (`data-tint=grey`), switched by the flame in the header (filled = warm), kept in `rundown-tint` and applied by a script in
-  the head before the first paint. The transcript page (`index.html`) follows the same setting with the
+  the head before the first paint. The paste page (`index.html`) follows the same setting with the
   same token values: change both files together. No light mode (owner: "bright mode sucks").
-- Red means S and the transcript page's main button. Don't
+- Red means S and the paste page's main button. Don't
   spend it elsewhere. Red text uses `--red-text`; `--red` is too dark to read on these grounds.
 - Thumbnails are dimmed (`brightness(.88)`, done ones `.55`). `hqdefault` everywhere because it always exists.
 - The icon stays (owner), and its shrinking lines are the "read" glyph on the queue button.
@@ -50,8 +50,11 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 - Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once there is a page), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
-- One box for search and links. A YouTube link in it finds that video on any tab or filter, and
-  always offers its transcript (`/?url=`). Enter on a link that isn't listed goes straight there.
+- One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
+  "Summarize it" (`/?url=`), or "Get its transcript" (`&only=transcript`) once it has a summary. Enter on a link that
+  isn't listed goes straight to `/?url=`.
+- `/wl#v=<id>` opens that video: the paste page lands there when its summary is written (`location.replace` from a
+  `?url=` visit, so Back doesn't bounce).
 - Tools row: count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
   from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a

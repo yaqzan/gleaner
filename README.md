@@ -7,14 +7,14 @@ three minutes, and a board ranks what's left so I always know what's worth my ev
 
 It does two jobs:
 
-1. **Transcripts.** Paste a YouTube link, get the transcript on your clipboard, optionally
-   wrapped in a triage prompt you can hand to Claude. Works from the command line, a small web
-   app, or an iPhone share sheet.
+1. **One link at a time.** Paste a YouTube link into the web app and Claude summarizes and grades
+   it, a minute or two end to end. The command line gets you the plain transcript, optionally
+   wrapped in a triage prompt to paste into Claude.
 2. **The Watch Later board** at `/wl`. Your whole list with grades, gists, your own ratings, and
    a compare mode that learns your taste from head-to-head picks.
 
-The AI steps run through [Claude Code](https://claude.com/claude-code) subagents or a manual
-paste into Claude. There is no API key anywhere in this repo; a Claude subscription is enough.
+The AI steps run through [Claude Code](https://claude.com/claude-code): `claude -p` or
+subagents. There is no API key anywhere in this repo; a Claude subscription is enough.
 
 ## Quick start
 
@@ -122,7 +122,7 @@ after reading, and a ring means you graded it after reading, which always wins. 
 kept when you change your mind, because the gap between the two is what the system learns from.
 
 The list is shuffled once a day, best videos most often, and what you pass over sinks. Compare ranks what you've finished against each other. Paste a YouTube link in the search box to
-find it on your list or get its transcript.
+find it on your list, summarize it or get its transcript.
 
 ## Settings
 
@@ -132,7 +132,6 @@ All optional, in a `.env` file in the repo root (gitignored):
 |---|---|
 | `RUNDOWN_API_KEY` | Only needed to put Rundown on the public internet: the transcript API and the whole board API then require it. Without one they answer only this machine and your own Tailscale network. |
 | `RUNDOWN_COOKIES` | Path to a YouTube cookies.txt. For `rundown wl`, which lists your Watch Later. Transcripts are always fetched signed out. |
-| `RUNDOWN_PROJECT_URL` | A Claude project URL for the "copy prompt and open Claude" button. |
 | `RUNDOWN_WATCHDOG_*` | Machine settings for the Windows watchdog, see [`ops/windows/README.md`](ops/windows/README.md). |
 
 With a key set, the web app asks for it once and remembers it in the browser. You can also open
@@ -140,8 +139,11 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 
 ## The web app and API
 
-- `/` takes a link and gives you the transcript with buttons to copy it, copy the triage prompt,
-  or download it. `/?url=<video url>` runs straight away.
+- `/` takes a link and runs it end to end: the video goes on your list with its transcript,
+  `claude -p` writes and grades the summary, and the board opens on it. The transcript is there to
+  copy or download meanwhile. This spends your Claude usage and needs the `claude` command (on the
+  sample list you only get the transcript). `/?url=<video url>` runs straight away; add
+  `&only=transcript` to skip the summary.
 - `GET /api/transcript?url=...` returns JSON. `GET /go?url=...&prompt=1` returns plain text,
   handy for scripts and Apple Shortcuts.
 - The server binds to 127.0.0.1 only. It rate-limits per IP (reading `CF-Connecting-IP` when it
@@ -155,9 +157,9 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
    Input, then **Get Contents of URL** with `https://<your rundown url>/api/wl/save?url=[URL Encoded]`
    (with a key, add an `X-API-Key` header), then **Show Notification** with the result. Sharing a
    video from YouTube now saves it to your list and leaves you in YouTube. The transcript follows
-   within a minute or so. To have Claude summarize and grade what you save, once a day and on your
-   own subscription, run `ops\windows\install-gist-task.ps1` once.
-   To open the transcript instead, use **Open URLs** with `https://<your rundown url>/?url=[URL Encoded]`.
+   within a minute or so, and Claude's summary and grade a minute or two after that, on your own
+   subscription. `ops\windows\install-gist-task.ps1` adds a daily run for any that didn't go through.
+   To watch it happen, use **Open URLs** with `https://<your rundown url>/?url=[URL Encoded]`.
 
 ## How extraction works
 
@@ -213,7 +215,7 @@ Extraction runs on your own machine, so YouTube's blocking of datacenter IPs nev
 
 ```
 rundown/            the Python package: CLI, extractors, web app, Elo scorer
-rundown/static/     the transcript page and the /wl board (plain HTML and JS)
+rundown/static/     the paste-a-link page and the /wl board (plain HTML and JS)
 rundown/prompts/    the triage and gist prompts Claude works from (copy triage.example.md
                     to triage.md to make it your own; triage.md is gitignored)
 examples/wl/        the sample corpus

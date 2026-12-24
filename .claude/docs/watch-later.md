@@ -28,7 +28,7 @@ stage is resumable and rerunnable.
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted, note |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
-| saved.json | rundown/saved.py | videos added with the phone's share button, and which still owe a transcript |
+| saved.json | rundown/saved.py | videos added by the share button or a pasted link, and which still owe a transcript |
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
@@ -75,14 +75,25 @@ notification. The video gets rank 1 in both index files (all others move down) w
 background thread fetches the transcript (`ytdlp,api`, never the browser).
 - A block means nobody asks YouTube for 6 h (`quiet_until`), and costs the video no try; other failures retry after 10 min, 1 h, 6 h, 24 h, since
   captions often come hours after an upload. A restart picks up what is owed.
+- The summary follows as soon as the transcript is in (`saved.then`, set by the server; next section).
 - These videos are only in Rundown, so `mark_left.py` skips everything in saved.json. Don't drop that: a regrab
   would mark each of them watched.
 - The page is left alone (owner, 2026-12-22: "It can remain at the bottom and our Claude runs can basically gist
   it"): a new one sits low in Best first until its summary gives it a grade.
 
+## Pasted links, end to end
+
+Owner (2026-12-23): handing over a transcript to paste into Claude "is the old funnel"; a link runs all the way through.
+- `/` posts `POST /api/wl/run`: the transcript is fetched in the request (the whole strategy chain) unless wl/ has
+  it, `saved.keep` puts the video on the list, and `rundown/summarize.py` runs `gist_write.py --apply <id>` in one
+  background thread (its output goes to `wl/gist-write.log`). `GET /api/wl/run?id=` says how it went; the page then
+  opens `/wl#v=<id>`.
+- A video new to the list goes into saved.json too (same `mark_left.py` reason as above); one from a grab does not.
+- What a restart or Claude being down drops: a saved video is picked up by the 5:30 task; anything else, paste again.
+
 ## Summaries (`scripts/gist_write.py`)
 
-The funnel (2026-12-23). `--saved` (the daily 5:30 "Rundown Gists" task, `ops/windows/install-gist-task.ps1`), `--new N`,
+The funnel (2026-12-23). `--saved` (the catch-up, daily 5:30 "Rundown Gists" task, `ops/windows/install-gist-task.ps1`), `--new N`,
 `--redo N` or ids; dry run without `--apply`. Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 
 | Step | Model | Prompt (`rundown/prompts/`) |

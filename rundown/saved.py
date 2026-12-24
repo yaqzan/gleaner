@@ -1,4 +1,4 @@
-"""Videos saved one at a time (the phone's share button), not from a Watch Later grab.
+"""Videos saved one at a time (the phone's share button or a pasted link), not from a Watch Later grab.
 
 `add` puts the video on top of the list straight away; one background thread then
 fetches its transcript. wl/saved.json remembers which videos came in this way:
@@ -29,6 +29,7 @@ _FINAL = {"ok", "unavailable", "age_restricted"}
 _lock = threading.RLock()   # saved.json and both index files
 _wake = threading.Event()
 _thread: threading.Thread | None = None
+then = None   # then(root, video_id) once a transcript is in; the server hangs the summary on it
 
 
 def _now() -> datetime:
@@ -117,24 +118,62 @@ def _fetch_one(root: Path, video_id: str) -> None:
             _settle(root, video_id, status, way)   # first: a locked index file must not cost us the quiet hours
         new = {**fetch_oembed(video_id), **new}
     with _lock:
-        _put_on_top(root, video_id, {})
-        with (root / "index.csv").open(newline="", encoding="utf-8-sig") as f:
-            rank = next(int(r["wl_rank"] or 0) for r in csv.DictReader(f) if r["video_id"] == video_id)
-        if result:
-            new = store_ok(root, rank, result)
-
-        def fill(rows: list[dict]) -> list[dict]:
-            for r in rows:
-                if r["video_id"] == video_id:
-                    # what a fetch didn't say must not blank what the save already knew
-                    r.update({k: v for k, v in new.items() if (v != "" or k == "note") and k != "wl_rank"})
-            return rows
-
-        for name in ("index.csv", "index_enriched.csv"):
-            if (root / name).exists():
-                _edit_rows(root / name, fill)
+        if not result and _ok(root, video_id):   # a pasted link got it while this try was out
+            _settle(root, video_id, "ok")
+            return
+        _fill(root, video_id, result, new)
         if status != "blocked":
             _settle(root, video_id, status, way)
+    if result and then:
+        then(root, video_id)
+
+
+def _ok(root: Path, video_id: str) -> bool:
+    path = root / "index.csv"
+    if not path.exists():
+        return False
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return any(r["video_id"] == video_id and r.get("status") == "ok" for r in csv.DictReader(f))
+
+
+def _ids(path: Path) -> dict[str, int]:
+    """video_id -> wl_rank for every row of one index file."""
+    if not path.exists():
+        return {}
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return {r["video_id"]: int(r["wl_rank"] or 0) for r in csv.DictReader(f)}
+
+
+def _fill(root: Path, video_id: str, result, new: dict) -> None:
+    """Write what a fetch found into the video's rows, adding one if it has none. Caller holds _lock."""
+    _put_on_top(root, video_id, {})
+    if result:
+        new = store_ok(root, _ids(root / "index.csv")[video_id], result)
+
+    def fill(rows: list[dict]) -> list[dict]:
+        for r in rows:
+            if r["video_id"] == video_id:
+                # what a fetch didn't say must not blank what the save already knew
+                r.update({k: v for k, v in new.items() if (v != "" or k == "note") and k != "wl_rank"})
+        return rows
+
+    for name in ("index.csv", "index_enriched.csv"):
+        if (root / name).exists():
+            _edit_rows(root / name, fill)
+
+
+def keep(root: Path, result) -> None:
+    """A transcript already fetched (a pasted link): onto the list if new, and into wl/."""
+    video_id = result.video_id
+    with _lock:
+        data = load(root)
+        if video_id not in _ids(root / "index.csv"):   # never on YouTube's list, as far as mark_left knows
+            data["videos"].setdefault(video_id, {"saved_at": _now().isoformat(), "tries": 0})
+            _write(root, data)
+            _put_on_top(root, video_id, {"title": result.title, "channel": result.channel})
+        _fill(root, video_id, result, {})
+        if video_id in data["videos"]:
+            _settle(root, video_id, "ok")
 
 
 def _settle(root: Path, video_id: str, status: str, way: str = "") -> None:

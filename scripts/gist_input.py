@@ -38,9 +38,13 @@ def timed(video_id: str) -> tuple[str, str] | None:
     return "\n".join(f"[{_ts(a)}] {t}" for a, t in lines), chapters
 
 
+def index() -> Path:
+    enriched = ROOT / "index_enriched.csv"
+    return enriched if enriched.exists() else ROOT / "index.csv"
+
+
 def main(video_id: str) -> int:
-    idx = {r["video_id"]: r for r in csv.DictReader(
-        (ROOT / "index_enriched.csv").open(newline="", encoding="utf-8-sig"))}
+    idx = {r["video_id"]: r for r in csv.DictReader(index().open(newline="", encoding="utf-8-sig"))}
     tiers = {r["video_id"]: r for r in csv.DictReader(
         (ROOT / "tiers.csv").open(newline="", encoding="utf-8-sig"))}
     ratings = json.loads((ROOT / "ratings.json").read_text(encoding="utf-8"))

@@ -6,8 +6,8 @@ description: Write the missing Watch Later summaries, or redo old ones, with scr
 # gist-run
 
 `scripts/gist_write.py` does the work: it writes, checks, judges and names every summary itself,
-through `claude -p`. Don't write summaries with subagents. Phone saves are done daily by the
-"Rundown Gists" task; this is for everything else.
+through `claude -p`. Don't write summaries with subagents. Pasted and shared links are done on arrival (the daily
+"Rundown Gists" task catches misses); this is for everything else.
 
 1. See what it would do (a dry run): `.venv/Scripts/python.exe scripts/gist_write.py --new 9999`,
    or `--redo 9999` for summaries made before the current steps, or the ids the owner names.

@@ -1,6 +1,6 @@
 """Write summaries through `claude -p`, on the Claude subscription. No tools but a web search in step 4.
 
-    python scripts/gist_write.py --saved --apply     # what the phone saved (the daily "Rundown Gists" task)
+    python scripts/gist_write.py --saved --apply     # saved and pasted links with none yet (daily "Rundown Gists" task)
     python scripts/gist_write.py --new 200 --apply   # that many without a summary, best first guess first
     python scripts/gist_write.py --redo 200 --apply  # that many made before this funnel; the old file is kept
     python scripts/gist_write.py <video_id>... --apply        # these; one that has a summary needs --redo too
@@ -399,7 +399,7 @@ def regrade(apply: bool) -> int:
 
 def todo(a: argparse.Namespace) -> list[tuple[str, dict]]:
     """(id, index row) for each video this run would do."""
-    with (ROOT / "index_enriched.csv").open(newline="", encoding="utf-8-sig") as f:
+    with gist_input.index().open(newline="", encoding="utf-8-sig") as f:
         rows = {r["video_id"]: r for r in csv.DictReader(f)}
     with (ROOT / "tiers.csv").open(newline="", encoding="utf-8-sig") as f:
         guess = {r["video_id"]: float(r["score"] or 0) for r in csv.DictReader(f)}

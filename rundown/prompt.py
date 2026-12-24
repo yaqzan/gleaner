@@ -1,8 +1,7 @@
 """Builds clipboard payloads: raw transcript (+header) or full triage prompt.
 
-build_prompt() is the one seam for automation: anything that runs the triage
-step for you (a Claude Code subagent, a script of your own) takes its output
-instead of the clipboard. Nothing else needs to change.
+The triage prompt is what the CLI (`--prompt`, `batch`) and `/go?prompt=1` hand out. The
+web page and the share button don't use it: their summaries come from scripts/gist_write.py.
 """
 from __future__ import annotations
 

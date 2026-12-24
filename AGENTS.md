@@ -3,11 +3,10 @@
 (Tailscale-only since 2026-12-22: no public address, no key. server.ps1 service
 `rundown`.)
 
-Two things in one repo: (1) YouTube URL → transcript → clipboard/web, feeding
-a Claude "watch-later triage" project; (2) a full watch-later recommendation
+Two things in one repo: (1) YouTube URL → transcript → summary and grade, end to end
+from the web page or the share button (CLI: transcript or triage prompt); (2) a full watch-later recommendation
 system (Claude-gisted, Elo-ranked) on the /wl board.
-AI steps run as Claude Code subagents or manual paste (global no-API-key rule);
-`rundown/prompt.py:build_prompt()` is the seam for automating the triage step.
+AI steps run through `claude -p` or Claude Code subagents (global no-API-key rule).
 
 **Public repo, plug and play.** Owner data never enters git: `wl/` (corpus,
 ratings, gists, taste.md, channels.md), `.env`, `.secrets/`,
@@ -58,7 +57,7 @@ watch-later.md "Data location".
   `| Select-Object`) — its children hold the pipe open forever. Use
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
 - `.env` (gitignored): RUNDOWN_API_KEY (unset here; required for a public address),
-  RUNDOWN_PROJECT_URL (open-Claude button), RUNDOWN_COOKIES (for `rundown wl` only:
+  RUNDOWN_COOKIES (for `rundown wl` only:
   transcripts are always fetched signed out).
 
 
@@ -79,8 +78,9 @@ watch-later.md "Data location".
 - `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
 - `rundown/shown.py` — what the feed has shown (`wl/shown.json`), for the daily "For you" order.
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
-- `rundown/saved.py` — the phone's share button: one video onto the list, transcript in the background.
-- `scripts/gist_write.py` — summaries through `claude -p`; the "Rundown Gists" task runs it daily on phone saves.
+- `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).
+- `scripts/gist_write.py` — summaries through `claude -p`; `rundown/summarize.py` runs it on a pasted or shared link,
+  the "Rundown Gists" task daily on what that missed.
 - `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce
   Worth-Elo scorer (Archivist port).
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).

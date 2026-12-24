@@ -664,7 +664,11 @@
       renderTabs();
       renderAxisRow();
       renderBoard();
-      if (history.state && history.state.watch) selectVideo(history.state.watch, true);
+      // /wl#v=<id>: where a pasted link lands once its summary is written.
+      const linked = /^#v=([\w-]{11})$/.exec(location.hash);
+      if (linked) history.replaceState(history.state, '', location.pathname);
+      if (linked && byId(linked[1])) selectVideo(linked[1], true);
+      else if (history.state && history.state.watch) selectVideo(history.state.watch, true);
     } catch (e) {
       $('loadError').textContent = "Couldn't load your list: " + e.message + '. Reload to try again.';
       $('loadError').hidden = false;
@@ -1552,8 +1556,9 @@
     const note = $('linkNote');
     note.hidden = !linkId;
     if (linkId) {
-      note.innerHTML = '<span>' + (byId(linkId) ? 'This one is on your list.' : 'This one is not on your list.') + '</span>' +
-        '<a href="/?url=' + encodeURIComponent('https://youtu.be/' + linkId) + '">Get its transcript</a>';
+      const found = byId(linkId), read = found && found.has_gist;
+      note.innerHTML = '<span>' + (found ? 'This one is on your list.' : 'This one is not on your list.') + '</span>' +
+        '<a href="/?url=' + encodeURIComponent('https://youtu.be/' + linkId) + (read ? '&only=transcript">Get its transcript' : '">Summarize it') + '</a>';
     }
 
     const term = currentTerm();

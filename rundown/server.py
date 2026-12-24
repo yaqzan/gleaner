@@ -20,6 +20,7 @@ Endpoints:
   POST /api/wl/eval        - set/clear a gist evaluation (enjoyment/interest/utility/watch_need/note);
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
+  GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
   GET /api/wl/rank-set          - a set of consumed videos to compare (increment 18b)
   POST /api/wl/rank-set-result  - submit a ranking round (ties allowed), refits rec-elo
   POST /api/wl/rank-set-undo    - drop one previously-submitted round, refits rec-elo
@@ -50,11 +51,11 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, recelo, saved, search, shown
+from . import config, data, leaving, recelo, saved, search, shown, summarize
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
-from .prompt import build_header, build_output, build_prompt, triage_instructions
+from .prompt import build_header, build_output, build_prompt
 from .videoid import parse_video_id
 
 app = FastAPI(title="Rundown", docs_url=None, redoc_url=None)
@@ -156,10 +157,11 @@ async def guard(request: Request, call_next):
                  "message": "Missing or wrong API key (X-API-Key header)."},
                 status_code=401,
             )
-        # The 15/min extraction limiter guards the expensive strategy chain only;
-        # /api/wl reads are cheap (cached CSV/JSON), so they get auth + the global
-        # limiter above but skip this one.
-        if path in _PROTECTED and not _rate_ok(f"x:{ip}", _EXTRACT_LIMIT):
+        # The 15/min extraction limiter guards the expensive strategy chain only (and the
+        # POST that starts it for a pasted link); /api/wl reads are cheap (cached CSV/JSON),
+        # so they get auth + the global limiter above but skip this one.
+        fetches = path in _PROTECTED or (path == "/api/wl/run" and request.method == "POST")
+        if fetches and not _rate_ok(f"x:{ip}", _EXTRACT_LIMIT):
             return JSONResponse(
                 {"ok": False, "error": "rate_limited",
                  "message": "Extraction rate limit hit; wait a minute."},
@@ -275,10 +277,6 @@ def api_transcript(url: str, strategy: str = "auto", lang: str = "en"):
         "transcript": r.text,
         "transcript_ts": r.text_with_timestamps,
         "header": build_header(r),
-        "triage": triage_instructions(),
-        # If set, the UI's open-Claude button jumps straight into the user's
-        # triage project (which already holds the instructions).
-        "project_url": config.get("RUNDOWN_PROJECT_URL") or "",
     }
 
 
@@ -1214,10 +1212,17 @@ def _warm_search():
 @app.on_event("startup")
 def _finish_saves():
     if not data.using_examples(_WL_ROOT):
+        saved.then = _summarize_saved   # a shared link gets its summary as soon as the transcript is in
         try:
             saved.start(_WL_ROOT)
         except (OSError, ValueError, KeyError) as e:  # a damaged saved.json must not keep the board down
             print(f"saved videos not picked up: {type(e).__name__}: {e}")
+
+
+def _summarize_saved(root: Path, vid: str) -> None:
+    entry = _wl_load_ratings().get(vid) or {}
+    if not (entry.get("dropped") or entry.get("watched")):
+        summarize.queue(root, vid)
 
 
 @app.get("/api/wl/save", response_class=PlainTextResponse)
@@ -1245,6 +1250,46 @@ def wl_save(url: str = ""):
         print(f"save {vid}: {type(e).__name__}: {e}")
         return say("Not saved: Rundown couldn't write its list. Try again.", 500)
     return say(f"Saved: {title}" if title else "Saved. The title comes with the transcript.")
+
+
+class _WlRunBody(BaseModel):
+    url: str
+    strategy: str = "auto"
+
+
+def _run_says(vid: str, state: str, message: str = "") -> dict:
+    return {"ok": True, "id": vid, "state": state, "message": message}
+
+
+@app.post("/api/wl/run")
+def wl_run(body: _WlRunBody):
+    """A pasted link, end to end. Answers at once when the transcript is in hand; GET says how it went."""
+    try:
+        vid = parse_video_id(body.url)
+    except ValueError as e:
+        return JSONResponse({"ok": False, "error": "bad_url", "message": str(e)}, status_code=400)
+    state, _ = summarize.state(_WL_ROOT, vid)
+    if state in ("done", "writing"):
+        return _run_says(vid, state)
+    row = _wl_index().get(vid) or {}
+    if row.get("status") != "ok" or not row.get("transcript_file"):
+        fetched = _do_extract(vid, body.strategy, "en")
+        if isinstance(fetched, JSONResponse):
+            return fetched
+        saved.keep(_WL_ROOT, fetched)
+        row = _wl_index().get(vid) or {}
+    why = summarize.why_not(_WL_ROOT, row)
+    if why:
+        return _run_says(vid, "failed", why)
+    summarize.queue(_WL_ROOT, vid)
+    return _run_says(vid, "writing")
+
+
+@app.get("/api/wl/run")
+def wl_run_state(id: str):
+    if not _WL_VIDEO_ID_RE.match(id):
+        return JSONResponse({"ok": False, "error": "bad_id", "message": "not a video id"}, status_code=400)
+    return _run_says(id, *summarize.state(_WL_ROOT, id))
 
 
 def _note_event(vid: str, what: str | None, instead_of: set[str] = frozenset()) -> None:

@@ -12,7 +12,7 @@ unless that video already has a watched value (yours wins) or is marked
 "Not for me" (taking it off the list is not watching it). Videos already
 labelled are left alone. One that is back on the list loses its label, and the
 watched mark too if this script was what set it. Videos saved with the phone's
-share button (wl/saved.json) were never on YouTube's list, so they are skipped, and so are
+share button or a pasted link (wl/saved.json) were never on YouTube's list, so they are skipped, and so are
 the ones scripts/leaving.py took off it.
 """
 from __future__ import annotations
