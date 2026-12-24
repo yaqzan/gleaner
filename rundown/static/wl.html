@@ -426,7 +426,7 @@
 </svg>
 
 <header class="top" id="top">
-  <a class="brand" href="/wl"><img src="/static/icon-192.png" alt="">Rundown</a>
+  <a class="brand" href="/wl?home"><img src="/static/icon-192.png" alt="">Rundown</a>
   <label class="sr" for="search">Search, or paste a YouTube link</label>
   <input id="search" type="search" placeholder="Search, or paste a YouTube link" autocomplete="off" spellcheck="false" enterkeyhint="search">
   <button type="button" class="iconbtn" id="tintBtn" aria-label="Warm colours" title="Warm colours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.5c.3 3.4 2.2 5 3.9 7 1.4 1.7 2.3 3.4 2.3 5.6a6.8 6.8 0 0 1-13.6 0c0-2.3 1-4.1 2.6-5.7.2 1.6.8 2.7 1.9 3.3-.2-4 .6-7.6 2.9-10.2Z"/></svg></button>
@@ -618,6 +618,12 @@
   ];
   function sideTab() { return compareModeActive ? undefined : SIDE_TABS.find(t => t.key === selectedPreset); }
   const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via && !v.dropped };
+  // The logo (/wl?home) is the All feed, not the tab this device was last on. It needs its own address:
+  // a link to the page you are on keeps history.state, so it would reopen the video you were watching.
+  if (new URLSearchParams(location.search).has('home')) {
+    localStorage.removeItem('rundown-wl-preset');
+    history.replaceState(null, '', location.pathname);
+  }
   let selectedPreset = localStorage.getItem('rundown-wl-preset') || 'all';
   if (![...TABS, ...SIDE_TABS].some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_TAB.key) selectedPreset = 'all';
 

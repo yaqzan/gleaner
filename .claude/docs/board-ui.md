@@ -49,6 +49,8 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 ## Header, tabs, tools
 
+- **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
+  All feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab.
 - Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once there is a page), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
