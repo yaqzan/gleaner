@@ -2486,7 +2486,9 @@
     const short = gone ? 'Gone from YouTube' : watch ? (p.watch_need === 'essential' ? 'Summary isn’t enough' : 'Better watched')
       : both ? 'Worth watching too' : 'No need to watch';
     const screen = p.watch_why ? 'On screen: ' + sentence(p.watch_why) : '';
-    const detail = gone && p.watch_need === 'essential' ? 'The summary has only part of it. ' + screen : screen;
+    // then whether it is worth the minutes, which the summaries of long videos say (verdict_note)
+    const detail = [gone && p.watch_need === 'essential' ? 'The summary has only part of it.' : '', screen,
+      p.verdict_note ? sentence(p.verdict_note) : ''].filter(Boolean).join(' ');
     const title = titleHTML(p);
     return '<div class="verdict"><span class="dots">' + dots + '</span><div><strong>' + head + '</strong><p>' +
       tipHTML(short, detail) + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';

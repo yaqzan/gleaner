@@ -130,8 +130,7 @@ Player, title, sub-title (`expect`), channel and age, **the verdict** (owner pic
 paragraphs: "slop paragraph word salad wall"): a round icon (shrinking lines = read, play = watch; **two, overlapped,
 when watching adds something**), "Read it, 4 min" / "Read 4 min, watch 16 min" / "Watch it, 34 min", then short
 dotted phrases ("No need to watch", "Worth watching too", "Summary isn’t enough"; "Title only partly delivers")
-whose detail (`watch_why`, `title_answer`) is **only a tooltip** (hover, focus, tap). No prose under it, and
-`verdict_note` is not shown. Proximity matters to them: minutes set off to a side were refused. Then the gist, three meters (Claude's guess for you until you score), and last **Your review**. Pace, exact date and
+whose detail (`watch_why` then `verdict_note`; `title_answer`) is **only a tooltip** (hover, focus, tap). No prose under it. Proximity matters to them: minutes set off to a side were refused. Then the gist, three meters (Claude's guess for you until you score), and last **Your review**. Pace, exact date and
 Claude's own score are only in the tooltip of the channel line.
 
 **The gist is set like a magazine** (owner's pick of three mockups, 2026-12-23; it was "kind of a word wall"): no box, Source
