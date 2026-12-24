@@ -1,5 +1,5 @@
 # Registers the "Rundown Gists" task: every morning at 5:30, Claude summarizes any saved or pasted
-# link that still has no summary (scripts\gist_write.py --saved --apply). Uses your Claude subscription through `claude -p`,
+# link that still has no summary, and puts new videos under a topic (scripts\gist_write.py --saved --apply). Uses your Claude subscription through `claude -p`,
 # and nothing at all when there is nothing new. Log: wl\gist-write.log.
 # Remove it with: .\uninstall-tasks.ps1 -TaskName 'Rundown Gists'
 param([string]$TaskName = 'Rundown Gists')

@@ -102,8 +102,8 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
 - **Topics**: every topic in `wl/topics.json` (owner, 2026-12-24: "Its only about board games what about the other
   topics?"), as cards on the shelves `wl/areas.json` names, the fullest first; no shelf file, one grid; a topic on no shelf
   goes under "Other topics", videos with no topic under "Not sorted yet". **Organising only: no transcript is read** (owner:
-  "arent we just organizing the content"); videos without a topic were placed by title (2026-12-24, the owner asked; 447,
-  11 fit none), and new saves get none until someone does that again. A card's picture is its best unfinished video; "Find a topic" matches topic and
+  "arent we just organizing the content"); videos without a topic are placed by title, new saves too (owner, 2026-12-24;
+  watch-later.md "Summaries"), and only the few that fit none stay unsorted. A card's picture is its best unfinished video; "Find a topic" matches topic and
   shelf names.
   **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
