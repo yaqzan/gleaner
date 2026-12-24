@@ -121,8 +121,8 @@ end, your review: every tap saves itself. Dashed grades are guesses made before 
 after reading, and a ring means you graded it after reading, which always wins. A guess you made earlier is
 kept when you change your mind, because the gap between the two is what the system learns from.
 
-The list is shuffled once a day, best videos most often, and what you pass over sinks. Compare ranks what you've finished against each other. Paste a YouTube link in the search box to
-find it on your list, summarize it or get its transcript.
+The list is shuffled once a day, best videos most often, and what you pass over sinks. Compare ranks what you've finished against each other. Paste a YouTube link in the search box and it
+opens that video, or goes and summarizes it.
 
 ## Settings
 
@@ -142,7 +142,8 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 - `/` takes a link and runs it end to end: the video goes on your list with its transcript,
   `claude -p` writes and grades the summary, and the board opens on it. The transcript is there to
   copy or download meanwhile. This spends your Claude usage and needs the `claude` command (on the
-  sample list you only get the transcript). `/?url=<video url>` runs straight away; add
+  sample list you only get the transcript). Pasting a YouTube link sends it at once.
+  `/?url=<video url>` runs straight away (from another website it waits for a click); add
   `&only=transcript` to skip the summary.
 - `GET /api/transcript?url=...` returns JSON. `GET /go?url=...&prompt=1` returns plain text,
   handy for scripts and Apple Shortcuts.

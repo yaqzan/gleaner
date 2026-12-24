@@ -248,12 +248,14 @@
   }
 
   let asked = 0;   // a newer link ends the wait for an older one
+  let fetching = '';   // the link being fetched now: Enter right after a paste must not ask twice
 
   // End to end: the server keeps the transcript and writes the summary, then we open it.
   // `here` swaps this page for the summary in history, so Back from a ?url= link doesn't bounce.
   async function run(transcriptOnly, here) {
     const url = $('url').value.trim();
-    if (!url) return;
+    if (!url || url === fetching) return;
+    fetching = url;
     saveOpts();
     const mine = ++asked;
     const open = id => location[here ? 'replace' : 'assign']('/wl#v=' + id);
@@ -279,7 +281,7 @@
     } catch (e) {
       if (mine === asked) showError({ message: String(e) });
     } finally {
-      if (mine === asked) setBusy(false);
+      if (mine === asked) { setBusy(false); fetching = ''; }
     }
   }
 
@@ -314,8 +316,23 @@
     return ok;
   }
 
-  $('go').onclick = () => run();
-  $('url').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+  let held = '';   // a transcript-only link waiting for its click
+  const submit = () => run($('url').value.trim() === held);
+  $('go').onclick = submit;
+  $('url').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  // Nothing else to do with a pasted YouTube link, so it goes by itself. It replaces what was in the box.
+  $('url').addEventListener('paste', e => {
+    const id = youtubeIdIn(e.clipboardData.getData('text'));
+    if (!id) return;   // anything else pastes as usual
+    e.preventDefault();
+    $('url').value = 'https://youtu.be/' + id;
+    run();
+  });
+  // The same shapes as youtubeIdIn in wl.html.
+  function youtubeIdIn(text) {
+    const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\/?\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i.exec(text);
+    return m && m[1];
+  }
   opts.timestamps.onchange = () => { saveOpts(); if (d) $('text').value = assemble(); };
   opts.header.onchange = () => { saveOpts(); if (d) $('text').value = assemble(); };
   opts.strategy.onchange = saveOpts;
@@ -331,8 +348,18 @@
   };
 
   // ?url= runs straight away; &only=transcript stops there (the board's "Get its transcript").
+  // Not when another website sent the visit: the server marks that &ask=1. It only does so on "/", so
+  // this page under any other address (/static/index.html) waits for the click too.
   const query = new URLSearchParams(location.search), qUrl = query.get('url');
-  if (qUrl) { $('url').value = qUrl; run(query.get('only') === 'transcript', true); }
+  if (qUrl) {
+    $('url').value = qUrl;
+    if (location.pathname === '/' && !query.has('ask')) run(query.get('only') === 'transcript', true);
+    else {
+      if (query.get('only') === 'transcript') held = qUrl.trim();
+      $('statusText').textContent = 'Another website sent this link. Press Summarize if you want it.';
+      $('status').style.display = 'block';
+    }
+  }
 </script>
 </body>
 </html>

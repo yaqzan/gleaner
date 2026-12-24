@@ -88,6 +88,9 @@ Owner (2026-12-23): handing over a transcript to paste into Claude "is the old f
   it, `saved.keep` puts the video on the list, and `rundown/summarize.py` runs `gist_write.py --apply <id>` in one
   background thread (its output goes to `wl/gist-write.log`). `GET /api/wl/run?id=` says how it went; the page then
   opens `/wl#v=<id>`.
+- `/?url=` runs by itself, except when another website sent the visit (owner, 2026-12-23): `GET /` redirects that to
+  `&ask=1` (by `Sec-Fetch-Site`) and the page waits for a click. The page only self-runs at the path `/`, so
+  `/static/index.html` can't skip the check.
 - A video new to the list goes into saved.json too (same `mark_left.py` reason as above); one from a grab does not.
 - What a restart or Claude being down drops: a saved video is picked up by the 5:30 task; anything else, paste again.
 

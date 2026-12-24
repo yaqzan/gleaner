@@ -1535,7 +1535,7 @@
   // A pasted YouTube link is not a search: find that video whatever tab or
   // filter is on, and always offer its transcript.
   function youtubeIdIn(text) {
-    const m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(text);
+    const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\/?\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/|v\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i.exec(text);
     return m && m[1];
   }
 
@@ -2947,6 +2947,18 @@
     if (id && !byId(id)) { location.href = '/?url=' + encodeURIComponent('https://youtu.be/' + id); return; }
     applySearch();
     if (id) selectVideo(id, true);
+  });
+  // A pasted YouTube link goes at once, there is nothing else to do with it: open the video if it
+  // has its summary, or go and get it one.
+  $('search').addEventListener('paste', e => {
+    const id = youtubeIdIn(e.clipboardData.getData('text'));
+    if (!id) return;
+    e.preventDefault();
+    $('search').value = 'https://youtu.be/' + id;
+    const v = byId(id);
+    if (!v || !v.has_gist) { location.href = '/?url=' + encodeURIComponent('https://youtu.be/' + id); return; }
+    applySearch();
+    selectVideo(id, true);
   });
 
   document.addEventListener('keydown', e => {

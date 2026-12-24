@@ -47,7 +47,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -167,14 +167,21 @@ async def guard(request: Request, call_next):
                  "message": "Extraction rate limit hit; wait a minute."},
                 status_code=429,
             )
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"   # the /static copies of the pages too: a framed one invites a click
+    return response
 
 
 # --- routes -------------------------------------------------------------------
 
 
 @app.get("/")
-def index():
+def index(request: Request):
+    # /?url= starts a summary by itself, which spends Claude usage. When another website sent the
+    # visit, mark it &ask=1 so the page waits for a click. Typed, bookmarked and our own say otherwise.
+    q = request.query_params
+    if "url" in q and "ask" not in q and request.headers.get("sec-fetch-site", "none") not in ("same-origin", "none"):
+        return RedirectResponse(f"/?{request.url.query}&ask=1", status_code=303)
     # no-cache (not no-store): browser refreshes always revalidate the HTML shell
     # against the server instead of serving a stale copy. /static/* stays cacheable.
     return FileResponse(_STATIC / "index.html", headers=_PAGE_HEADERS)
