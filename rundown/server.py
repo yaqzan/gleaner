@@ -904,7 +904,7 @@ def _wl_sig() -> tuple:
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "topics.json", _WL_ROOT / "saved.json",
-        _WL_ROOT / "pages", _WL_ROOT / "review.json",
+        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "areas.json",
     )
     sig = []
     for p in paths:
@@ -940,6 +940,11 @@ def _wl_build_payload() -> dict:
         review = leaving.to_review(_WL_ROOT)
     except (OSError, ValueError, KeyError) as e:  # a damaged side file must not take the board down
         print(f"clear out not available: {type(e).__name__}: {e}")
+    try:
+        areas = leaving.load(_WL_ROOT, "areas.json")  # {shelf: [topic names]} for the Topics tab, by hand
+    except (OSError, ValueError) as e:
+        areas = {}
+        print(f"topic shelves not available: {type(e).__name__}: {e}")
 
     videos = []
     by_status: dict[str, int] = {}
@@ -1112,7 +1117,7 @@ def _wl_build_payload() -> dict:
         # Agent-value breakdowns only - once tiers.csv exists, even a mid-sweep partial file.
         counts["by_grade"] = by_grade
         counts["by_mode"] = by_mode
-    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared,
+    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "areas": areas,
             "pages": sorted(p.stem for p in (_WL_ROOT / "pages").glob("*.json"))}
 
 

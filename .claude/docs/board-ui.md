@@ -51,7 +51,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 - **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
   All feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab.
-- Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once there is a page), Clear out (its number
+- Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
   "Summarize it" (`/?url=`), or "Get its transcript" (`&only=transcript`) once it has a summary.
@@ -84,7 +84,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 ## Clear out and Topics (`SIDE_TABS`)
 
-Pages of their own that hide the list; opening a video from one shows the reader as usual, with the page's videos as Up next.
+Pages of their own that hide the list (a topic opened on its videos is the exception); opening a video from one shows the reader as usual, with the page's videos as Up next.
 
 - **Clear out** opens with a review list while there is one (`wl/review.json`, by hand; used once, for the July ratings):
   Watched / Still want it / Not for me; finishing one answers it too.
@@ -94,13 +94,26 @@ Pages of their own that hide the list; opening a video from one shows the reader
 - Bottom half: old videos (saved over two years ago) a topic at a time, one plain question. The first version, with
   ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
   the top half; after an answer the page scrolls back to the question, because that half grew.
-- **Topics**: one page about many videos (`scripts/topic_page.py`), hundreds of names each (owner, 2026-12-24, on the one
+- **Topics**: every topic in `wl/topics.json` (owner, 2026-12-24: "Its only about board games what about the other
+  topics?"), as cards on the shelves `wl/areas.json` names, the fullest first; no shelf file, one grid; a topic on no shelf
+  goes under "Other topics", videos with no topic under "Not sorted yet". **Organising only, no Claude runs** (owner:
+  "arent we just organizing the content"). A card's picture is its best unfinished video; "Find a topic" matches topic and
+  shelf names.
+  **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
+  and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
+  Browser Back or a swipe returns to the shelves at the same place, as do the bar's button and the Topics tab; a reload
+  stays in the topic (`history.state.topic`). Leaving by a tab, or a search from the shelves or a page of names, takes
+  that history entry along (`leaveTopic`), or Back and a reload land in a topic you had left.
+- **A topic with a page of names** (`scripts/topic_page.py`, matched by the page's file name, `board-games` for "Board
+  games") opens on it, with "Videos" beside it; a page with no topic of that name gets its own card. Such a page runs to
+  hundreds of names (owner, 2026-12-24, on the one
   long list with every quote and video title printed: "a complete mess"). So: **one section at a time**, picked by tiles
   with their counts that stay on screen (`sectionName` reads the short word off the rows; the full title heads the list);
   a row is the name, how many videos (one video: its channel) and the line, nothing else; **what each video said is only in
   the pane** beside the list (900px and up, the first row until one is tapped) or under the tapped row (narrower; a second
   tap shuts it), each with its picture, and a tap on it opens the video. The find box searches every section by name, line
-  and what was said, names first; the header's search still leaves the tab. Up next is still all the page's videos.
+  and what was said, names first; from the page or the shelves the header's search leaves the tab. Up next is all the
+  page's videos.
 
 ## Row
 
