@@ -150,18 +150,60 @@
   .outrow .acts2 { display: flex; gap: 6px; }
   .outrow .gbox { margin: 0; grid-area: auto; }
   .pilerow { grid-template-columns: 40px minmax(0, 1fr); }
-  .thing { padding: 14px 0; border-top: 1px solid var(--line); }
-  .thing h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
-  .thing p { margin: 0 0 6px; }
-  .thing .own { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--raised); font-size: 13px; font-weight: 500; color: var(--grey); }
-  .thing li { margin: 4px 0; font-size: 15px; line-height: 1.45; color: var(--grey); }
-  .thing li button { padding: 0; border: 0; background: none; text-align: left; font-size: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
   @media (max-width: 619px) {
     .outrow { grid-template-columns: 96px minmax(0, 1fr); }
     .outrow img { width: 96px; }
     .outrow .acts2 { grid-column: 1 / -1; padding-bottom: 4px; }
     .outrow .acts2 button { flex: 1; padding: 0 8px; }
     .pilerow { grid-template-columns: 40px minmax(0, 1fr); }
+  }
+
+  /* -- Topics: sections as tiles, a short row for each name, what the videos said beside them -- */
+  #topicPages { max-width: 1440px; padding: 14px 28px; } /* no deeper at the bottom: it pushed the pane under the tiles */
+  .tp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
+  .side .tp-head h2 { margin: 0; font-size: 28px; line-height: 1.2; }
+  .side .tp-head p { margin: 2px 0 0; }
+  .tp-find { -webkit-appearance: none; appearance: none; width: 320px; height: 42px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 21px; background: var(--paper); font-size: 16px; }
+  .tp-find::placeholder { color: var(--grey); opacity: 1; }
+  .tp-tabs { position: sticky; top: var(--head); z-index: 10; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 8px 0; background: var(--ground); }
+  .tp-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 7px 4px; border: 0; border-radius: 12px; background: var(--raised); font-size: 13.5px; font-weight: 500; line-height: 1.25; text-align: center; }
+  .tp-tabs b { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tp-tabs button:hover { background: var(--seg); }
+  .tp-tabs button[aria-pressed=true] { background: var(--fill); color: var(--onfill); }
+  .tp-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+  .tp-list h3 { margin: 14px 14px 6px; font-size: 15px; font-weight: 600; color: var(--grey); }
+  .tp-list h3 span { margin-left: 8px; font-weight: 400; }
+  .side .tp-list p { padding: 14px; }
+  .tp-item { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; background: none; text-align: left; scroll-margin-top: calc(var(--head) + 86px); scroll-margin-bottom: 12px; }
+  .tp-item:hover { background: var(--paper); }
+  .tp-item.sel { background: var(--raised); }
+  .tp-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .tp-name strong { min-width: 0; font-size: 16.5px; line-height: 1.35; overflow-wrap: anywhere; }
+  .tp-from { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--grey); }
+  .tp-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14.5px; line-height: 1.45; color: var(--grey); }
+  .tp-pane { position: sticky; top: calc(var(--head) + 78px); max-height: calc(100vh - var(--head) - 92px); max-height: calc(100dvh - var(--head) - 92px); margin-top: 0; padding: 22px 24px 8px; border-radius: 16px; background: var(--paper); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+  .tp-pane:empty { display: none; }
+  .tp-pane h3 { margin: 0 0 6px; font-size: 25px; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+  .side .tp-pane p { margin: 0 0 16px; font-size: 17px; text-wrap: pretty; }
+  .tp-said { display: grid; grid-template: "pic quote" auto "pic src" 1fr / 168px minmax(0, 1fr); gap: 6px 16px; width: 100%; padding: 14px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; }
+  .tp-pic { grid-area: pic; align-self: start; position: relative; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: var(--raised); }
+  .tp-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.88); }
+  .tp-quote { grid-area: quote; font-size: 16px; line-height: 1.45; }
+  .tp-src { grid-area: src; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; }
+  @media (hover: hover) { .tp-said:hover .tp-src { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+  .tp-under { display: none; padding: 2px 14px 6px; }
+  @media (max-width: 899px) {
+    #topicPages { padding: 8px 14px calc(24px + env(safe-area-inset-bottom)); }
+    .side .tp-head h2 { font-size: 24px; }
+    .tp-find { width: 100%; }
+    .tp-tabs { gap: 6px; }
+    .tp-tabs button { font-size: 12.5px; }
+    .tp-cols { display: block; }
+    .tp-pane { display: none; }
+    .tp-under { display: block; }
+    .tp-item.sel:not([aria-expanded=true]) { background: none; }
+    .tp-item[aria-expanded=true] .tp-line { display: block; color: var(--ink); }
+    .tp-said { grid-template: "quote quote" auto "pic src" auto / 88px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
   }
 
   /* -- grade box: dashed = guess, solid = Claude after reading, ringed = yours -- */
@@ -2211,20 +2253,84 @@
   });
 
   // -- Topics: one page about many videos (scripts/topic_page.py) ----------------------------------
+  // A page runs to hundreds of names, so one section shows at a time (or what the find box matches), a
+  // short row each; what the videos said is in the pane beside them, or under the row on a narrow screen.
   let pages = [], topicPage = null, topicLoading = false, topicIds = new Set();
+  let topicSection = 0, topicFind = '', topicPicked = null; // the tile, the find box, the row tapped
+  function topicRows() { return topicPage.page.groups.flatMap(g => g.rows); }
+  // A short word for a tile, read off the rows; the generator's full title heads the list.
+  function sectionName(g) {
+    const all = test => g.rows.every(test);
+    return all(r => r.owned) ? 'Your shelf' : all(r => r.against) ? 'Doubts' : all(r => r.videos > 1) ? 'Top picks' : all(r => r.videos === 1) ? 'One video' : g.title;
+  }
   function renderTopics() {
     const name = topicPage ? topicPage.key : pages[0];
     if (!topicPage && name && !topicLoading) openTopic(name);
-    const p = topicPage && topicPage.page;
+    const p = topicPage && topicPage.page, box = $('topicPages');
     topicIds = new Set(p ? p.videos : []);
     const pick = pages.length > 1 ? '<div class="btns">' + pages.map(k => '<button type="button" data-topic="' + esc(k) + '"' + (k === name ? ' class="first"' : '') + '>' + esc(k.replace(/-/g, ' ')) + '</button>').join('') + '</div>' : '';
-    $('topicPages').innerHTML = pick + (!p ? '<p class="dim">' + (topicPage ? 'Couldn\'t load it. Reload to try again.' : pages.length ? 'Loading…' : 'No topic pages yet.') + '</p>'
-      : '<h2>' + esc(p.title) + '</h2><p>' + esc(p.intro) + '</p>' + p.groups.map(g => '<h2>' + esc(g.title) + '</h2>' + (g.note ? '<p class="dim">' + esc(g.note) + '</p>' : '') + g.rows.map(r =>
-        '<div class="thing"><h3>' + esc(r.name) + (r.owned ? '<span class="own">on your shelf</span>' : '') + '</h3><p>' + esc(r.line) + '</p><ul>' +
-        r.said.map(s => { const v = byId(s.id); return '<li>' + esc(s.text) + ' <button type="button" data-open="' + esc(s.id) + '">' + esc(v ? v.title : s.id) + '</button></li>'; }).join('') + '</ul></div>').join('')).join(''));
+    if (!p) {
+      box.page = null;
+      box.innerHTML = pick + '<p class="dim">' + (topicPage ? 'Couldn\'t load it. Reload to try again.' : pages.length ? 'Loading…' : 'No topic pages yet.') + '</p>';
+      return;
+    }
+    if (box.page !== p) { // the frame is built once a page: the find box keeps its text and the keyboard
+      box.page = p;
+      box.innerHTML = pick + '<header class="tp-head"><div><h2>' + esc(p.title) + '</h2><p class="dim">' + esc(p.intro) + '</p></div>' +
+        '<input type="search" class="tp-find" id="topicFind" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find in this page" placeholder="Find in ' + esc(p.title.toLowerCase()) + '"></header>' +
+        '<div class="tp-tabs" role="group" aria-label="Sections">' + p.groups.map((g, i) => '<button type="button" data-section="' + i + '" title="' + esc(g.title) + '"><b>' + g.rows.length + '</b>' + esc(sectionName(g)) + '</button>').join('') + '</div>' +
+        '<div class="tp-cols"><div class="tp-list" id="topicList"></div><div class="tp-pane" id="topicPane"></div></div>';
+    }
+    paintTopic();
   }
-  async function openTopic(key) {
-    topicPage = null;
+  // Rewritten only when it differs, so coming back from a video keeps the pane where it was.
+  function setTopicHTML(el, html) {
+    if (el.was === html) return false;
+    el.innerHTML = el.was = html;
+    return true;
+  }
+  function paintTopic() {
+    const p = topicPage.page, rows = topicRows(), term = topicFind.trim().toLowerCase();
+    // 2 the name has it, 1 the line or something a video said does
+    const hit = r => r.name.toLowerCase().includes(term) ? 2 : [r.line, ...r.said.map(s => s.text)].join(' ').toLowerCase().includes(term) ? 1 : 0;
+    const shown = !term ? [p.groups[topicSection]].filter(Boolean)
+      : p.groups.map(g => ({ title: g.title, rows: g.rows.filter(hit).sort((a, b) => hit(b) - hit(a)) })).filter(g => g.rows.length)
+        .sort((a, b) => hit(b.rows[0]) - hit(a.rows[0])); // the thing looked up comes before mentions of it
+    $('topicPages').querySelectorAll('[data-section]').forEach(b => b.setAttribute('aria-pressed', String(!term && +b.dataset.section === topicSection)));
+    setTopicHTML($('topicList'), shown.map(g => '<h3>' + esc(g.title) + (g.note ? '<span>' + esc(g.note) + '</span>' : '') + '</h3><ul>' +
+      g.rows.map(r => topicRowHTML(r, rows.indexOf(r))).join('') + '</ul>').join('') || '<p class="dim">Nothing by that name.</p>');
+    markTopic();
+  }
+  function topicRowHTML(r, i) {
+    const only = r.videos === 1 && byId(r.said[0].id); // one video: whose it is says more than "1 video"
+    return '<li><button type="button" class="tp-item" data-row="' + i + '"><span class="tp-name"><strong>' + esc(r.name) + '</strong><span class="tp-from">' +
+      esc((only && only.channel) || count(r.videos, 'video')) + '</span></span><span class="tp-line">' + esc(r.line) + '</span></button></li>';
+  }
+  function saidHTML(r) {
+    return '<ul>' + r.said.map(s => {
+      const v = byId(s.id), from = v ? [v.channel, v.duration_s > 0 && fmtLength(v.duration_s), v.title].filter(Boolean).join(' · ') : s.id;
+      return '<li><button type="button" class="tp-said" data-open="' + esc(s.id) + '"><span class="tp-quote">' + esc(s.text) + '</span>' +
+        '<span class="tp-pic">' + (v && isGone(v) ? '' : '<img loading="lazy" alt="" src="' + thumbUrl(s.id) + '">') + '</span><span class="tp-src">' + esc(from) + '</span></button></li>';
+    }).join('') + '</ul>';
+  }
+  // The pane follows the row tapped, or the first one; under a row, only the one tapped.
+  function markTopic() {
+    const rows = topicRows(), list = $('topicList'), pane = $('topicPane');
+    const tapped = topicPicked && list.querySelector('[data-row="' + rows.indexOf(topicPicked) + '"]');
+    const sel = tapped || list.querySelector('.tp-item');
+    list.querySelectorAll('.tp-item').forEach(b => { b.classList.toggle('sel', b === sel); b.setAttribute('aria-expanded', String(b === tapped)); });
+    list.querySelectorAll('.tp-under').forEach(el => el.remove());
+    if (tapped) tapped.insertAdjacentHTML('afterend', '<div class="tp-under">' + saidHTML(topicPicked) + '</div>');
+    const r = sel && rows[+sel.dataset.row];
+    if (setTopicHTML(pane, r ? '<h3>' + esc(r.name) + '</h3><p>' + esc(r.line) + '</p>' + saidHTML(r) : '')) pane.scrollTop = 0;
+  }
+  // A new section or search starts at its top, not wherever the last one was scrolled to.
+  function toTopicTop() {
+    const under = $('top').offsetHeight + $('topicPages').querySelector('.tp-tabs').offsetHeight;
+    const gap = $('topicPages').querySelector('.tp-cols').getBoundingClientRect().top - under;
+    if (gap < 0) window.scrollBy(0, gap);
+  }
+  async function openTopic(key) { // the page on screen stays, and works, until this one has arrived
     topicLoading = true;
     let page = null;
     try {
@@ -2234,12 +2340,35 @@
     } catch (e) { /* said on the page */ }
     topicLoading = false;
     topicPage = { key, page };
+    topicSection = 0; topicFind = ''; topicPicked = null;
     if (selectedPreset === 'topics') renderBoard();
   }
   $('topicPages').addEventListener('click', e => {
-    const open = e.target.closest('[data-open]'), t = e.target.closest('[data-topic]');
+    const open = e.target.closest('[data-open]'), t = e.target.closest('[data-topic]'), tile = e.target.closest('[data-section]'), row = e.target.closest('[data-row]');
     if (open) selectVideo(open.dataset.open, true);
     else if (t) openTopic(t.dataset.topic);
+    else if (tile) {
+      topicSection = +tile.dataset.section;
+      topicFind = $('topicFind').value = '';
+      topicPicked = null;
+      paintTopic();
+      toTopicTop();
+    } else if (row) {
+      const r = topicRows()[+row.dataset.row], top = row.getBoundingClientRect().top;
+      topicPicked = topicPicked === r && isMobileWidth() ? null : r; // on a phone a second tap shuts it
+      markTopic();
+      window.scrollBy(0, row.getBoundingClientRect().top - top); // one shutting above must not move the one tapped
+      // By keyboard, go on to its videos: the pane comes after the whole list in Tab order.
+      const video = !e.detail && !isMobileWidth() && $('topicPane').querySelector('.tp-said');
+      if (video) video.focus();
+    }
+  });
+  $('topicPages').addEventListener('input', e => {
+    if (e.target.id !== 'topicFind') return;
+    topicFind = e.target.value;
+    topicPicked = null;
+    paintTopic();
+    window.scrollTo(0, 0); // the top of the results with the box still on screen
   });
 
   // -- toast: one line and one button -------------------------------------------------------

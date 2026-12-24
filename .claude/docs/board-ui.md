@@ -94,7 +94,13 @@ Pages of their own that hide the list; opening a video from one shows the reader
 - Bottom half: old videos (saved over two years ago) a topic at a time, one plain question. The first version, with
   ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
   the top half; after an answer the page scrolls back to the question, because that half grew.
-- **Topics**: one page about many videos (`scripts/topic_page.py`).
+- **Topics**: one page about many videos (`scripts/topic_page.py`), hundreds of names each (owner, 2026-12-24, on the one
+  long list with every quote and video title printed: "a complete mess"). So: **one section at a time**, picked by tiles
+  with their counts that stay on screen (`sectionName` reads the short word off the rows; the full title heads the list);
+  a row is the name, how many videos (one video: its channel) and the line, nothing else; **what each video said is only in
+  the pane** beside the list (900px and up, the first row until one is tapped) or under the tapped row (narrower; a second
+  tap shuts it), each with its picture, and a tap on it opens the video. The find box searches every section by name, line
+  and what was said, names first; the header's search still leaves the tab. Up next is still all the page's videos.
 
 ## Row
 
