@@ -48,6 +48,7 @@ from rundown.gistparts import clean_parts, seconds  # noqa: E402
 ROOT = Path("wl")
 PROMPTS = REPO / "rundown" / "prompts"
 FUNNEL = 3                      # stamped on each summary; --redo replaces lower ones
+VOICE = 1                       # told by the presenter ("I"), the extra paragraph about their point (owner, 2026-12-24)
 WRITER = "claude-opus-4-6"      # the summary and the paragraph: won the owner's blind rounds
 JUDGE, CHECKER = "opus", "sonnet"
 CALLS = threading.Semaphore(12)
@@ -356,7 +357,7 @@ def render(d: dict, cuts: dict) -> str:
     verdict = dict(d["verdict"])
     if cuts:
         verdict["post_grade"] = grade_for(verdict["reader_score"], cuts)
-    ratings = {"video_id": d["id"], "funnel": FUNNEL, **verdict, "expect": d.get("line", ""),
+    ratings = {"video_id": d["id"], "funnel": FUNNEL, "voice": VOICE, **verdict, "expect": d.get("line", ""),
                "watch_parts": [{"start": p["start"], "end": p["end"], "why": p["title"].strip()} for p in d["parts"]]}
     return "\n\n".join(page) + f"\n\n**RATINGS**\n\n```json\n{json.dumps(ratings, ensure_ascii=False)}\n```\n"
 

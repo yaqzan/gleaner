@@ -112,6 +112,9 @@ The funnel (2026-12-23). `--saved` (the catch-up, daily 5:30 "Rundown Gists" tas
 - **The briefs and models were chosen by the owner in 14 blind rounds** (log: `wl/prose/style.md`, texts in `wl/prose/r*`).
   Keep them short and don't add a rule per complaint: at over 6,000 words of rules the owner called the result "so poorly
   written". AI judges are no guide to their taste: they preferred that version 35 to 5.
+- **The presenter tells it** (`voice: 1`; owner, 2026-12-24, after a side-by-side on five videos,
+  `wl/prose/voice1/`): the summary is first person, and the extra paragraph is about the point the video makes, not a
+  name it passes. Summaries without `voice` are the older third-person ones.
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
   `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary.
 - Older transcripts have no times: they are worked out from each word's place (213 videos with known times: 7 s off in
