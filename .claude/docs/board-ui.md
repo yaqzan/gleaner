@@ -51,6 +51,11 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 - **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
   All feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab.
+- **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks
+  awful ... use best practices for ux and also be space optimal"). Tabs are words with a bar under the open one, no
+  boxes; a topic page's sections use the same `.tab`. **One row from 1100px** (logo, tabs, search; narrower, the search box
+  became a stub). On a phone (below 620px) the logo loses its wordmark and all seven tabs fit, each count small and raised beside
+  its word (a floating badge covered it); a narrower screen or an eighth tab (Backfill) scrolls. Nothing moved to the bottom.
 - Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
@@ -96,8 +101,9 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   the top half; after an answer the page scrolls back to the question, because that half grew.
 - **Topics**: every topic in `wl/topics.json` (owner, 2026-12-24: "Its only about board games what about the other
   topics?"), as cards on the shelves `wl/areas.json` names, the fullest first; no shelf file, one grid; a topic on no shelf
-  goes under "Other topics", videos with no topic under "Not sorted yet". **Organising only, no Claude runs** (owner:
-  "arent we just organizing the content"). A card's picture is its best unfinished video; "Find a topic" matches topic and
+  goes under "Other topics", videos with no topic under "Not sorted yet". **Organising only: no transcript is read** (owner:
+  "arent we just organizing the content"); videos without a topic were placed by title (2026-12-24, the owner asked; 447,
+  11 fit none), and new saves get none until someone does that again. A card's picture is its best unfinished video; "Find a topic" matches topic and
   shelf names.
   **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
@@ -107,7 +113,7 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
 - **A topic with a page of names** (`scripts/topic_page.py`, matched by the page's file name, `board-games` for "Board
   games") opens on it, with "Videos" beside it; a page with no topic of that name gets its own card. Such a page runs to
   hundreds of names (owner, 2026-12-24, on the one
-  long list with every quote and video title printed: "a complete mess"). So: **one section at a time**, picked by tiles
+  long list with every quote and video title printed: "a complete mess"). So: **one section at a time**, picked by tabs
   with their counts that stay on screen (`sectionName` reads the short word off the rows; the full title heads the list);
   a row is the name, how many videos (one video: its channel) and the line, nothing else; **what each video said is only in
   the pane** beside the list (900px and up, the first row until one is tapped) or under the tapped row (narrower; a second

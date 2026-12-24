@@ -32,7 +32,7 @@ stage is resumable and rerunnable.
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
-| topics.json, cleared.json | an agent (2026-12-22) / board | topic -> video ids, and the owner's answer for a topic of old videos. New videos have no topic yet |
+| topics.json, cleared.json | an agent (2026-12-22) / board | topic -> video ids, and the owner's answer for a topic of old videos. New videos have no topic yet; a subagent sorts them into the existing ones by title when asked |
 | areas.json | an agent (2026-12-24), by hand | shelf -> topic names, the order of the Topics tab |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |

@@ -48,9 +48,9 @@
 
   /* -- header -- */
   .top {
-    position: sticky; top: 0; z-index: 30; background: var(--ground);
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
-    padding: calc(12px + env(safe-area-inset-top)) 28px 10px;
+    position: sticky; top: 0; z-index: 30; background: var(--ground); border-bottom: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px;
+    padding: calc(10px + env(safe-area-inset-top)) 28px 0;
   }
   .top :focus-visible { outline-color: var(--ink); }
   .brand, .brand:hover { color: var(--ink); }
@@ -62,13 +62,15 @@
   .iconbtn:hover { background: var(--raised); }
   .iconbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
   .iconbtn[aria-pressed="true"] svg { fill: currentColor; }
-  .tabs { flex: 1 0 100%; display: flex; gap: 10px; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--raised); font-size: 15px; font-weight: 500; white-space: nowrap; }
-  .tab:hover { background: var(--seg); }
+  /* Tabs: words with a bar under the open one (the header's, and a topic page's sections) */
+  .tabs { flex: 1 0 100%; display: flex; gap: 2px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar, .tp-tabs::-webkit-scrollbar { display: none; }
+  .tab { position: relative; flex: none; height: 42px; padding: 0 14px; border: 0; border-radius: 9px 9px 0 0; background: none; color: var(--grey); font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .tab:hover { background: var(--paper); color: var(--ink); }
   .tab:focus-visible { outline-offset: -3px; }
-  .tab.active { background: var(--fill); color: var(--onfill); font-weight: 600; }
-  .tab-n { margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .tab.active { color: var(--ink); } /* same weight, or the row shifts as you move along it */
+  .tab.active::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
+  .tab-n { display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 5px; border-radius: 10px; background: var(--raised); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
 
   /* -- two views over one list: the feed, and (body.reading) the watch page beside it -- */
   .main { min-width: 0; padding: 4px 18px calc(28px + env(safe-area-inset-bottom)); }
@@ -177,30 +179,26 @@
   .tp-card strong { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
   .tp-card .rowmeta { margin-top: 2px; }
 
-  /* -- a topic's page of names: sections as tiles, a short row each, what the videos said beside them -- */
-  #topicPages { max-width: 1440px; padding: 14px 28px; } /* no deeper at the bottom: it pushed the pane under the tiles */
+  /* -- a topic's page of names: sections as tabs, a short row each, what the videos said beside them -- */
+  #topicPages { max-width: 1440px; padding: 14px 28px; } /* no deeper at the bottom: it pushed the pane under the tabs */
   .tp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
   .side .tp-head h2 { margin: 0; font-size: 28px; line-height: 1.2; }
   .side .tp-head p { margin: 2px 0 0; }
   .tp-find { -webkit-appearance: none; appearance: none; width: 320px; height: 42px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 21px; background: var(--paper); font-size: 16px; }
   .tp-find::placeholder { color: var(--grey); opacity: 1; }
-  .tp-tabs { position: sticky; top: var(--head); z-index: 10; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 8px 0; background: var(--ground); }
-  .tp-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 7px 4px; border: 0; border-radius: 12px; background: var(--raised); font-size: 13.5px; font-weight: 500; line-height: 1.25; text-align: center; }
-  .tp-tabs b { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .tp-tabs button:hover { background: var(--seg); }
-  .tp-tabs button[aria-pressed=true] { background: var(--fill); color: var(--onfill); }
+  .tp-tabs { position: sticky; top: var(--head); z-index: 10; display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); background: var(--ground); overflow-x: auto; scrollbar-width: none; }
   .tp-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
   .tp-list h3 { margin: 14px 14px 6px; font-size: 15px; font-weight: 600; color: var(--grey); }
   .tp-list h3 span { margin-left: 8px; font-weight: 400; }
   .side .tp-list p { padding: 14px; }
-  .tp-item { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; background: none; text-align: left; scroll-margin-top: calc(var(--head) + 86px); scroll-margin-bottom: 12px; }
+  .tp-item { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; background: none; text-align: left; scroll-margin-top: calc(var(--head) + 56px); scroll-margin-bottom: 12px; }
   .tp-item:hover { background: var(--paper); }
   .tp-item.sel { background: var(--raised); }
   .tp-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .tp-name strong { min-width: 0; font-size: 16.5px; line-height: 1.35; overflow-wrap: anywhere; }
   .tp-from { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--grey); }
   .tp-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14.5px; line-height: 1.45; color: var(--grey); }
-  .tp-pane { position: sticky; top: calc(var(--head) + 78px); max-height: calc(100vh - var(--head) - 92px); max-height: calc(100dvh - var(--head) - 92px); margin-top: 0; padding: 22px 24px 8px; border-radius: 16px; background: var(--paper); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+  .tp-pane { position: sticky; top: calc(var(--head) + 53px); max-height: calc(100vh - var(--head) - 67px); max-height: calc(100dvh - var(--head) - 67px); margin-top: 0; padding: 22px 24px 8px; border-radius: 16px; background: var(--paper); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
   .tp-pane:empty { display: none; }
   .tp-pane h3 { margin: 0 0 6px; font-size: 25px; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
   .side .tp-pane p { margin: 0 0 16px; font-size: 17px; text-wrap: pretty; }
@@ -223,8 +221,6 @@
     #topicPages { padding: 8px 14px calc(24px + env(safe-area-inset-bottom)); }
     .side .tp-head h2 { font-size: 24px; }
     .tp-find { width: 100%; }
-    .tp-tabs { gap: 6px; }
-    .tp-tabs button { font-size: 12.5px; }
     .tp-cols { display: block; }
     .tp-pane { display: none; }
     .tp-under { display: block; }
@@ -432,15 +428,17 @@
     body.reading .rowtitle { font-size: 15px; -webkit-line-clamp: 3; }
     body.reading .rowmeta { font-size: 13.5px; }
   }
-  @media (min-width: 1000px) and (max-height: 800px) { /* laptop: one header row instead of two */
+  @media (min-width: 1100px) { /* one header row, the open tab's bar on its bottom edge; narrower and the search box is a stub */
     body.reading { --around: 250px; }
-    .top { flex-wrap: nowrap; }
-    .tabs { order: 1; flex: 0 1 auto; }
+    .top { flex-wrap: nowrap; padding-top: env(safe-area-inset-top); }
+    .brand { height: 60px; }
+    .tabs { order: 1; flex: 0 1 auto; align-self: stretch; margin: 0; }
+    .tabs .tab { height: auto; }
     #search { order: 2; flex: 1 1 200px; max-width: 560px; }
     .iconbtn { order: 3; }
   }
   @media (max-width: 899px) {
-    .top { padding: calc(8px + env(safe-area-inset-top)) 14px 8px; gap: 8px 10px; }
+    .top { padding: calc(8px + env(safe-area-inset-top)) 14px 0; column-gap: 10px; }
     #search { flex: 1 1 0; height: 40px; padding: 0 16px; }
     .iconbtn { margin: 0 -8px 0 -4px; }
     .main { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
@@ -468,6 +466,13 @@
     .compare-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   }
   @media (max-width: 619px) { /* one card across: pictures edge to edge, like the YouTube app */
+    .brand { font-size: 0; gap: 0; } /* the icon alone: the search box needs the room */
+    .tabs, .tp-tabs { justify-content: space-between; }
+    .tabs { margin-inline: -10px; }
+    .tabs, .tp-tabs { padding-inline: 5px; } /* room for the last count, or the row scrolls */
+    .tab { padding: 0 4px; font-size: 14px; }
+    .tab.active::after { left: 4px; right: 4px; }
+    .tab-n { display: inline; min-width: 0; margin: 0 0 0 2px; padding: 0; background: none; font-size: 10.5px; line-height: 1; vertical-align: super; } /* raised, taking its own room: a badge covered the word */
     .readtitle { font-size: 27px; }
     .lede { font-size: 20.5px; }
     .story { gap: 20px; font-size: 18.5px; }
@@ -2375,9 +2380,9 @@
   // A page runs to hundreds of names, so one section shows at a time (or what the find box matches), a
   // short row each; what the videos said is in the pane beside them, or under the row on a narrow screen.
   let pages = [], topicPage = null, topicLoading = false, topicIds = new Set();
-  let topicSection = 0, topicFind = '', topicPicked = null; // the tile, the find box, the row tapped
+  let topicSection = 0, topicFind = '', topicPicked = null; // the section, the find box, the row tapped
   function topicRows() { return topicPage.page.groups.flatMap(g => g.rows); }
-  // A short word for a tile, read off the rows; the generator's full title heads the list.
+  // A short word for a section tab, read off the rows; the generator's full title heads the list.
   function sectionName(g) {
     const all = test => g.rows.every(test);
     return all(r => r.owned) ? 'Your shelf' : all(r => r.against) ? 'Doubts' : all(r => r.videos > 1) ? 'Top picks' : all(r => r.videos === 1) ? 'One video' : g.title;
@@ -2399,7 +2404,7 @@
       box.page = p;
       box.innerHTML = '<header class="tp-head"><div><h2>' + esc(p.title) + '</h2><p class="dim">' + esc(p.intro) + '</p></div>' +
         '<input type="search" class="tp-find" id="topicFind" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find in this page" placeholder="Find in ' + esc(p.title.toLowerCase()) + '" value="' + esc(topicFind) + '"></header>' +
-        '<div class="tp-tabs" role="group" aria-label="Sections">' + p.groups.map((g, i) => '<button type="button" data-section="' + i + '" title="' + esc(g.title) + '"><b>' + g.rows.length + '</b>' + esc(sectionName(g)) + '</button>').join('') + '</div>' +
+        '<div class="tp-tabs" role="group" aria-label="Sections">' + p.groups.map((g, i) => '<button type="button" class="tab" data-section="' + i + '" title="' + esc(g.title) + '">' + esc(sectionName(g)) + '<span class="tab-n">' + g.rows.length + '</span></button>').join('') + '</div>' +
         '<div class="tp-cols"><div class="tp-list" id="topicList"></div><div class="tp-pane" id="topicPane"></div></div>';
     }
     paintTopic();
@@ -2417,7 +2422,11 @@
     const shown = !term ? [p.groups[topicSection]].filter(Boolean)
       : p.groups.map(g => ({ title: g.title, rows: g.rows.filter(hit).sort((a, b) => hit(b) - hit(a)) })).filter(g => g.rows.length)
         .sort((a, b) => hit(b.rows[0]) - hit(a.rows[0])); // the thing looked up comes before mentions of it
-    $('topicPages').querySelectorAll('[data-section]').forEach(b => b.setAttribute('aria-pressed', String(!term && +b.dataset.section === topicSection)));
+    $('topicPages').querySelectorAll('[data-section]').forEach(b => {
+      const on = !term && +b.dataset.section === topicSection;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     setTopicHTML($('topicList'), shown.map(g => '<h3>' + esc(g.title) + (g.note ? '<span>' + esc(g.note) + '</span>' : '') + '</h3><ul>' +
       g.rows.map(r => topicRowHTML(r, rows.indexOf(r))).join('') + '</ul>').join('') || '<p class="dim">Nothing by that name.</p>');
     markTopic();
@@ -2445,7 +2454,7 @@
     const r = sel && rows[+sel.dataset.row];
     if (setTopicHTML(pane, r ? '<h3>' + esc(r.name) + '</h3><p>' + esc(r.line) + '</p>' + saidHTML(r) : '')) pane.scrollTop = 0;
   }
-  // A new section or search starts at its top, not wherever the last one was scrolled to.
+  // A new section starts at its top, not wherever the last one was scrolled to.
   function toTopicTop() {
     const under = $('top').offsetHeight + $('topicPages').querySelector('.tp-tabs').offsetHeight;
     const gap = $('topicPages').querySelector('.tp-cols').getBoundingClientRect().top - under;
@@ -2465,13 +2474,13 @@
     if (selectedPreset === 'topics') renderBoard();
   }
   $('topicPages').addEventListener('click', e => {
-    const open = e.target.closest('[data-open]'), card = e.target.closest('[data-card]'), tile = e.target.closest('[data-section]'), row = e.target.closest('[data-row]');
+    const open = e.target.closest('[data-open]'), card = e.target.closest('[data-card]'), section = e.target.closest('[data-section]'), row = e.target.closest('[data-row]');
     if (open) selectVideo(open.dataset.open, true);
     else if (card) {
       history.pushState({ topic: card.dataset.card }, ''); // Back, or a swipe, returns to them all
       showTopic(card.dataset.card);
-    } else if (tile) {
-      topicSection = +tile.dataset.section;
+    } else if (section) {
+      topicSection = +section.dataset.section;
       topicFind = $('topicFind').value = '';
       topicPicked = null;
       paintTopic();
