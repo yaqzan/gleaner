@@ -23,18 +23,8 @@ def _load() -> dict:
     return _cache
 
 
-def _lookup(name: str) -> str | None:
-    return os.environ.get(name) or _load().get(name)
-
-
 def get(name: str, default: str | None = None) -> str | None:
-    """RUNDOWN_* settings also answer to their older GLEANER_* and SCRIBE_*
-    spellings: an ignored key would silently leave the API open."""
-    value = _lookup(name)
-    if name.startswith("RUNDOWN_"):
-        for old in ("GLEANER_", "SCRIBE_"):
-            value = value or _lookup(old + name[len("RUNDOWN_"):])
-    return value or default
+    return os.environ.get(name) or _load().get(name) or default
 
 
 def api_key() -> str | None:

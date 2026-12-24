@@ -107,7 +107,8 @@
 
   /* One column wherever the order is something you drag or follow: Done's
      draggable axes, and Up next on the watch page. */
-  .sheet.draggable { display: block; max-width: 760px; }
+  .sheet.draggable { display: block; max-width: 800px; margin-inline: auto; }
+  body:not(.reading) .main:has(> .draggable) > :is(.tools, .strip, .empty) { max-width: 800px; margin-inline: auto; } /* count and axis buttons sit over their list; 800 keeps them on one line */
   .sheet.draggable .row { grid-template: "no th body g" auto / 26px 168px minmax(0, 1fr) 40px; gap: 0 14px; padding: 8px 12px 8px 6px; -webkit-user-select: none; user-select: none; touch-action: pan-y; cursor: grab; }
   .sheet.draggable .no { display: block; }
   .sheet.draggable .rth, body.reading .rth { margin: 0; border-radius: 10px; }
@@ -198,7 +199,7 @@
   .partbar button { min-width: 52px; padding: 0 4px; border: 0; background: var(--fill); color: var(--onfill); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .partchip { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
-  .readtext { display: flex; flex-direction: column; gap: 16px; max-width: 760px; }
+  .readtext { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin-inline: auto; } /* centred under the player */
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
   .readmeta { font-size: 15px; color: var(--grey); }
   .lede { font: italic 23px/1.4 var(--serif); color: var(--fill); text-wrap: pretty; }
@@ -492,16 +493,6 @@
 </div>
 
 <script>
-  // Settings saved before the Gleaner -> Rundown rename lived under 'gleaner-*'
-  // keys; copy them over once so a same-origin upgrade keeps the key and prefs.
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('gleaner-') && localStorage.getItem('rundown-' + k.slice(8)) === null) {
-        localStorage.setItem('rundown-' + k.slice(8), localStorage.getItem(k));
-      }
-    }
-  } catch (e) { /* storage blocked: nothing to carry over */ }
 (function () {
   const $ = id => document.getElementById(id);
   const BATCH = 120;

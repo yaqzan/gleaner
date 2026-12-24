@@ -151,16 +151,6 @@
 </main>
 
 <script>
-  // Settings saved before the Gleaner -> Rundown rename lived under 'gleaner-*'
-  // keys; copy them over once so a same-origin upgrade keeps the key and prefs.
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('gleaner-') && localStorage.getItem('rundown-' + k.slice(8)) === null) {
-        localStorage.setItem('rundown-' + k.slice(8), localStorage.getItem(k));
-      }
-    }
-  } catch (e) { /* storage blocked: nothing to carry over */ }
   const $ = id => document.getElementById(id);
   let d = null, timer = null;
 

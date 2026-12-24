@@ -4,6 +4,10 @@ Single-file vanilla JS, dark only. **Two views over one list** (owner's pick, 20
 **home feed**, a full-width wall of cards with nothing beside it, and the **watch page** that a click
 opens. `body.reading` is the switch; one row markup serves both and CSS decides the shape.
 
+**Design for the owner's three screens** (desktop, laptop, phone: sizes in their global `docs/displays.md`). The desktop
+is very wide, so a column narrower than what it sits under or in must be centred, never left to hug the left edge
+(owner, 2026-12-23): the gist under the player, Done's drag list with its tools row.
+
 - **Feed:** thumbnail with the reading time and length on it, grade box where YouTube puts the channel picture. Nothing is
   open until you click. Below 620px the pictures run edge to edge.
 - **Watch page (900px and up):** the player with the gist under it on the left, the same list is "Up next" on

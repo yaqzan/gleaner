@@ -226,9 +226,6 @@ ops/                tunnel config example and the Windows watchdog
 `.claude/` holds the guidance I give Claude Code when it works in this repo. I develop with
 agents heavily, and the docs there are the project's memory.
 
-This project used to be called Gleaner. Settings spelled `GLEANER_*` or `SCRIBE_*` in an
-older `.env` are still read.
-
 ## License
 
 MIT

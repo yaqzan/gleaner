@@ -1,7 +1,7 @@
 # Rundown — dev notes
 
-(Formerly Scribe, then Gleaner; renamed 2026-12-22. Tailscale-only since the same
-day: no public address, no key. server.ps1 service `rundown`.)
+(Tailscale-only since 2026-12-22: no public address, no key. server.ps1 service
+`rundown`.)
 
 Two things in one repo: (1) YouTube URL → transcript → clipboard/web, feeding
 a Claude "watch-later triage" project; (2) a full watch-later recommendation
@@ -59,8 +59,7 @@ watch-later.md "Data location".
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
 - `.env` (gitignored): RUNDOWN_API_KEY (unset here; required for a public address),
   RUNDOWN_PROJECT_URL (open-Claude button), RUNDOWN_COOKIES (for `rundown wl` only:
-  transcripts are always fetched signed out). `config.get` also accepts the old
-  `GLEANER_*` and `SCRIBE_*` spellings, so an old install keeps its key.
+  transcripts are always fetched signed out).
 
 
 ## Architecture (one-liners)
