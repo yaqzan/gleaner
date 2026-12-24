@@ -327,10 +327,10 @@ _WL_STAGE_VALUES = {"pre", "post"}
 _WL_EDITABLE_FIELDS = ("rating", "mode", "stage", "watched", "dropped", "user_score")
 _WL_WATCH_NEED_VALUES = {"gist-was-enough", "watch-added", "watch-essential"}
 _WL_EVAL_STAR_FIELDS = ("enjoyment", "interest", "utility")
-# consumed_via (increment 16): "watched"|"gisted"|None - HOW an eval's auto-
+# consumed_via (increment 16): "watched"|"gisted"|"both"|None - HOW an eval's auto-
 # watched:true came about. Part of the same store/endpoint as the star
 # fields, not a separate concept.
-_WL_CONSUMED_VIA_VALUES = {"watched", "gisted"}
+_WL_CONSUMED_VIA_VALUES = {"watched", "gisted", "both"}
 _WL_EVAL_EDITABLE_FIELDS = _WL_EVAL_STAR_FIELDS + ("watch_need", "note", "consumed_via")
 # "Has a real eval" for counting purposes deliberately excludes consumed_via
 # itself (mirrors the client's own hasEval(), which never looks at it either)
@@ -1158,7 +1158,7 @@ class _WlEvalBody(BaseModel):
     # CLEARS watched (that stays the scorecard's separate "mark consumed"
     # toggle's job, via the existing /api/wl/rate watched field).
     watched: bool | None = None
-    # consumed_via (increment 16): "watched"|"gisted"|None - null clears (used
+    # consumed_via (increment 16): "watched"|"gisted"|"both"|None - null clears (used
     # by nothing today, but symmetric with every other editable field here).
     consumed_via: str | None = None
 
@@ -1443,7 +1443,7 @@ def wl_eval(body: _WlEvalBody):
         )
     if "consumed_via" in present and body.consumed_via is not None and body.consumed_via not in _WL_CONSUMED_VIA_VALUES:
         return JSONResponse(
-            {"ok": False, "error": "bad_consumed_via", "message": "consumed_via must be watched/gisted or null"},
+            {"ok": False, "error": "bad_consumed_via", "message": "consumed_via must be watched/gisted/both or null"},
             status_code=400,
         )
 

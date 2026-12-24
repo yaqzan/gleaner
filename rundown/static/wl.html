@@ -274,6 +274,8 @@
   .big { height: 46px; padding: 0 20px; border: 1px solid transparent; border-radius: 23px; background: var(--raised); font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
   .big:hover { border-color: var(--edge); }
   .big:disabled { opacity: .55; cursor: default; }
+  .big.primary { background: var(--fill); color: var(--onfill); }
+  .acts .state { font-size: 17px; }
   .glyph { width: 17px; height: 11px; flex: none; fill: currentColor; }
   .status { font-size: 15px; color: var(--red-text); font-weight: 600; }
   .status.ok { color: var(--grey); font-weight: 400; }
@@ -1731,6 +1733,7 @@
     const v = byId(id);
     if (!v) return;
     const stage = v.has_gist || v.watched ? 'post' : 'pre';
+    const how = selectedId === id && v.has_gist ? via : null; // the finish choice on screen, read before the wait
     const before = { rating: v.rating, user_score: v.user_score, stage: v.stage, pre_rating: v.pre_rating };
     if (stage === 'post' && v.rating && v.stage !== 'post' && !v.pre_rating) v.pre_rating = v.rating;
     v.rating = letter;
@@ -1741,7 +1744,10 @@
     paint();
     try {
       await post('/api/wl/rate', { video_id: id, rating: letter, user_score: v.user_score, stage: v.stage });
-      if (letter && stage === 'post') finished(v);
+      if (letter && stage === 'post') {
+        finished(v);
+        if (how) saveScore(v, 'consumed_via', how, how); // the grade finishes it, so what shows pressed is saved too
+      }
     } catch (e) {
       Object.assign(v, before);
       paint();
@@ -1802,7 +1808,7 @@
     opened = [id].concat(opened.filter(x => x !== id)).slice(0, 60);
     localStorage.setItem('rundown-wl-opened', JSON.stringify(opened));
     const v = byId(id);
-    if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id)) return;
+    if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id) || (v.eval && v.eval.consumed_via === 'both')) return;
     saveNote(id); // typed before it played
     setVia('watched');
     if (hasEval(v)) saveScore(v, 'consumed_via', 'watched'); // the scores went up as "read"
@@ -2528,7 +2534,7 @@
       '<div class="field"><span>Was the gist enough?</span><div class="pick" role="group" aria-label="Was the gist enough?" data-field="watch_need">' +
       WATCH_NEED_OPTIONS.map(([val, text]) => '<button type="button" data-value="' + val + '" aria-pressed="' + (e.watch_need === val) + '">' + text + '</button>').join('') + '</div></div>' +
       '<div class="field"><span>How did you finish it?</span><div class="pick" role="group" aria-label="How did you finish it?">' +
-      [['gisted', 'Read the gist'], ['watched', 'Watched it']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + (via === k) + '">' + t + '</button>').join('') + '</div></div>' +
+      [['gisted', 'Read the gist'], ['watched', 'Watched it'], ['both', 'Both']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + (via === k) + '">' + t + '</button>').join('') + '</div></div>' +
       '<label class="field"><span>Note</span><input type="text" class="evalnote" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc((notes.has(v.id) ? notes.get(v.id).text : e.note) || '') + '"></label>';
   }
   function metersHTML(v) { return ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join(''); }
@@ -2548,15 +2554,16 @@
     const said = [];
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
-    const acts = v.dropped ? '<button type="button" class="big" data-action="undrop">Not for me. Bring it back?</button>'
-      : v.watched ? '<button type="button" class="big" data-action="undone">Done. Put it back?</button>'
-      : '<button type="button" class="big" data-action="done">Mark as done</button><button type="button" class="linkbtn quiet" data-action="drop">Not for me</button>';
+    // What is, in words; what a press does, on the button. Never both in one ("Done. Put it back?" read as "finish").
+    const acts = v.dropped ? '<strong class="state">Hidden: not for me.</strong><button type="button" class="linkbtn" data-action="undrop">Bring it back</button>'
+      : v.watched ? '<strong class="state">Done. Nothing else to press.</strong><button type="button" class="linkbtn quiet" data-action="undone">Mark as not done</button>'
+      : '<button type="button" class="big primary" data-action="done">Mark as done</button><button type="button" class="linkbtn quiet" data-action="drop">Not for me, hide it</button>';
     const f = $('review').contains(document.activeElement) ? document.activeElement.dataset : {};
     $('reviewGrade').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your review' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
       '<div class="grades" role="group" aria-label="' + (read ? 'Your grade' : 'Your guess') + '">' + gradeButtonsHTML(read && !isOwnVerdict(v) ? null : v.rating) + '</div>';
     $('reviewActs').innerHTML = acts;
     const again = f.grade ? '[data-grade="' + f.grade + '"]' : f.action ? '[data-action="' + f.action + '"]' : '';
-    const el = again && ($('review').querySelector(again) || $('reviewActs').firstElementChild); // Done became "Put it back?"
+    const el = again && ($('review').querySelector(again) || $('reviewActs').querySelector('button')); // the pressed one is gone
     if (el) el.focus({ preventScroll: true });
   }
 

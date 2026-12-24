@@ -145,22 +145,27 @@ needed"). No YouTube button either: the player has its own link.
 
 - Selecting never needs a second click: any row opens the reader, gist or not. Videos without a gist
   show the pitch, a queue button and a transcript sample, and the review is only "Your guess".
-- **Your review**: grade, Enjoy / Learn / Use, was the gist enough, how you finished it, note, then a small
-  "Mark as done" and "Not for me". **Every tap saves itself**; pressing the active one clears it. The note
+- **Your review**: grade, Enjoy / Learn / Use, was the gist enough, how you finished it (Read the gist / Watched
+  it / Both), note, then one of: a filled "Mark as done" with "Not for me, hide it"; or, once done, the words
+  "Done. Nothing else to press." with a quiet "Mark as not done". **The state is text and the button names what it
+  does**: one button reading "Done. Put it back?" was pressed to finish and undid it (owner, 2026-12-23).
+  **Every tap saves itself**; pressing the active one clears it. The note
   saves after a 0.7 s pause, before any other tap, and when the page is hidden or closed. One that fails goes up
   again with the next tap.
 - Each score is sent alone with `consumed_via` (`saveScore`). Alone, because a dragged 3.5 matches no button and
   sending the whole form would wipe it. With `consumed_via`, because without it the video lands in Backfill.
   Scores go up one after the other, so a quick second tap wins. When the last is answered the page shows what
   the server has (`onServer`): rolling back tap by tap restored a value that was never saved.
-- `consumed_via` starts as `watched` if it was played here in this browser, else `gisted`; "How did you finish
+- A grade after reading saves the pressed `consumed_via` too: what shows as picked is what is stored.
+- `consumed_via` (`gisted`, `watched` or `both`) starts as `watched` if it was played here in this browser, else
+  `gisted`; "How did you finish
   it?" changes it, and saves once there is a score or it is done. Playing after scoring still turns it to `watched`,
-  unless it was picked by hand.
+  unless it was picked by hand or is already `both`.
 - **Mark as done** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. **A grade or a score
   after reading marks it done too** (owner, 2026-12-23), on the server as well; a guess before reading does not.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
   seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
-  Compare. The "not for me" filter shows them, each with "Bring it back?"; a pasted link finds one too.
+  Compare. The "not for me" filter shows them, each with "Bring it back"; searching its link finds one too.
 - A failed save rolls back and says so in the review; if they've moved on or gone back, it names the video at the top
   of the list. The Done lock is per video.
 - The second half of a double click is ignored, in the reader (it would undo the first) and in the list (it
