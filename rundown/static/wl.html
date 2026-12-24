@@ -203,13 +203,22 @@
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
   .readmeta { font-size: 15px; color: var(--grey); }
   .lede { font: italic 23px/1.4 var(--serif); color: var(--fill); text-wrap: pretty; }
-  /* Read or watch: the lit one is the one to do */
-  .ways { display: flex; gap: 8px; }
-  .way { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 13px 16px; border-radius: 12px; background: var(--raised); font-size: 14.5px; line-height: 1.35; }
-  .way b { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .way.lit { background: var(--fill); color: var(--onfill); }
-  .because { font-size: 15.5px; line-height: 1.5; color: var(--grey); }
-  .because strong { color: var(--ink); }
+  /* Read or watch: a round icon for each thing to do, the detail in tooltips that hang under the block */
+  .verdict { position: relative; display: flex; align-items: center; gap: 16px; }
+  .verdict strong { display: block; font-size: 21px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .verdict p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 0; font-size: 14.5px; color: var(--grey); }
+  .verdict strong span { white-space: nowrap; }
+  .verdict .dots { display: flex; flex: none; }
+  .verdict .dot { width: 56px; height: 56px; border-radius: 50%; background: var(--fill); color: var(--onfill); display: flex; align-items: center; justify-content: center; }
+  .verdict .dot + .dot { margin-left: -12px; box-shadow: 0 0 0 3px var(--ground); }
+  .verdict .dot svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .verdict .dot svg.play { fill: currentColor; stroke-width: 1.5; }
+  .tip { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; cursor: help; }
+  .tip .pop { display: none; position: absolute; left: 0; top: calc(100% + 8px); z-index: 5; width: max-content; max-width: min(460px, 100%); padding: 11px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--edge); color: var(--ink); font-size: 15px; line-height: 1.45; text-align: left; box-shadow: 0 8px 24px #0009; }
+  .tip:focus-visible .pop { display: block; }
+  @media (hover: hover) { .tip:hover { color: var(--ink); } .tip:hover .pop { display: block; } }
+  @media (hover: none) { .tip.open .pop { display: block; } } /* a tap; with a mouse it stacked on the hovered one */
+  @media (max-width: 560px) { .verdict .sep { display: none; } } /* it was left dangling when the lines wrap */
 
   /* The gist, set like a magazine (owner, 2026-12-23): no box, a reading face, stills from the video */
   .story { padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 22px; font: 20px/1.66 var(--serif); overflow-wrap: break-word; }
@@ -2456,16 +2465,31 @@
       '<div class="segs" role="img" aria-label="' + esc(val) + ' of 5, ' + who + '">' + segs + '</div></div>';
   }
 
-  // Two tiles, the one to do lit, and one line on what watching gives.
+  // One round icon for what to do (two when watching adds something), the minutes, and two short lines
+  // whose detail is a tooltip: hover, focus or tap. The owner's pick of the mockups ("4A", 2026-12-24).
+  const WAY_ICON = {
+    read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h8"/></svg>',
+    watch: '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>',
+  };
+  function tipHTML(label, detail) {
+    return detail ? '<button type="button" class="tip">' + label + '<span class="pop">' + detail + '</span></button>' : '<span>' + label + '</span>';
+  }
   function needHTML(v) {
     const p = v.post;
     if (!p || !p.watch_need) return '';
-    const watch = mustWatch(v) && !isGone(v), adds = !watch && p.watch_need === 'adds';
-    const tile = (lit, name, time, says) => '<div class="way' + (lit ? ' lit' : '') + '"><span>' + name + '</span><b>' + (time ? time + ' min' : '–') + '</b><span>' + says + '</span></div>';
-    const why = p.watch_why ? sentence(p.watch_why) : '';
-    return '<div class="ways">' + tile(!watch, 'Read', p.read_min, p.watch_need === 'essential' ? 'only part of it' : 'covers it') +
-      tile(watch, 'Watch', minutes(v), isGone(v) ? 'gone from YouTube' : watch ? 'the one to do' : adds ? 'if you have time' : 'no need to') + '</div>' +
-      (why || p.verdict_note ? '<p class="because">' + (why ? 'On screen: ' + why + ' ' : '') + (p.verdict_note ? sentence(p.verdict_note) : '') + '</p>' : '') + titleHTML(p);
+    const gone = isGone(v), watch = mustWatch(v) && !gone, both = !watch && !gone && p.watch_need === 'adds';
+    const read = p.read_min, seen = minutes(v), took = n => n ? ', ' + n + ' min' : '';
+    const head = watch ? 'Watch it' + took(seen)
+      : !both ? 'Read it' + took(read)
+      : read && seen ? '<span>Read ' + read + ' min,</span> <span>watch ' + seen + ' min</span>' : 'Read it, then watch';
+    const dots = (watch ? ['watch'] : both ? ['read', 'watch'] : ['read']).map(k => '<span class="dot">' + WAY_ICON[k] + '</span>').join('');
+    const short = gone ? 'Gone from YouTube' : watch ? (p.watch_need === 'essential' ? 'Summary isn’t enough' : 'Better watched')
+      : both ? 'Worth watching too' : 'No need to watch';
+    const screen = p.watch_why ? 'On screen: ' + sentence(p.watch_why) : '';
+    const detail = gone && p.watch_need === 'essential' ? 'The summary has only part of it. ' + screen : screen;
+    const title = titleHTML(p);
+    return '<div class="verdict"><span class="dots">' + dots + '</span><div><strong>' + head + '</strong><p>' +
+      tipHTML(short, detail) + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';
   }
   function sentence(s) {
     s = esc(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
@@ -2474,9 +2498,14 @@
   // Only when the video doesn't give what its title promises.
   function titleHTML(post) {
     if (!post.title_delivers) return '';
-    const says = post.title_delivers === 'no' ? 'No.' : 'Partly.';
-    return '<p class="because"><strong>Does the title deliver?</strong> ' + says + (post.title_answer ? ' ' + esc(post.title_answer) : '') + '</p>';
+    return tipHTML(post.title_delivers === 'no' ? 'Title doesn’t deliver' : 'Title only partly delivers', post.title_answer ? esc(post.title_answer) : '');
   }
+  // A tap opens a tooltip and the next tap anywhere closes it (a phone has no hover).
+  document.addEventListener('click', e => {
+    const tip = e.target.closest('.tip'), was = tip && tip.classList.contains('open');
+    document.querySelectorAll('.tip.open').forEach(x => x.classList.remove('open'));
+    if (tip && !was) tip.classList.add('open');
+  });
 
   // tiers.csv reasons are mostly tags like "low-substance": a fact, not a paragraph.
   function isSlug(s) { return /^[\w-]+$/.test(s); }
