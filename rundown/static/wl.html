@@ -2288,7 +2288,7 @@
   });
 
   // -- Topics: every topic (wl/topics.json) on its shelf (wl/areas.json) ----------------------------
-  const NO_TOPIC = 'No topic yet'; // saved since the topics were sorted
+  const NO_TOPIC = 'No topic yet'; // the ones wl/topics.json doesn't list
   let areas = {}, topicName = null, topicView = 'named', dirFind = '', dirY = 0;
   function sortNow() { return selectedPreset === 'topics' && sortKey === 'foryou' ? 'best' : sortKey; } // a topic reads best first
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
