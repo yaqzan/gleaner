@@ -1808,10 +1808,12 @@
     opened = [id].concat(opened.filter(x => x !== id)).slice(0, 60);
     localStorage.setItem('rundown-wl-opened', JSON.stringify(opened));
     const v = byId(id);
-    if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id) || (v.eval && v.eval.consumed_via === 'both')) return;
+    if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id)) return;
+    const saved = v.eval && v.eval.consumed_via;
+    if (saved === 'watched' || saved === 'both') return;
     saveNote(id); // typed before it played
-    setVia('watched');
-    if (hasEval(v)) saveScore(v, 'consumed_via', 'watched'); // the scores went up as "read"
+    setVia(saved === 'gisted' ? 'both' : 'watched');
+    if (hasEval(v)) saveScore(v, 'consumed_via', via); // the scores went up as "read"
   }
 
   // The YouTube player. It sits outside #readText because moving or redrawing an
@@ -1912,13 +1914,21 @@
     }
   }
 
-  function defaultVia(v) { return (v.eval && v.eval.consumed_via) || (opened.includes(v.id) ? 'watched' : 'gisted'); }
+  // A done video shows only what is stored; before that, the likely one is pre-pressed.
+  function defaultVia(v) { return (v.eval && v.eval.consumed_via) || (v.watched ? null : opened.includes(v.id) ? 'watched' : 'gisted'); }
+  // Two toggles, one stored word: 'gisted' (read), 'watched', 'both', or null for neither.
+  function viaHas(k) { return via === k || via === 'both'; }
+  function viaToggled(k) {
+    const read = k === 'gisted' ? !viaHas(k) : viaHas('gisted'), seen = k === 'watched' ? !viaHas(k) : viaHas('watched');
+    return read && seen ? 'both' : read ? 'gisted' : seen ? 'watched' : null;
+  }
 
   let via = 'gisted';
+  let edited = false; // the open review was changed since it was opened or finished: Finish lights again
   const viaPicked = new Set(); // chosen by hand: playing the video doesn't change it
   function setVia(next) {
     via = next;
-    $('readScroll').querySelectorAll('[data-via]').forEach(b => b.setAttribute('aria-pressed', b.dataset.via === via));
+    $('readScroll').querySelectorAll('[data-via]').forEach(b => b.setAttribute('aria-pressed', viaHas(b.dataset.via)));
   }
 
   // One score, note or answer, saved on its own: only what was touched goes up, so
@@ -1953,7 +1963,7 @@
       if (--known.waiting === 0) {
         onServer.delete(v.id);
         v.eval = known.eval;
-        if (known.error && selectedId === v.id && v.eval.consumed_via) setVia(v.eval.consumed_via);
+        if (known.error && selectedId === v.id && (v.watched || v.eval.consumed_via)) setVia(defaultVia(v));
         paintScores(v);
         renderFilterRow();
         renderTabs();
@@ -1983,10 +1993,12 @@
     if (saving.has(v.id)) return;
     saving.add(v.id);
     const how = via;
+    if (selectedId === v.id) edited = false; // at the press: a change made while it saves lights Finish again
     setStatus('');
     try {
       if (v.has_gist) {
-        await inTurn(() => post('/api/wl/eval', { video_id: v.id, watched: true, consumed_via: how }));
+        // watched only the first time: the server counts each one as another finish
+        await inTurn(() => post('/api/wl/eval', Object.assign(v.watched ? {} : { watched: true }, { video_id: v.id, consumed_via: how })));
         if (onServer.has(v.id)) onServer.get(v.id).eval.consumed_via = how; // a tap made meanwhile is still on its way
         else v.eval = Object.assign({}, v.eval, { consumed_via: how });
         // Same rule as the server: an earlier guess does not become a verdict.
@@ -1996,6 +2008,7 @@
       }
     } catch (e) {
       saving.delete(v.id);
+      if (selectedId === v.id) { edited = true; renderReview(v); }
       saveFailed(v.id, "Couldn't save: " + e.message + '. Try again.');
       return;
     }
@@ -2004,7 +2017,7 @@
     setStanding(v);
     renderFilterRow();
     renderTabs();
-    if (selectedId === v.id) renderReview(v);
+    if (selectedId === v.id) { if (notes.has(v.id)) edited = true; renderReview(v); } // a note that didn't go up
     renderBoard({ keep: true });
     if (allVideos.filter(x => x.watched).length >= 4) showPlaceToast(v.id); // deep enough for a round to mean something
   }
@@ -2377,6 +2390,7 @@
     if (!v) return;
     if (id !== selectedId) {
       selectedId = id;
+      edited = false;
       via = defaultVia(v);
       renderReader(v);
       $('readScroll').scrollTop = 0;
@@ -2385,6 +2399,7 @@
     if (!open) return;
     noteOpened(id);
     if (!reading()) {
+      if (edited) { edited = false; renderReview(v); } // everything was saved as it was tapped
       feedY = window.scrollY;
       document.body.classList.add('reading');
       $('readScroll').scrollTop = 0;
@@ -2534,7 +2549,7 @@
       '<div class="field"><span>Was the gist enough?</span><div class="pick" role="group" aria-label="Was the gist enough?" data-field="watch_need">' +
       WATCH_NEED_OPTIONS.map(([val, text]) => '<button type="button" data-value="' + val + '" aria-pressed="' + (e.watch_need === val) + '">' + text + '</button>').join('') + '</div></div>' +
       '<div class="field"><span>How did you finish it?</span><div class="pick" role="group" aria-label="How did you finish it?">' +
-      [['gisted', 'Read the gist'], ['watched', 'Watched it'], ['both', 'Both']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + (via === k) + '">' + t + '</button>').join('') + '</div></div>' +
+      [['gisted', 'Read the gist'], ['watched', 'Watched it']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + viaHas(k) + '">' + t + '</button>').join('') + '</div></div>' +
       '<label class="field"><span>Note</span><input type="text" class="evalnote" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc((notes.has(v.id) ? notes.get(v.id).text : e.note) || '') + '"></label>';
   }
   function metersHTML(v) { return ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join(''); }
@@ -2554,10 +2569,11 @@
     const said = [];
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
-    // What is, in words; what a press does, on the button. Never both in one ("Done. Put it back?" read as "finish").
+    // Finish, or once it is logged done and nothing has been touched since, "Finished" with nothing to press (owner).
+    const finishedNow = v.watched && !edited;
     const acts = v.dropped ? '<strong class="state">Hidden: not for me.</strong><button type="button" class="linkbtn" data-action="undrop">Bring it back</button>'
-      : v.watched ? '<strong class="state">Done. Nothing else to press.</strong><button type="button" class="linkbtn quiet" data-action="undone">Mark as not done</button>'
-      : '<button type="button" class="big primary" data-action="done">Mark as done</button><button type="button" class="linkbtn quiet" data-action="drop">Not for me, hide it</button>';
+      : '<button type="button" class="big primary" data-action="done"' + (finishedNow ? ' disabled>✓ Finished' : '>Finish') + '</button>' +
+        (v.watched ? '' : '<button type="button" class="linkbtn quiet" data-action="drop">Not for me, hide it</button>');
     const f = $('review').contains(document.activeElement) ? document.activeElement.dataset : {};
     $('reviewGrade').innerHTML = '<div class="gradehead"><strong>' + (read ? 'Your review' : 'Your guess') + '</strong><span>' + esc(said.join(', ')) + '</span></div>' +
       '<div class="grades" role="group" aria-label="' + (read ? 'Your grade' : 'Your guess') + '">' + gradeButtonsHTML(read && !isOwnVerdict(v) ? null : v.rating) + '</div>';
@@ -2700,16 +2716,18 @@
     if (!v || e.detail > 1) return; // the second half of a double click would undo the first
     saveNote(v.id);
     const grade = e.target.closest('[data-grade]');
-    if (grade) { saveGrade(v.id, grade.getAttribute('aria-pressed') === 'true' ? null : grade.dataset.grade); return; }
+    if (grade) { edited = true; saveGrade(v.id, grade.getAttribute('aria-pressed') === 'true' ? null : grade.dataset.grade); return; }
     const viaBtn = e.target.closest('[data-via]');
     if (viaBtn) {
-      setVia(viaBtn.dataset.via);
+      edited = true;
+      setVia(viaToggled(viaBtn.dataset.via));
       viaPicked.add(v.id);
-      if (v.watched || hasEval(v)) saveScore(v, 'consumed_via', via); // else it goes up with the first score or Done
+      if (v.watched || hasEval(v) || (v.eval && v.eval.consumed_via)) saveScore(v, 'consumed_via', via); // else it goes up with the first score or Finish
       return;
     }
     const pick = e.target.closest('.pick [data-value]');
     if (pick) {
+      edited = true;
       const field = pick.closest('.pick').dataset.field, was = pick.getAttribute('aria-pressed') === 'true';
       saveScore(v, field, was ? null : field === 'watch_need' ? pick.dataset.value : +pick.dataset.value);
       return;
@@ -2722,7 +2740,6 @@
     if (!act) return;
     switch (act.dataset.action) {
       case 'done': saveDone(v); break;
-      case 'undone': markNotDone(v); break;
       case 'drop': setDropped(v, true); break;
       case 'undrop': setDropped(v, false); break;
       case 'queue': toggleQueue(v.id); break;
@@ -2732,7 +2749,10 @@
   });
   $('reader').addEventListener('input', e => {
     const v = selectedId && byId(selectedId);
-    if (v && e.target.classList.contains('evalnote')) { setStatus(''); noteTyped(v, e.target.value); }
+    if (!v || !e.target.classList.contains('evalnote')) return;
+    setStatus('');
+    noteTyped(v, e.target.value);
+    if (!edited) { edited = true; renderReview(v); }
   });
   $('readerBack').addEventListener('click', closeReader);
 
