@@ -1717,18 +1717,6 @@
     return GRADES.map(g => '<button type="button" data-grade="' + g + '" aria-pressed="' + (current === g) + '">' + g + '</button>').join('');
   }
 
-  // A grade or a score after reading means they are done with it (owner, 2026-12-23).
-  function finished(v) {
-    if (v.watched) return;
-    v.watched = true;
-    v.dropped = false;
-    setStanding(v);
-    renderFilterRow();
-    renderTabs();
-    if (selectedId === v.id) renderReview(v);
-    renderBoard({ keep: true });
-  }
-
   async function saveGrade(id, letter) {
     const v = byId(id);
     if (!v) return;
@@ -1744,10 +1732,7 @@
     paint();
     try {
       await post('/api/wl/rate', { video_id: id, rating: letter, user_score: v.user_score, stage: v.stage });
-      if (letter && stage === 'post') {
-        finished(v);
-        if (how) saveScore(v, 'consumed_via', how, how); // the grade finishes it, so what shows pressed is saved too
-      }
+      if (letter && how) saveScore(v, 'consumed_via', how, how); // what shows pressed is saved along with the grade
     } catch (e) {
       Object.assign(v, before);
       paint();
@@ -1813,7 +1798,7 @@
     if (saved === 'watched' || saved === 'both') return;
     saveNote(id); // typed before it played
     setVia(saved === 'gisted' ? 'both' : 'watched');
-    if (hasEval(v)) saveScore(v, 'consumed_via', via); // the scores went up as "read"
+    if (hasEval(v) || saved) saveScore(v, 'consumed_via', via); // the scores or the grade went up as "read"
   }
 
   // The YouTube player. It sits outside #readText because moving or redrawing an
@@ -1954,7 +1939,6 @@
       try {
         await post('/api/wl/eval', Object.assign({ video_id: v.id }, sent));
         Object.assign(known.eval, sent);
-        if (value != null && ['enjoyment', 'interest', 'utility'].includes(field)) { v.watched = true; setStanding(v); } // as the server does
       } catch (e) {
         known.error = "Couldn't save that: " + e.message + '. Try again.';
         // A note goes up again with the next tap, unless a newer one took its place.

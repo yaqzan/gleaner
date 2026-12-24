@@ -327,8 +327,8 @@ _WL_STAGE_VALUES = {"pre", "post"}
 _WL_EDITABLE_FIELDS = ("rating", "mode", "stage", "watched", "dropped", "user_score")
 _WL_WATCH_NEED_VALUES = {"gist-was-enough", "watch-added", "watch-essential"}
 _WL_EVAL_STAR_FIELDS = ("enjoyment", "interest", "utility")
-# consumed_via (increment 16): "watched"|"gisted"|"both"|None - HOW an eval's auto-
-# watched:true came about. Part of the same store/endpoint as the star
+# consumed_via (increment 16): "watched"|"gisted"|"both"|None - how they took the video
+# in (the review's two toggles). Part of the same store/endpoint as the star
 # fields, not a separate concept.
 _WL_CONSUMED_VIA_VALUES = {"watched", "gisted", "both"}
 _WL_EVAL_EDITABLE_FIELDS = _WL_EVAL_STAR_FIELDS + ("watch_need", "note", "consumed_via")
@@ -1151,9 +1151,9 @@ class _WlEvalBody(BaseModel):
     utility: float | None = None
     watch_need: str | None = None
     note: str | None = None
-    # Increment 15 (watched decoupling): saving an eval auto-marks the video
-    # consumed. Sent in the SAME request as the eval fields (one round trip,
-    # two stores updated together) rather than a follow-up /api/wl/rate call.
+    # watched:true is the Finish button; saving an eval alone never marks it done.
+    # Sent in the SAME request as the eval fields (one round trip, two stores
+    # updated together) rather than a follow-up /api/wl/rate call.
     # Set-only by design - only True does anything below; this endpoint never
     # CLEARS watched (that stays the scorecard's separate "mark consumed"
     # toggle's job, via the existing /api/wl/rate watched field).
@@ -1373,8 +1373,6 @@ def wl_rate(body: _WlRateBody):
                 entry["pre_user_score"] = entry["user_score"]
         for field in present:
             _wl_set_or_clear(entry, field, getattr(body, field))
-        if body.stage == "post" and body.rating:
-            entry["watched"] = True  # a grade after reading finishes it (owner, 2026-12-23)
         if entry.get("watched"):
             entry.pop("dropped", None)  # a stale tab can send either; finished wins
         if any(f in entry for f in _WL_EDITABLE_FIELDS + ("pre_rating",)):
@@ -1468,12 +1466,12 @@ def wl_eval(body: _WlEvalBody):
             evals.pop(vid, None)
         _wl_write_evals(evals)
 
-    # Auto-consume: mirrors /api/wl/rate's own merge pattern (re-read under
+    # Only watched:true (the Finish button) marks it done, never a score or a grade (owner, 2026-12-24).
+    # Mirrors /api/wl/rate's own merge pattern (re-read under
     # lock right before merging, since production may write ratings.json
     # concurrently) but inline here so the client's one eval-save request
     # updates both stores.
-    scored = any(getattr(body, f) is not None for f in _WL_EVAL_STAR_FIELDS if f in fields_set)
-    if scored or ("watched" in fields_set and body.watched is True):
+    if "watched" in fields_set and body.watched is True:
         _note_event(vid, "finished")
         with _wl_ratings_lock:
             ratings = _wl_load_ratings()

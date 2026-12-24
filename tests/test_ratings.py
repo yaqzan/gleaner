@@ -46,5 +46,15 @@ class TestGuessSurvivesVerdict(unittest.TestCase):
             self.assertEqual(self.entry()["pre_rating"], "A")
 
 
+    def test_only_finish_marks_done(self):
+        """Rule (owner, 2026-12-24): a grade or a score is saved, but only Finish marks the video done
+        (done also lines it up to leave YouTube's Watch Later)."""
+        server.wl_rate(server._WlRateBody(video_id=VID, rating="A", user_score=70, stage="post"))
+        server.wl_eval(server._WlEvalBody(video_id=VID, utility=5, consumed_via="both"))
+        self.assertNotIn("watched", self.entry())
+        server.wl_eval(server._WlEvalBody(video_id=VID, watched=True, consumed_via="both"))
+        self.assertTrue(self.entry()["watched"])
+
+
 if __name__ == "__main__":
     unittest.main()

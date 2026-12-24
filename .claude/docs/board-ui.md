@@ -84,7 +84,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
 Pages of their own that hide the list; opening a video from one shows the reader as usual, with the page's videos as Up next.
 
 - **Clear out** opens with a review list while there is one (`wl/review.json`, by hand; used once, for the July ratings):
-  Watched / Still want it / Not for me; reading and grading one answers it too.
+  Watched / Still want it / Not for me; finishing one answers it too.
 - Then, every video marked watched or "Not for me" that YouTube's Watch Later still has (`leaving:
   staged`). **Nothing is removed before the owner says Remove for it** (owner: "I have to confirm those"); how it then
   happens: watch-later.md "Taking videos off YouTube's list". Undo, "Don't remove" and un-marking all take it back.
@@ -157,13 +157,13 @@ needed"). No YouTube button either: the player has its own link.
   from the card tick, shows no toggle pressed and can land there when scored).
   Scores go up one after the other, so a quick second tap wins. When the last is answered the page shows what
   the server has (`onServer`): rolling back tap by tap restored a value that was never saved.
-- A grade after reading saves the pressed `consumed_via` too: what shows as picked is what is stored.
+- A grade saves the pressed `consumed_via` too: what shows as picked is what is stored.
 - `consumed_via` (`gisted`, `watched`, `both` for the two toggles together, or null) starts as `watched` if it was
   played here in this browser, else `gisted`; a done video shows only what is stored; "How did you finish
   it?" changes it, and saves once there is a score or it is done. Playing after scoring still turns "Watched it" on,
   unless the toggles were touched by hand.
-- **Finish** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. **A grade or a score
-  after reading marks it done too** (owner, 2026-12-23), on the server as well; a guess before reading does not.
+- **Finish** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. **Only Finish marks it done** (owner, 2026-12-24, replacing "a grade or score marks it done"): a grade or a
+  score saves at once but leaves the video unfinished, here and on the server. The tick on a card still does too.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
   seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
   Compare. The "not for me" filter shows them, each with "Bring it back"; searching its link finds one too.
