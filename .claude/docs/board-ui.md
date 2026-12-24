@@ -24,12 +24,13 @@ is very wide, so a column narrower than what it sits under or in must be centred
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
-- **Parts worth watching** (owner, 2026-12-22): when a gist names them (`watch_parts`; from funnel 3 on any video, as what the
-  summary left out, listed under it too), a bar
+- **Parts worth watching** (owner, 2026-12-22): when a gist names them (`watch_parts`), a bar
   under the player shows the whole video with those parts lit, and the same ranges in the gist text are buttons. A click
   plays the part and pauses at its end (`followPart`, from the player's own time reports). Playing a part doesn't count as
   watching; playing on past it does. The server drops parts outside the video, overlapping or over half of it
   (`rundown/gistparts.py`), and a range in the text without a part stays plain text. The card only lights both numbers.
+  **Nothing to see, nothing to play** (owner, 2026-12-24: "we should only include what is actually worth seeing"): a
+  video whose `watch_need` is `unnecessary` shows no bar, no rows and no stills, whatever its file lists.
 - Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: dragging needs one column.
 
 ## Look
@@ -138,9 +139,9 @@ Claude's own score are only in the tooltip of the channel line.
 Serif 4, a larger opening paragraph, the paragraph from beyond the video ("One more thing" in the files) on its own ground with three dots and
 its own headline (`**One more thing: <headline>**`; owner: "I dont think it should be called one more thing", then "I like
 its own headline"; one not written yet shows only the dots), parts to watch as rows at the end
-(left out when the video is gone). `setStory` arranges what `renderMarkdown` made; apart from the two headings it changes no word;
+(left out when the video is gone or `unnecessary`). `setStory` arranges what `renderMarkdown` made; apart from the two headings it changes no word;
 `shortParagraphs` cuts a paragraph over 85 words in two at a sentence end (checked on all 2,319).
-**Stills:** YouTube keeps a frame at about 1/4, 1/2 and 3/4 of every video (`maxres1-3.jpg`, else `hq1-3.jpg`; a missing size
+**Stills** (not on `unnecessary` or gone videos): YouTube keeps a frame at about 1/4, 1/2 and 3/4 of every video (`maxres1-3.jpg`, else `hq1-3.jpg`; a missing size
 comes back as a tiny grey picture, not an error). "Play from" plays on without a stop, so 30 seconds of it counts as watched (a video under two
 minutes ends first and doesn't).
 

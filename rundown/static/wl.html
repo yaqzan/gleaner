@@ -1868,8 +1868,7 @@
     });
     gap(v.duration_s);
     const min = Math.max(1, Math.round(parts.reduce((n, p) => n + p.end - p.start, 0) / 60));
-    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">' +
-      (v.post.watch_need === 'unnecessary' ? 'If you want more: ' : 'Worth watching: ') +
+    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">Worth watching: ' +
       (parts.length === 1 ? '1 part' : parts.length + ' parts') + ', ' + min + ' min. The gist covers the rest.</span>';
   }
   function partRange(p) { return fmtLength(p.start) + ' to ' + fmtLength(p.end); }
@@ -2660,8 +2659,8 @@
     return md.split(/\n{2,}/).map(cut).join('\n\n');
   }
 
-  // The rendered gist, laid out: opening larger, three stills between the paragraphs, "One more thing" on its own
-  // ground, and the parts to watch as rows at the end. The words are the file's.
+  // The rendered gist, laid out: opening larger, "One more thing" on its own ground and, where there is something
+  // to see, three stills between the paragraphs and the parts to watch as rows at the end. The words are the file's.
   function setStory(box, v) {
     const heads = [...box.querySelectorAll('h3')], find = re => heads.find(h => re.test(h.textContent.trim()));
     const under = h => { const out = []; for (let n = h && h.nextElementSibling; n && n.tagName !== 'H3'; n = n.nextElementSibling) out.push(n); return out; };
@@ -2680,7 +2679,9 @@
       if (/^sources?:/i.test(last.textContent)) last.className = 'sources';
       box.append(s);
     }
-    if (see && !isGone(v)) { // gone from YouTube: nothing left to see
+    // Gone from YouTube, or judged to show nothing: no parts and no stills.
+    const nothing = isGone(v) || !!(v.post && v.post.watch_need === 'unnecessary');
+    if (see && !nothing) {
       see.firstElementChild.textContent = mustWatch(v) ? 'If you only watch some of it' : 'If you want to see it';
       see.querySelectorAll('li').forEach(li => {
         const chip = li.querySelector('.partchip'), rest = document.createElement('div');
@@ -2695,7 +2696,7 @@
       });
       box.append(see);
     }
-    if (!isGone(v) && v.duration_s > 0) [1, 2, 3].map(k => [k, Math.floor(text.length * k / 4)])
+    if (!nothing && v.duration_s > 0) [1, 2, 3].map(k => [k, Math.floor(text.length * k / 4)])
       .filter(([, at], i, all) => at > 0 && all.findIndex(x => x[1] === at) === i).forEach(([k, at]) => text[at - 1].after(stillEl(v, k)));
   }
 

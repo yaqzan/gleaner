@@ -104,7 +104,7 @@ The funnel (2026-12-23). `--saved` (the catch-up, daily 5:30 "Rundown Gists" tas
 | Write the summary | Opus 4.6 | `summary.md`, `{words}` from the transcript's length |
 | Check it against the transcript, fix misheard names | Sonnet | `CHECK` in the script; code swaps the quotes |
 | Worth watching, scores, does the title deliver | Opus | `verdict.md` + taste.md + channels.md + cover and three frames |
-| Parts the summary left out | Opus | `parts.md` |
+| Parts worth seeing (skipped when `unnecessary`; none is a fine answer) | Opus | `parts.md` + `watch_why`, cover and frames |
 | One paragraph from beyond the video | Opus 4.6, web search | `take.md`, sources listed, may be empty |
 | The line under the title (`expect`) | Opus | `subtitle.md`, ten videos per call so no two are alike |
 | A headline over that paragraph | Opus, then Sonnet checks it (about 1 in 50 overreached) | `headline.md`, twenty per call; `--heads` writes any that are missing |

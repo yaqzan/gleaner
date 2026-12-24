@@ -11,7 +11,7 @@ Without --apply it only lists. For each video:
   1. write    rundown/prompts/summary.md, to a length that follows the transcript's
   2. check    the text against the transcript, and names the captions misheard
   3. judge    verdict.md: worth watching, scores, whether the title delivers (sees the cover and three frames)
-  4. add      parts.md: what the summary left out; take.md: one short paragraph from beyond the video
+  4. add      parts.md: what is worth seeing, only where step 3 found something is; take.md: one short paragraph from beyond the video
   5. name     subtitle.md: the line under the title, about ten videos at a time so no two are built alike;
               headline.md: a few words over the paragraph of step 4, twenty at a time
 The briefs were settled with the owner in blind rounds (wl/prose/style.md). Keep them short.
@@ -196,13 +196,14 @@ def check(text: str, source: str, says: list) -> str:
     return text
 
 
-def choose_parts(source: str, text: str, row: dict) -> list[dict]:
+def choose_parts(source: str, text: str, row: dict, verdict: dict, shots: list[bytes]) -> list[dict]:
+    """The stretches worth seeing. None where the verdict found nothing to see (owner, 2026-12-24)."""
     length = float(row.get("duration_s") or 0)
-    if length < 180:
+    if length < 180 or verdict["watch_need"] == "unnecessary":
         return []
     raw = ask(_prompt("parts.md"), f"===== TRANSCRIPT, WITH TIMES =====\n\n{with_times(source, row)}\n\n"
-              f"===== SUMMARY HE READ =====\n\n{text}",
-              _object(parts=_list(start=TEXT, end=TEXT, title=TEXT, why=TEXT)), JUDGE)["parts"]
+              f"===== SUMMARY HE READ =====\n\n{text}\n\n===== WORTH SEEING =====\n\n{verdict['watch_why']}",
+              _object(parts=_list(start=TEXT, end=TEXT, title=TEXT, why=TEXT)), JUDGE, shots)["parts"]
     kept, spent = [], 0
     for p in raw:
         start, end = seconds(p["start"]), seconds(p["end"])
@@ -244,11 +245,12 @@ def make(video_id: str, row: dict, judge: str) -> dict:
     if len(text.split()) < words * 0.4 or "```" in text or re.search(r"^(#|- |\d+\. )", text, re.M):
         raise ValueError(f"not a summary: {len(text.split())} words, {text[:80]!r}")
     both = f"===== TRANSCRIPT =====\n\n{source}\n\n===== SUMMARY =====\n\n{text}"
-    with ThreadPoolExecutor(3) as pool:
-        verdict = pool.submit(ask, judge, both, VERDICT, JUDGE, pictures(video_id))
-        parts = pool.submit(choose_parts, source, text, row)
+    shots = pictures(video_id)
+    with ThreadPoolExecutor(1) as pool:
         take = pool.submit(add_take, row["title"], source, text)
-        return {"id": video_id, "row": row, "text": text, "verdict": verdict.result(), "parts": parts.result(),
+        verdict = ask(judge, both, VERDICT, JUDGE, shots)
+        parts = choose_parts(source, text, row, verdict, shots)
+        return {"id": video_id, "row": row, "text": text, "verdict": verdict, "parts": parts,
                 "take": take.result(), "says": says}
 
 
