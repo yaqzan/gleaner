@@ -109,7 +109,10 @@ a call, the newest 300 at most, so a paste or share is tagged with its summary a
 the summaries and never writes over an entry (`tests/test_tags.py`), so tags changed by hand stay; delete a video's line
 (if it is the last one, the comma above it too: a file that doesn't parse shows no tags and stops tagging) to have it
 tagged again. `--tags --apply` tags everything untagged (the library took 71 s). A new tag in the list reaches
-only videos tagged after it. `topics.json`, `topics-none.json` and `areas.json` are the one-topic scheme this replaced:
+only videos tagged after it. **To give the library a tag added later** (done once, 2026-12-25): back up `tags.json`,
+judge each video on its summary and what is known of the channel, not on keywords (a short line each first, the full
+summary for the likely ones, then channel and title again for the rest), and only append to entries, so the first tag
+stays put. Give it an icon in `tag-icons.json`. `topics.json`, `topics-none.json` and `areas.json` are the one-topic scheme this replaced:
 nothing reads them.
 
 Per video, all through `claude -p` with no settings, no MCP and an empty folder:

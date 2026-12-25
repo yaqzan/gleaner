@@ -111,7 +111,7 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
   the top half; after an answer the page scrolls back to the question, because that half grew.
 - **Topics are tags** (owner, 2026-12-24: "because there's so much overlap ... why dont we use tags instead?"). A fixed
-  list of 53, picked from the library and approved by the owner (`wl/tag-list.json`, shelf -> tag -> what it covers;
+  list of 54, picked from the library and approved by the owner (`wl/tag-list.json`, shelf -> tag -> what it covers;
   change it only on their word); each video carries every tag that fits, main one first (`wl/tags.json`, made by
   title: watch-later.md "Summaries"). The page still says "topic". Cards on the list's shelves, the fullest first; a video
   counts under each of its tags and once in the total; a tag on no shelf goes under "Other topics", videos with none under
