@@ -24,9 +24,7 @@ watch-later.md "Data location".
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
   look, grade boxes, reader, Compare mode, deploy/verify rules.
 - [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube extension (`extension/`): the button and the Watch Later sync, how it reaches the server, how to test it.
-- Elo scorer provenance: ported from
-  `C:\Development\Archivist\.claude\docs\face-rank-elo.md` — read it before
-  touching `rundown/recelo.py`; its "don't silently revert" lessons apply here.
+- Elo scorer: read the docstring of `rundown/recelo.py` before touching it; its CRITICAL rules are constraints.
 - [ops/windows/README.md](ops/windows/README.md) — watchdog + tunnel setup.
 - [INSTALL.md](INSTALL.md), [extension/README.md](extension/README.md), README — for people and agents who install it. A
   changed command, port, check or setting changes there too. Pictures in `docs/` show the sample list only, never `wl/`.
@@ -96,7 +94,7 @@ watch-later.md "Data location".
 - `scripts/gist_write.py` — summaries through `claude -p`; `rundown/summarize.py` runs it on a pasted or shared link,
   the "Rundown Gists" task daily on what that missed; each run also tags new videos.
 - `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce
-  Worth-Elo scorer (Archivist port).
+  Worth-Elo scorer.
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).
 
 ## Keeping these docs honest

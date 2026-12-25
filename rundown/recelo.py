@@ -1,10 +1,8 @@
 """Batch Bradley-Terry / Plackett-Luce scorer for the video rec-comparison engine.
 
-Ported from Archivist's face-rank system (`archiver/local_tube/face_rank.py`,
-see `C:\\Development\\Archivist\\.claude\\docs\\face-rank-elo.md` for the full
-design rationale) - a batch MAP fit over the *entire* comparison history,
-re-run after every submission, in place of an online ELO update rule. Three
-reasons this is better than online ELO, none of which is raw accuracy:
+A batch MAP fit over the *entire* comparison history, re-run after every
+submission, in place of an online ELO update rule. Three reasons this is
+better than online ELO, none of which is raw accuracy:
 
   1. **Order independence.** Online ELO's answer depends on the sequence
      comparisons happened to arrive in. A batch fit doesn't.
@@ -21,29 +19,26 @@ Each video has a latent quality `theta` in logit units:
     P(i best of set S) = exp(theta_i) / sum_{j in S} exp(theta_j)   (Plackett-Luce)
 
 A tie contributes half a win in each direction. The prior is Gaussian, centred
-on a per-video SEED (see `seed_elo` below - this is the one substantive
-adaptation from Archivist, which seeds from a stored 1-5 face rank; Rundown has
-no such fixed rank, so the seed is derived from whatever real signal already
-exists for the video):
+on a per-video SEED (see `seed_elo` below). A video has no fixed rank to start
+from, so the seed is derived from whatever real signal already exists for it:
 
     theta_i ~ N(elo_to_logit(seed_elo_i), PRIOR_SD^2)
 
 so a video with no comparisons keeps exactly its seed, and the fit can never
 do worse than the pre-comparison estimate already on file.
 
-PRIOR_SD is 0.6 logit here (looser than Archivist's 0.45) - Rundown's seeds are
-weaker guesses (a self-reported average, a predicted trio, or a coarse grade
-band) than Archivist's curated face ranks, so the prior should let evidence
-override them faster.
+PRIOR_SD is a loose 0.6 logit because the seeds are weak guesses (a
+self-reported average, a predicted trio, or a coarse grade band), so the prior
+should let evidence override them quickly.
 
 Optimiser
 ---------
-Diagonal-Newton (Jacobi) ascent - see `fit_scores`. Unmodified from the
-source: the Gaussian prior keeps the objective strongly concave, so the
+Diagonal-Newton (Jacobi) ascent - see `fit_scores`.
+The Gaussian prior keeps the objective strongly concave, so the
 diagonal Hessian is bounded away from zero and the step is always
 well-defined. The same diagonal gives the posterior SD for free.
 
-CRITICAL, pinned from the source doc - do not silently revert either of these:
+CRITICAL - do not silently revert either of these:
 
   * The scorer must NEVER treat a stored ranking round's pairwise rows as
     independent duels. A round is stored as EVERY pair in the set (C(n,2)
@@ -73,9 +68,7 @@ ELO_PER_LOGIT = 400.0 / math.log(10.0)  # 173.72
 ELO_BASE = 1000.0
 DEFAULT_SEED_ELO = 1000.0
 
-# Prior SD in logit units. Archivist's face-rank prior (0.45) is a curated,
-# human-assigned tier - a comparatively strong signal. Rundown's seed is
-# whichever of three progressively weaker signals is available (see
+# Prior SD in logit units. The seed is whichever of three progressively weaker signals is available (see
 # seed_elo_for_video in server.py): a real self-reported average, a
 # calibrated prediction, or a coarse pre-grade band midpoint. A looser prior
 # lets the comparison evidence override a weak guess faster.
@@ -88,16 +81,13 @@ _DAMPING = 0.9  # under-relax the Newton step; diagonal-Newton ignores
 
 Fit = namedtuple('Fit', 'scores sigmas iterations converged')
 
-# Ordinal band map for select_set's tier-fence/boundary-bias logic (Rundown's
-# equivalent of Archivist's stored 1-5 face rank) - the discrete S/A/B/C/D
-# grade bands already in use elsewhere in this codebase (rundown/static/wl.html
+# Ordinal band map for select_set's tier-fence/boundary-bias logic - the
+# discrete S/A/B/C/D grade bands already in use elsewhere in this codebase (rundown/static/wl.html
 # GRADE_ORDER), reused here rather than inventing a parallel concept.
 BAND_ORDER = {'D': 1, 'C': 2, 'B': 3, 'A': 4, 'S': 5}
 
 # Increment 19 item 3's spot-check trickle needs "how close is this video to
-# a band boundary" - the same question Archivist's tier_bounds/boundary_margin
-# answer for face tiers, ported here now that Rundown has a real use for it
-# (deliberately left out of the initial port, since nothing needed it yet). Same 100-Elo-apart
+# a band boundary" (tier_bounds/boundary_margin). Same 100-Elo-apart
 # spacing as the display ladder (seed_from_1to5/seed_from_0to100 span
 # 800-1200 too), so a band's bounds sit exactly midway to its neighbours.
 BAND_SEED_ELO = {'D': 800.0, 'C': 900.0, 'B': 1000.0, 'A': 1100.0, 'S': 1200.0}
@@ -397,8 +387,7 @@ def select_set(candidates, size=6, rng=None, boundary_bias=0.65, priority=None, 
     eligible = eligible[eligible != anchor]
 
     chosen = [anchor]
-    # Fractional boundary quota (not rounded - see select_set's Archivist
-    # source doc: rounding this makes a 2-item set ALWAYS cross-band, which
+    # Fractional boundary quota (not rounded: rounding this makes a 2-item set ALWAYS cross-band, which
     # over-corrects as badly as never crossing at all).
     raw = (size - 1) * boundary_bias
     n_boundary = int(raw) + (1 if rng.random() < (raw - int(raw)) else 0)

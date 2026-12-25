@@ -1376,8 +1376,8 @@
 
   // -- Compare mode --------------------------------------------------------------
   // Ranking UI for the rec-elo engine (rundown/recelo.py): rail (in-progress
-  // ranking) + pool (unranked). Placement semantics are Archivist's
-  // EloGridCompare: click = place, Shift/Ctrl-click = tie with the OPEN group
+  // ranking) + pool (unranked). Placement:
+  // click = place, Shift/Ctrl-click = tie with the OPEN group
   // (NOT the previously placed item), drag onto a tier to tie or a gap to insert.
   let compareModeActive = false;
   let comparePool = [];             // videos not yet placed, this round
@@ -1386,7 +1386,7 @@
   let compareHistory = [];          // snapshots for Backspace (in-progress placements only)
   let comparePoolSize = 0;          // total consumed pool size, last fetched
   let compareInsufficient = false;
-  // Double-submit guard - THE reason Compare got its own pass: an earlier system (Archivist)
+  // Double-submit guard - THE reason Compare got its own pass: an earlier version
   // auto-submitted from a "watch all placed" EFFECT, and a window between
   // "submitting done" and "next set landed" let it refire and double-record
   // every round). Synchronous: checked+set before any await, released ONLY

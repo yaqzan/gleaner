@@ -489,8 +489,8 @@ def _wl_write_queue(data: dict) -> None:
 
 # -- rec-elo state (increment 18b) -------------------------------------------
 # rec-matches.jsonl: append-only, one row per PAIRWISE comparison - a ranking
-# round of n videos (with ties) writes C(n,2) rows sharing one set_id, exactly
-# mirroring Archivist's face-rank storage (see rundown/recelo.py's docstring).
+# round of n videos (with ties) writes C(n,2) rows sharing one set_id, see
+# rundown/recelo.py's docstring for how they must be scored.
 # Reconstructing the weak ordering from these rows (recelo.tiers_from_pairs)
 # rather than storing a tier column keeps the pairwise rows the single source
 # of truth, so undoing/editing one round needs no separate cache to keep in
@@ -780,8 +780,7 @@ def _wl_load_gist_posts() -> dict[str, dict]:
 def _wl_effective_grade_row(grade, has_gist, post, rating):
     """Mirrors wl.html's effectiveGrade/agentGrade: user rating wins, else
     post-gist verdict, else pre-gist tiers.csv grade. Used as the discrete
-    S/A/B/C/D BAND for rec-elo's select_set fencing (recelo.BAND_ORDER) -
-    Rundown's equivalent of Archivist's stored 1-5 face rank."""
+    S/A/B/C/D BAND for rec-elo's select_set fencing (recelo.BAND_ORDER)."""
     if rating:
         return rating
     if has_gist and post and post.get("grade"):
@@ -792,9 +791,8 @@ def _wl_effective_grade_row(grade, has_gist, post, rating):
 def _wl_rec_seed_elo(eval_obj, post, effective_grade):
     """Prior seed for the rec-elo fit (recelo.PRIOR_SD centres on this): a
     real eval average, else a calibrated predicted-trio average, else the
-    pre-grade band midpoint, else neutral - see rundown/recelo.py's docstring
-    for why this is continuous where Archivist's face-rank seed is a
-    discrete lookup. Also used as the fallback DISPLAY value (see
+    pre-grade band midpoint, else neutral - see rundown/recelo.py's docstring.
+    Also used as the fallback DISPLAY value (see
     _wl_build_payload) for a consumed video no fit has processed yet -
     exactly what fit_scores would give it anyway (a video with zero
     comparisons lands exactly on its seed)."""
@@ -860,11 +858,10 @@ def _wl_rec_match_counts() -> dict[str, int]:
     return counts
 
 
-# Anchor priority for rank-set selection (increment 19 item 3), ported from
-# Archivist's _audit_priority lesson (face-rank-elo.md: "Pool membership
-# alone does NOT steer selection... sigma cannot discriminate" on a thin
-# corpus - a video with 0 rounds and one with 3 differ by ~1 Elo of posterior
-# width, so an explicit priority signal is required or the boundary-hunting
+# Anchor priority for rank-set selection (increment 19 item 3). Pool
+# membership alone does NOT steer selection, and sigma cannot discriminate on
+# a thin corpus (a video with 0 rounds and one with 3 differ by ~1 Elo of posterior
+# width), so an explicit priority signal is required or the boundary-hunting
 # fill logic over-picks already-served videos). Three tiers, STRICTLY
 # ordered by priority value (recelo.PRIORITY_WEIGHT=250 per point, so even
 # the smallest gap here - 2.0 vs 1.0 vs 0.5 vs 0.0 - dwarfs any real sigma
@@ -873,8 +870,7 @@ def _wl_rec_match_counts() -> dict[str, int]:
 #   (b) matches>0 but sigma still above the settle threshold ("unsettled").
 #   (c) a small 12% trickle of already-SETTLED videos, drawn from those
 #       sitting closest to their own band boundary - keeps a settled video
-#       from becoming permanently unfalsifiable, same reasoning as
-#       Archivist's own spot-check.
+#       from becoming permanently unfalsifiable.
 _WL_REC_SETTLE_THRESHOLD = 0.85 * recelo.PRIOR_SD * recelo.ELO_PER_LOGIT  # ~88.6 Elo
 _WL_REC_SPOT_CHECK_RATE = 0.12
 _WL_REC_PRIORITY_UNPLACED = 2.0
@@ -1758,7 +1754,7 @@ def wl_rank_set_result(body: _WlRankSetResultBody):
 def wl_rank_set_undo(body: _WlRankSetUndoBody):
     """Drops one previously-submitted round entirely (increment 18b item 3's
     'Z' shortcut) and refits. Not partial - a ranking round is one atomic
-    judgement, same principle Archivist's own set-aware undo uses."""
+    judgement."""
     with _wl_rec_lock:
         removed = _wl_rec_matches_delete_set(body.set_id)
         if not removed:

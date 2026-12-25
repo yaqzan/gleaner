@@ -252,8 +252,8 @@ bracket at 1 or more; calendar months gave "0mo", and a 12-month gate gives "0y"
 Blind cards (thumb, title, channel; no grades, they anchor). Rail left, pool right. Click = place;
 Shift/Ctrl-click = tie with the OPEN group (grouping applies to the clicks you make, not the
 last-placed item); drag to tie or insert; Backspace/S/Z. Auto-submit is an event with a synchronous
-submit lock released only after the next set lands. The double-submit bug it prevents is in the
-Archivist doc; never reintroduce it. Set priority: unplaced, then high sigma, then a 12% spot check.
+submit lock released only after the next set lands. It prevents a double submit that recorded every
+round twice (comment at `compareSubmitLock`); never reintroduce it. Set priority: unplaced, then high sigma, then a 12% spot check.
 
 ## Server surface (rundown/server.py)
 

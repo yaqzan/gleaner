@@ -215,7 +215,7 @@ Which video said what comes from the reading, never from the joining step.
 - `rundown/recelo.py`: batch Bradley-Terry MAP + Plackett-Luce set
   decomposition, sigma posterior, priors seeded from evals→predictions→bands
   on an 800–1200 ladder (PRIOR_SD 0.6 logit). NEVER score a ranking set's
-  stored pairs as independent duels — see the Archivist doc for why.
+  stored pairs as independent duels — see `recelo.py`'s docstring for why.
 - Endpoints: GET /api/wl/rank-set (consumed-only pool, uncertainty-anchored,
   boundary-bias 0.65, ±1 band fence), POST rank-set-result (C(n,2) rows,
   full-history refit), POST rank-set-undo (drops whole set).

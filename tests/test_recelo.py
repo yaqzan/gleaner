@@ -1,24 +1,11 @@
-"""Unit tests for rundown/recelo.py - ported from Archivist's pure-math scorer
-tests (archiver/tests/face_rank_test.py), adapted for recelo's actual API
-(explicit continuous `seeds` rather than a discrete 1-5 `faces` lookup - see
-recelo.py's own docstring for why Rundown's seeding is continuous where
-Archivist's is a curated discrete tier) and for unittest rather than pytest -
-this project's documented test command is `unittest discover tests`
-(CLAUDE.md) and pytest is not among its dependencies; adding it wasn't part
-of the increment 18 ask (only numpy was), so these are unittest.TestCase
-methods rather than bare pytest-style asserts, same intent/assertions either
-way.
+"""Unit tests for rundown/recelo.py. unittest rather than pytest: the documented
+test command is `unittest discover tests` and pytest is not a dependency.
 
 Pure-math tests - no DB, no fixtures, no server. Everything here is about the
 estimator behaving sanely under conditions the live system will actually hit.
 
-tier_bounds/boundary_margin were initially scoped OUT (see the increment 18
-report) since nothing needed "how far is this video from a band boundary"
-yet - increment 19's spot-check trickle (server.py's rank-set priority
-computation) does, so they're ported now (untested here since the 2026-12-21 trim).
-Archivist's is_contested/is_settled and the rest of ITS audit-mode surface
-(reviewing whether pre-existing tier LABELS are wrong) still has no Rundown
-equivalent and stays out - a different question from "place this video".
+tier_bounds/boundary_margin (used by server.py's rank-set priority) are untested
+here since the 2026-12-21 trim.
 """
 
 import unittest
