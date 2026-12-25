@@ -30,6 +30,7 @@ watch-later.md "Data location".
 - [ops/windows/README.md](ops/windows/README.md) — watchdog + tunnel setup.
 - [INSTALL.md](INSTALL.md), [extension/README.md](extension/README.md), README — for people and agents who install it. A
   changed command, port, check or setting changes there too. Pictures in `docs/` show the sample list only, never `wl/`.
+  Never link the live public address there or on Foyer: anyone who has it can try ids to learn what is in the library.
 
 ## Commands
 
