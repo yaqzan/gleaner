@@ -77,7 +77,7 @@ def _list(**props) -> dict:
 
 TEXT = {"type": "string"}
 VERDICT = _object(
-    watch_need={"enum": ["essential", "adds", "unnecessary"]}, watch_why=TEXT,
+    watch_need={"enum": ["essential", "adds", "unnecessary"]}, watch_why=TEXT, watch_whole={"type": "boolean"},
     post_mode={"enum": ["watch", "either", "gist"]}, post_grade={"enum": ["S", "A", "B", "C", "D"]},
     reader_score=_score(0, 100), claude_interest=_score(1, 5), claude_score=_score(0, 100),
     predicted_user=_object(enjoyment=_score(1, 5), interest=_score(1, 5), utility=_score(1, 5)),
@@ -200,9 +200,9 @@ def check(text: str, source: str, says: list) -> str:
 
 
 def choose_parts(source: str, text: str, row: dict, verdict: dict, shots: list[bytes]) -> list[dict]:
-    """The stretches worth seeing. None where the verdict found nothing to see (owner, 2026-12-24)."""
+    """The stretches worth seeing. None where there is nothing to see, or all of it has to be (owner, 2026-12-24)."""
     length = float(row.get("duration_s") or 0)
-    if length < 180 or verdict["watch_need"] == "unnecessary":
+    if length < 180 or verdict["watch_need"] == "unnecessary" or verdict["watch_whole"]:
         return []
     raw = ask(_prompt("parts.md"), f"===== TRANSCRIPT, WITH TIMES =====\n\n{with_times(source, row)}\n\n"
               f"===== SUMMARY HE READ =====\n\n{text}\n\n===== WORTH SEEING =====\n\n{verdict['watch_why']}",

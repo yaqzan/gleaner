@@ -690,6 +690,7 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "mode": raw.get("post_mode"),
             "watch_need": raw.get("watch_need"),
             "watch_why": watch_why,
+            "watch_whole": raw.get("watch_whole") is True,
             "expect": expect,
             "claude_interest": raw.get("claude_interest"),
             "claude_score": raw.get("claude_score"),
@@ -904,7 +905,7 @@ def _wl_sig() -> tuple:
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "topics.json", _WL_ROOT / "saved.json",
-        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "areas.json",
+        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "areas.json", _WL_ROOT / "watch-whole.json",
     )
     sig = []
     for p in paths:
@@ -924,6 +925,10 @@ def _wl_build_payload() -> dict:
     gist_ids = _wl_dir_ids(_WL_ROOT / "summaries", ".md")
     excerpt_ids = _wl_dir_ids(_WL_ROOT / "excerpts", ".txt")
     gist_posts = _wl_load_gist_posts()
+    try:  # watch-the-whole-thing, for summaries written before the verdict said so: {video id: why}
+        watch_whole = set(json.loads((_WL_ROOT / "watch-whole.json").read_text(encoding="utf-8")))
+    except (FileNotFoundError, json.JSONDecodeError):
+        watch_whole = set()
     queue_data = _wl_load_queue()
     queued_ids = {
         e.get("video_id") for e in queue_data.get("queue", [])
@@ -1018,9 +1023,20 @@ def _wl_build_payload() -> dict:
         if post_for_vid is not None:
             post_for_vid = dict(post_for_vid)
             read_min = post_for_vid.get("read_min")
+            # All of it or nothing: the summary stays, no stretch stands for the video (owner, 2026-12-24).
+            if vid in watch_whole:
+                post_for_vid["watch_whole"] = True
+            if post_for_vid.get("watch_whole"):
+                # What it said under another verdict argues against this one.
+                if post_for_vid.get("watch_need") != "essential":
+                    post_for_vid["verdict_note"] = None
+                if post_for_vid.get("watch_need") == "unnecessary":
+                    post_for_vid["watch_why"] = ""
+                post_for_vid["watch_need"], post_for_vid["mode"] = "essential", "watch"
             post_for_vid["watch_parts"] = (
                 clean_parts(post_for_vid.get("watch_parts"), duration_s)[0]
-                if post_for_vid.get("watch_need") in ("adds", "essential") else []  # else nothing to see
+                if post_for_vid.get("watch_need") in ("adds", "essential")  # else nothing to see
+                and not post_for_vid.get("watch_whole") else []
             )
             post_for_vid["saved_min"] = (
                 max(0, round(duration_s / 60) - read_min)

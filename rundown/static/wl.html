@@ -2758,7 +2758,7 @@
       : !both ? 'Read it' + took(read)
       : read && seen ? '<span>Read ' + read + ' min,</span> <span>watch ' + seen + ' min</span>' : 'Read it, then watch';
     const dots = (watch ? ['watch'] : both ? ['read', 'watch'] : ['read']).map(k => '<span class="wayicon">' + WAY_ICON[k] + '</span>').join('');
-    const short = gone ? 'Gone from YouTube' : watch ? (p.watch_need === 'essential' ? 'Summary isn’t enough' : 'Better watched')
+    const short = gone ? 'Gone from YouTube' : watch ? (p.watch_whole ? 'All of it' : p.watch_need === 'essential' ? 'Summary isn’t enough' : 'Better watched')
       : both ? 'Worth watching too' : 'No need to watch';
     const screen = p.watch_why ? 'On screen: ' + sentence(p.watch_why) : '';
     // then whether it is worth the minutes, which the summaries of long videos say (verdict_note)
@@ -2954,9 +2954,9 @@
       if (/^sources?:/i.test(last.textContent)) last.className = 'sources';
       box.append(s);
     }
-    // Gone from YouTube, or judged to show nothing: no parts and no stills.
+    // Gone from YouTube, or judged to show nothing: no parts and no stills. Watched whole: stills, no parts.
     const nothing = isGone(v) || !!(v.post && v.post.watch_need === 'unnecessary');
-    if (see && !nothing) {
+    if (see && !nothing && !(v.post && v.post.watch_whole)) {
       see.firstElementChild.textContent = mustWatch(v) ? 'If you only watch some of it' : 'If you want to see it';
       see.querySelectorAll('li').forEach(li => {
         const chip = li.querySelector('.partchip'), rest = document.createElement('div');

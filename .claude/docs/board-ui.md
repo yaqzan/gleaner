@@ -31,6 +31,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
   (`rundown/gistparts.py`), and a range in the text without a part stays plain text. The card only lights both numbers.
   **Nothing to see, nothing to play** (owner, 2026-12-24: "we should only include what is actually worth seeing"): a
   video whose `watch_need` is `unnecessary` shows no bar, no rows and no stills, whatever its file lists.
+  **All of it** (owner, 2026-12-24, on a comedy skit: "you have to see all of it"): `watch_whole` videos keep the summary
+  and stills but show no bar and no rows, say "Watch it · All of it" and count as watch in the mode filters. A note or
+  reason written for another verdict is dropped (`server.py`).
 - Done's Enjoy / Learn / Use axes show a **single-column list**, not cards: dragging needs one column.
 
 ## Look

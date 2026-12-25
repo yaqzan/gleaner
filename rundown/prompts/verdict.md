@@ -15,6 +15,12 @@ what is on screen, so look. The cover is an advert: trust the frames over it. Ev
     stock clips, generic or AI-made pictures, game footage behind a voice, or charts a sentence can describe.
   Judge what is there, not how good it looks. Most explainers, news and advice are `unnecessary`. Without pictures,
   judge from the words. `watch_why`: at most 8 words, naming what they would see or feel.
+- `watch_whole`: true when no few stretches can stand for the video, so he has to see all of it, and `watch_need` is then
+  `essential`. That is: comedy (skits, sketches, stand-up, parody and satire, deadpan ones too); sport highlights and film
+  breakdowns; a mystery, horror or internet rabbit-hole story that a narrator builds with sound and pictures, where the
+  dread is the point, however well the facts retell; a video about how an anime, film or game looks and sounds that keeps
+  showing it, however well the ideas summarize; a lesson its animation carries from start to end. False for lists,
+  science documentaries and explainers that can be taken piece by piece, and for talk.
 - `post_mode`: `watch`, `either` or `gist`, in line with `watch_need`.
 - `reader_score` 0 to 100: how good this is for him, now that all of it is known. 50 is the middle of his list, where
   everything interested him once. Weigh how much the subject grips him, then what the video gives for his time. Use the

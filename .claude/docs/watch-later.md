@@ -26,6 +26,7 @@ stage is resumable and rerunnable.
 | tiers.csv | tiering batches + inherit | PRE-gist verdicts: grade S–D, mode watch/either/gist, score, reason, confidence (append-only, last row per id wins) |
 | ratings.json | board | user ratings: rating, mode, stage (when the rating was given: pre = guess, post = verdict), watched, dropped ("Not for me"), user_score, pre_rating/pre_user_score (the guess a verdict replaced) |
 | evals.json | board | post-gist evals: enjoyment/interest/utility (floats 1–5), watch_need, consumed_via watched/gisted/both, note |
+| watch-whole.json | sweeps and the owner's rulings | `{id: why}`: watched whole or not at all (comedy, basketball footage). For summaries from before the verdict set `watch_whole`; the server reads both and then shows no parts |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
 | saved.json | rundown/saved.py | videos added by the share button or a pasted link, and which still owe a transcript |
@@ -169,7 +170,7 @@ Which video said what comes from the reading, never from the joining step.
 - Prompt contract: `rundown/prompts/gist.md`. Output sections TITLE → WATCH
   VERDICT → GIST → TAKEAWAYS → CREDIBILITY → VISUALS AUDIT → CLAUDE'S TAKE →
   RATINGS json (watch_parts, claude_interest 1–5, claude_score 0–100, predicted_user
-  E/I/U, post_grade, post_mode, watch_need + watch_why, expect, purpose,
+  E/I/U, post_grade, post_mode, watch_need + watch_why, watch_whole, expect, purpose,
   visual_reconstructible, confidence).
 - **post supplants pre**: once a gist exists its verdicts replace tiers.csv
   values everywhere (the first guess is in the grade box tooltip).
