@@ -126,10 +126,6 @@
   .tag.lit { background: var(--fill); color: var(--onfill); font-weight: 700; }
   .tag .glyph { width: 13px; height: 9px; }
   .unit { margin-left: -2px; }
-  /* the video's tags, in the free corner of the picture so they add no height: one line, the main one first,
-     cut with an ellipsis. It stops short of the watched button */
-  .vtags { position: absolute; top: 6px; left: 6px; max-width: calc(100% - 58px); height: 21px; padding: 0 6px; border-radius: 5px; background: rgba(0,0,0,.8); color: #F1ECE5; font-size: 12.5px; line-height: 21px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.reading .vtags, .sheet.draggable .vtags { max-width: calc(100% - 12px); } /* no watched button there */
   /* "I've already watched this": there on a touch screen, on hover with a mouse */
   .seen { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #F1ECE5; }
   .seen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -1769,11 +1765,6 @@
     return parts.join(' &middot; ');
   }
 
-  function videoTagsHTML(v, except) { // except: the topic you're in, already the heading
-    const names = esc(v.tags.filter(t => t !== except).join(' · '));
-    return names && '<span class="vtags" title="' + names + '">' + names + '</span>';
-  }
-
   // hqdefault exists for every video; its black bars are cropped by the 16:9 box.
   function thumbUrl(id) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg'; }
   function fmtLength(s) {
@@ -1790,7 +1781,7 @@
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
       '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
-      videoTagsHTML(v, selectedPreset === 'topics' ? topicName : null) + tagsHTML(v) + seenHTML(v) + '</span>' + gradeBoxHTML(v, true) +
+      tagsHTML(v) + seenHTML(v) + '</span>' + gradeBoxHTML(v, true) +
       '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + '</div>' + '</li>';
   }
 

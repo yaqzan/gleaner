@@ -118,10 +118,8 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   "Not sorted yet". A card's picture is an unfinished video it is the main tag of where there is one, never one another
   card already shows. "Find a topic" matches tag and shelf names. **Organising only: no transcript is read** (owner: "arent
   we just organizing the content").
-  **Every video shows its tags, adding no height** (owner, 2026-12-24: "Put the tags somewhere else, have it fit without
-  taking up a row on its own"; a row of labels under the title made Up next a third taller). On a card they sit in the
-  picture's top left corner, one line, main tag first, cut with an ellipsis; on the watch page they end the channel and age
-  line. Not buttons. Inside a topic the cards leave out that topic's own tag. The Clear out lists don't show them.
+  **A video's tags show on its watch page only** (owner, 2026-12-25: "I only meant on the video page itself, we
+  sholdnt show these on the tiles"): they end the channel and age line. No tags on cards, in Up next or in lists.
   **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
   Browser Back or a swipe returns to the shelves at the same place, as do the bar's button and the Topics tab; a reload
