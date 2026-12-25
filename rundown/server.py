@@ -911,8 +911,8 @@ def _wl_sig() -> tuple:
         _WL_ROOT / "index_enriched.csv", _WL_ROOT / "index.csv", _WL_ROOT / "tiers.csv",
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
-        _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "topics.json", _WL_ROOT / "saved.json",
-        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "areas.json", _WL_ROOT / "watch-whole.json",
+        _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "tags.json", _WL_ROOT / "saved.json",
+        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "tag-list.json", _WL_ROOT / "watch-whole.json",
     )
     sig = []
     for p in paths:
@@ -946,19 +946,21 @@ def _wl_build_payload() -> dict:
     rec_elo_map = _wl_load_rec_elo()
     rec_match_counts = _wl_rec_match_counts()
     left = _wl_load_left()
-    going, topics, cleared, off_list, review = {}, {}, {}, set(left), set()
+    going, cleared, off_list, review = {}, {}, set(left), set()
     try:
         off_list |= set(saved.load(_WL_ROOT)["videos"])
         going = leaving.states(_WL_ROOT, ratings, off_list)
-        topics, cleared = leaving.topics(_WL_ROOT), leaving.load(_WL_ROOT, "cleared.json")
+        cleared = leaving.load(_WL_ROOT, "cleared.json")
         review = leaving.to_review(_WL_ROOT)
     except (OSError, ValueError, KeyError) as e:  # a damaged side file must not take the board down
         print(f"clear out not available: {type(e).__name__}: {e}")
+    tags, shelves = {}, {}
     try:
-        areas = leaving.load(_WL_ROOT, "areas.json")  # {shelf: [topic names]} for the Topics tab, by hand
-    except (OSError, ValueError) as e:
-        areas = {}
-        print(f"topic shelves not available: {type(e).__name__}: {e}")
+        tags = leaving.tags(_WL_ROOT)
+        # tag-list.json {shelf: {tag: what it covers}}, by hand: the Topics tab needs the names
+        shelves = {shelf: list(named) for shelf, named in leaving.load(_WL_ROOT, "tag-list.json").items()}
+    except (OSError, ValueError, TypeError, AttributeError) as e:
+        print(f"topics not available: {type(e).__name__}: {e}")
 
     videos = []
     by_status: dict[str, int] = {}
@@ -1091,7 +1093,7 @@ def _wl_build_payload() -> dict:
             # on its way off YouTube's list (leaving.py): "staged" | "confirmed" | "kept" | "removed" | None
             "leaving": going.get(vid),
             "on_list": vid not in off_list and going.get(vid) != "removed",
-            "topic": topics.get(vid),
+            "tags": tags.get(vid, []),
             "review": vid in review,  # still to be gone through (Clear out)
             "hints": row.get("hints") or "",
             # agent verdict (tiers.csv), None until tiering has run for this video
@@ -1142,7 +1144,7 @@ def _wl_build_payload() -> dict:
         # Agent-value breakdowns only - once tiers.csv exists, even a mid-sweep partial file.
         counts["by_grade"] = by_grade
         counts["by_mode"] = by_mode
-    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "areas": areas,
+    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "shelves": shelves,
             "pages": sorted(p.stem for p in (_WL_ROOT / "pages").glob("*.json"))}
 
 
@@ -1760,7 +1762,7 @@ def wl_clear(body: _WlClearBody):
     if body.answer not in leaving.ANSWERS | {None}:
         return JSONResponse({"ok": False, "error": "bad_answer", "message": "answer must be all, best, none or null"},
                             status_code=400)
-    ids = {v["id"] for v in _wl_payload()["videos"] if v["topic"] == body.topic and v["id"] in set(body.ids)}
+    ids = {v["id"] for v in _wl_payload()["videos"] if v["tags"][:1] == [body.topic] and v["id"] in set(body.ids)}
     changed = []
     with _wl_ratings_lock:
         ratings = _wl_load_ratings()
@@ -1786,7 +1788,7 @@ def wl_clear(body: _WlClearBody):
 
 
 def _wl_lean() -> dict[str, float]:
-    return shown.lean(_WL_ROOT, {v["id"]: [f"channel {v['channel']}"] + ([f"topic {v['topic']}"] if v["topic"] else [])
+    return shown.lean(_WL_ROOT, {v["id"]: [f"channel {v['channel']}"] + [f"tag {t}" for t in v["tags"]]
                                  for v in _wl_payload()["videos"]})
 
 

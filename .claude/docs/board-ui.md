@@ -88,7 +88,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
   in 12 is a labelled **wildcard** (a B, or an A or C from a channel with one video here), never in the first three. No
   channel twice within 12. **Shuffle** draws again now, counting today. Tuned on 20-30 simulated days: about 8 S, 3 A, 1 B
   in the top 12, under 1 of them the same as the day before.
-  It **leans** toward channels and topics that get opened, finished and graded well more often than the rest (`shown.lean`, from
+  It **leans** toward channels and tags (a video's tags averaged) that get opened, finished and graded well more often than the rest (`shown.lean`, from
   `wl/events.jsonl`, `LEAN` points at most), from the next day on. Nothing until there is enough to go on.
   **Recent saves come up a little more** (owner, 2026-12-23: "favor recency slightly on top of claude's ratings"): `FRESH`
   points by save month, halving each year. Only here, not in Best first.
@@ -106,15 +106,18 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
 - Then, every video marked watched or "Not for me" that YouTube's Watch Later still has (`leaving:
   staged`). **Nothing is removed before the owner says Remove for it** (owner: "I have to confirm those"); how it then
   happens: watch-later.md "Taking videos off YouTube's list". Undo, "Don't remove" and un-marking all take it back.
-- Bottom half: old videos (saved over two years ago) a topic at a time, one plain question. The first version, with
+- Bottom half: old videos (saved over two years ago) a tag at a time, one plain question. A video is asked about under
+  its first tag only, so letting one go never takes what was kept under another. The first version, with
   ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
   the top half; after an answer the page scrolls back to the question, because that half grew.
-- **Topics**: every topic in `wl/topics.json` (owner, 2026-12-24: "Its only about board games what about the other
-  topics?"), as cards on the shelves `wl/areas.json` names, the fullest first; no shelf file, one grid; a topic on no shelf
-  goes under "Other topics", videos with no topic under "Not sorted yet". **Organising only: no transcript is read** (owner:
-  "arent we just organizing the content"); videos without a topic are placed by title, new saves too (owner, 2026-12-24;
-  watch-later.md "Summaries"), and only the few that fit none stay unsorted. A card's picture is its best unfinished video; "Find a topic" matches topic and
-  shelf names.
+- **Topics are tags** (owner, 2026-12-24: "because there's so much overlap ... why dont we use tags instead?"). A fixed
+  list of 53, picked from the library and approved by the owner (`wl/tag-list.json`, shelf -> tag -> what it covers;
+  change it only on their word); each video carries every tag that fits, main one first (`wl/tags.json`, made by
+  title: watch-later.md "Summaries"). The page still says "topic". Cards on the list's shelves, the fullest first; a video
+  counts under each of its tags and once in the total; a tag on no shelf goes under "Other topics", videos with none under
+  "Not sorted yet". A card's picture is an unfinished video it is the main tag of where there is one, never one another
+  card already shows. "Find a topic" matches tag and shelf names. **Organising only: no transcript is read** (owner: "arent
+  we just organizing the content").
   **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
   Browser Back or a swipe returns to the shelves at the same place, as do the bar's button and the Topics tab; a reload

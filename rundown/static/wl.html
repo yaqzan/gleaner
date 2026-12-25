@@ -726,7 +726,7 @@
       label + (n ? '<span class="tab-n">' + n + '</span>' : '') + '</button>';
     let html = TABS.map(t => tabHTML(t.key, t.label, 0, !compareModeActive && selectedPreset === t.key)).join('');
     html += tabHTML('compare', 'Compare', countNeedsPlacement(), compareModeActive);
-    if (pages.length || allVideos.some(v => v.topic)) html += tabHTML('topics', 'Topics', 0, !compareModeActive && selectedPreset === 'topics');
+    if (pages.length || allVideos.some(v => v.tags.length)) html += tabHTML('topics', 'Topics', 0, !compareModeActive && selectedPreset === 'topics');
     html += tabHTML('clear', 'Clear out', allVideos.reduce((n, v) => n + (v.leaving === 'staged' || toReview(v) ? 1 : 0), 0), !compareModeActive && selectedPreset === 'clear');
     if (backfillN) html += tabHTML(BACKFILL_TAB.key, BACKFILL_TAB.label, backfillN, !compareModeActive && selectedPreset === BACKFILL_TAB.key);
     $('tabs').innerHTML = html;
@@ -759,7 +759,7 @@
       counts = j.counts || {};
       cleared = j.cleared || {};
       pages = j.pages || [];
-      areas = j.areas || {};
+      shelves = j.shelves || {};
       if (history.state && history.state.topic) topicName = history.state.topic; // a reload stays in it
       drawOrder();
       computeWpmP15Threshold();
@@ -1106,7 +1106,7 @@
   const RUN = 12;
   const GUESS_SCORE = { S: 68, A: 57, B: 43, C: 31, D: 20 }; // the middle of each grade
   const FRESH = 6;      // points for a video saved this month, half of it a year later, and so on
-  const LEAN = 8;       // points a video's channel and topic can give or take together
+  const LEAN = 8;       // points a video's channel and tags can give or take together
   let shown = { draw: new Date().toDateString(), sunk: {}, lean: {} };
   let place = new Map();
   let wild = new Set();
@@ -1126,7 +1126,9 @@
     const open = allVideos.filter(v => !v.watched && !v.dropped);
     const score = v => !userGrade(v) && isRead(v) && v.post.score != null ? v.post.score : GUESS_SCORE[effectiveGrade(v)] || GUESS_SCORE.B;
     // What they open and finish more, or less, than the rest (rundown/shown.py).
-    const lean = v => Math.max(-LEAN, Math.min(LEAN, ((shown.lean || {})['channel ' + v.channel] || 0) + ((shown.lean || {})['topic ' + v.topic] || 0)));
+    // tags count as their average: five liked tags are not five times one
+    const points = key => (shown.lean || {})[key] || 0;
+    const lean = v => Math.max(-LEAN, Math.min(LEAN, points('channel ' + v.channel) + v.tags.reduce((sum, t) => sum + points('tag ' + t), 0) / (v.tags.length || 1)));
     const now = new Date();
     const fresh = v => {
       const [y, m] = (v.inferred_added || '').split('-').map(Number);
@@ -2181,7 +2183,8 @@
     cut.setFullYear(cut.getFullYear() - PILE_YEARS);
     const before = cut.toISOString().slice(0, 7), by = {};
     allVideos.forEach(v => {
-      if (v.topic && v.inferred_added && v.inferred_added < before && !v.watched && !v.dropped && !cleared[v.topic] && !askLater.has(v.topic)) (by[v.topic] = by[v.topic] || []).push(v);
+      const tag = v.tags[0]; // asked about once, under its first tag: letting another go never takes it
+      if (tag && v.inferred_added && v.inferred_added < before && !v.watched && !v.dropped && !cleared[tag] && !askLater.has(tag)) (by[tag] = by[tag] || []).push(v);
     });
     const good = l => l.filter(v => 'SA'.includes(effectiveGrade(v) || '-')).length / l.length;
     return Object.entries(by).filter(([, l]) => l.length >= PILE_MIN)
@@ -2293,13 +2296,13 @@
     } finally { sideBusy = false; }
   });
 
-  // -- Topics: every topic (wl/topics.json) on its shelf (wl/areas.json) ----------------------------
-  const NO_TOPIC = 'No topic yet'; // the ones wl/topics.json doesn't list
-  let areas = {}, topicName = null, topicView = 'named', dirFind = '', dirY = 0;
+  // -- Topics: every tag (wl/tags.json) on its shelf (wl/tag-list.json), a video under each of its own ----
+  const NO_TOPIC = 'No topic yet'; // no entry in wl/tags.json, or an empty one
+  let shelves = {}, topicName = null, topicView = 'named', dirFind = '', dirY = 0;
   function sortNow() { return selectedPreset === 'topics' && sortKey === 'foryou' ? 'best' : sortKey; } // a topic reads best first
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function pageOf(name) { return pages.includes(slug(name)) ? slug(name) : null; } // its page of names, if one was made
-  function inTopic(v) { return topicName === NO_TOPIC ? !v.topic : v.topic === topicName; }
+  function inTopic(v) { return topicName === NO_TOPIC ? !v.tags.length : v.tags.includes(topicName); }
   function showsTopicVideos() { return topicName !== null && (topicView === 'videos' || !pageOf(topicName)); }
   function showTopic(name) { // null: every topic
     if (topicName === null) dirY = window.scrollY;
@@ -2348,30 +2351,35 @@
     const by = new Map();
     allVideos.forEach(v => {
       if (isHidden(v)) return;
-      const name = v.topic || NO_TOPIC;
-      if (!by.has(name)) by.set(name, []);
-      by.get(name).push(v);
+      (v.tags.length ? v.tags : [NO_TOPIC]).forEach(name => {
+        if (!by.has(name)) by.set(name, []);
+        by.get(name).push(v);
+      });
     });
     pages.forEach(k => { if (![...by.keys()].some(name => slug(name) === k)) by.set(k, []); }); // a page made by title match alone
     const left = new Set(by.keys());
     left.delete(NO_TOPIC);
-    const shelves = Object.entries(areas).filter(([, names]) => Array.isArray(names)).map(([shelf, names]) => [shelf, names.filter(n => left.delete(n))]);
-    if (left.size) shelves.push([shelves.length ? 'Other topics' : 'Topics', [...left]]);
-    if (by.has(NO_TOPIC)) shelves.push(['Not sorted yet', [NO_TOPIC]]);
+    const rows = Object.entries(shelves).map(([shelf, names]) => [shelf, names.filter(n => left.delete(n))]);
+    if (left.size) rows.push([rows.length ? 'Other topics' : 'Topics', [...left]]);
+    if (by.has(NO_TOPIC)) rows.push(['Not sorted yet', [NO_TOPIC]]);
     if (box.page !== 'all') {
       box.page = 'all';
       box.innerHTML = '<header class="tp-head"><div><h2>Topics</h2><p class="dim" id="dirCount"></p></div>' +
         '<input type="search" class="tp-find" id="dirFind" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find a topic" placeholder="Find a topic" value="' + esc(dirFind) + '"></header><div id="topicShelves"></div>';
     }
-    const topics = [...by.keys()].filter(n => n !== NO_TOPIC).length, videos = [...by.values()].reduce((n, l) => n + l.length, 0);
+    const topics = [...by.keys()].filter(n => n !== NO_TOPIC).length, videos = allVideos.filter(v => !isHidden(v)).length; // each once
     $('dirCount').textContent = count(topics, 'topic') + ', ' + count(videos, 'video');
     const term = dirFind.trim().toLowerCase();
+    const used = new Set(); // one video under two tags shouldn't be the picture of both
     const card = name => {
-      const list = by.get(name), cover = list.filter(v => !isGone(v)).sort((a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || cmpGradeThenScore(a, b))[0];
+      const list = by.get(name), best = list.filter(v => !isGone(v)).sort((a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) ||
+        (a.tags[0] === name ? 0 : 1) - (b.tags[0] === name ? 0 : 1) || cmpGradeThenScore(a, b));
+      const cover = best.find(v => !used.has(v.id)) || best[0];
+      if (cover) used.add(cover.id);
       return '<li><button type="button" class="tp-card" data-card="' + esc(name) + '"><span class="tp-cover">' + (cover ? '<img loading="lazy" alt="" src="' + thumbUrl(cover.id) + '">' : '') + '</span>' +
         '<strong>' + esc(name) + '</strong><span class="rowmeta">' + [list.length && count(list.length, 'video'), pageOf(name) && 'everything named'].filter(Boolean).join(' · ') + '</span></button></li>';
     };
-    setTopicHTML($('topicShelves'), shelves.map(([shelf, names]) => [shelf, names.filter(n => !term || (n + ' ' + shelf).toLowerCase().includes(term)).sort((a, b) => by.get(b).length - by.get(a).length)])
+    setTopicHTML($('topicShelves'), rows.map(([shelf, names]) => [shelf, names.filter(n => !term || (n + ' ' + shelf).toLowerCase().includes(term)).sort((a, b) => by.get(b).length - by.get(a).length)])
       .filter(([, names]) => names.length)
       .map(([shelf, names]) => '<section class="tp-shelf"><h3>' + esc(shelf) + '</h3><ul class="tp-cards">' + names.map(card).join('') + '</ul></section>').join('') ||
       '<p class="dim">No topic by that name. The box at the top searches every video.</p>');

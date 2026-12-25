@@ -1,4 +1,4 @@
-"""Videos on their way out of YouTube's own Watch Later list, and the topics cleared from this one.
+"""Videos on their way out of YouTube's own Watch Later list, and the tags cleared from this one.
 
 YouTube has no way in for programs, so removing happens on the signed-in list page
 (scripts/leaving.py, scripts/wl-remove.js). Nothing gets that far by itself: a video marked watched
@@ -6,7 +6,7 @@ or "Not for me" is `staged` until the owner says remove (`confirmed`) or leave i
 Taking the mark back takes the video off the way out again, whatever was said before.
 
 wl/leaving.json  {video id: {state: confirmed | kept | removed, at}}
-wl/cleared.json  {topic: {answer: all | best | none, at}}; the topics are wl/topics.json {topic: [ids]}
+wl/cleared.json  {tag: {answer: all | best | none, at}}; wl/tags.json {id: [tags]}, a video is asked about under its first
 wl/review.json   {video id: {answer: keep | null, at}}  videos the owner wants to go through one by one
 """
 from __future__ import annotations
@@ -63,8 +63,8 @@ def unmarked(root: Path, ids: Iterable[str]) -> None:
         decide(root, ids, None)
 
 
-def answer(root: Path, topic: str, said: str | None) -> None:
-    _set(root, "cleared.json", [topic], {"answer": said} if said else None)
+def answer(root: Path, tag: str, said: str | None) -> None:
+    _set(root, "cleared.json", [tag], {"answer": said} if said else None)
 
 
 def reviewed(root: Path, video_id: str, said: str | None) -> bool:
@@ -88,6 +88,6 @@ def states(root: Path, ratings: dict, not_there: Iterable[str]) -> dict[str, str
     return out
 
 
-def topics(root: Path) -> dict[str, str]:
-    """{video id: topic}"""
-    return {v: name for name, ids in load(root, "topics.json").items() for v in ids}
+def tags(root: Path) -> dict[str, list[str]]:
+    """{video id: its tags, the most central first} (scripts/gist_write.py, or by hand)."""
+    return {v: [t for t in ts if isinstance(t, str)] for v, ts in load(root, "tags.json").items() if isinstance(ts, list)}

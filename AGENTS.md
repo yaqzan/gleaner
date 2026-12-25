@@ -81,7 +81,7 @@ watch-later.md "Data location".
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).
 - `scripts/gist_write.py` — summaries through `claude -p`; `rundown/summarize.py` runs it on a pasted or shared link,
-  the "Rundown Gists" task daily on what that missed; each run also puts new videos under a topic.
+  the "Rundown Gists" task daily on what that missed; each run also tags new videos.
 - `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce
   Worth-Elo scorer (Archivist port).
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).

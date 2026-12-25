@@ -3,7 +3,7 @@
     python scripts/topic_page.py board-games --title "Board games" --thing "board game" \\
         --topic "Board games" --match "board ?game|tabletop" --owned C:/path/games.json [--apply]
 
---topic takes the videos of that name in wl/topics.json, --match any whose title fits; --owned is a JSON
+--topic takes the videos with that tag in wl/tags.json, --match any whose title fits; --owned is a JSON
 list of {"name": ...} or a text file, one a line. Without --apply it only lists the videos.
 Through `claude -p`, like the summaries: Sonnet reads each transcript and a second Sonnet strikes out what
 it doesn't bear out; Opus joins the names and writes one line each. Which video said what is put together
@@ -93,7 +93,8 @@ def main() -> int:
 
     with (ROOT / "index_enriched.csv").open(newline="", encoding="utf-8-sig") as f:
         rows = {r["video_id"]: r for r in csv.DictReader(f) if r["transcript_file"]}
-    ids = json.loads((ROOT / "topics.json").read_text(encoding="utf-8")).get(a.topic, []) if a.topic else []
+    tags = json.loads((ROOT / "tags.json").read_text(encoding="utf-8")) if a.topic else {}
+    ids = [v for v, named in tags.items() if a.topic in named]
     ids = [v for v in dict.fromkeys(ids + [v for v, r in rows.items() if a.match and re.search(a.match, r["title"], re.I)])
            if v in rows]
     print(f"{len(ids)} videos, {sum(int(rows[v]['words'] or 0) for v in ids):,} words")

@@ -6,7 +6,7 @@ buried for good. The order must hold still through a day (Back has to find the s
 happens today only counts from tomorrow, or from the next Shuffle.
 
 wl/events.jsonl keeps what was shown, opened, finished, graded and put aside, one line each. `lean`
-turns it into a few points for or against a channel and a topic, compared with how often anything gets
+turns it into a few points for or against a channel and a tag, compared with how often anything gets
 opened. It starts at nothing and needs a good number of showings to say much.
 """
 from __future__ import annotations
@@ -23,8 +23,8 @@ HALF_LIFE = 30  # days
 # What each thing says about wanting more like it. Being shown is what the rest is measured against. A C has
 # to outweigh having opened and finished it.
 WORTH = {"shown": 0, "opened": 1, "finished": 1, "dropped": -1, "S": 1.5, "A": 1, "B": 0, "C": -2.5, "D": -3}
-DOUBT = 15      # showings' worth of "like everything else" that every channel and topic starts with
-MOST = 6        # points a channel or a topic can give or take; a grade is 12 to 16 wide
+DOUBT = 15      # showings' worth of "like everything else" that every channel and tag starts with
+MOST = 6        # points a channel or a tag can give or take; a grade is 12 to 16 wide
 _lock = threading.Lock()
 _events = threading.Lock()
 
@@ -66,7 +66,7 @@ def log(root: Path, video_id: str, what: str | None, day: str | None = None, ins
 
 
 def lean(root: Path, groups: dict[str, list[str]], day: str | None = None) -> dict[str, float]:
-    """Points per group ("channel ..." or "topic ...") from everything before today. groups: {video id: its groups}."""
+    """Points per group ("channel ..." or "tag ...") from everything before today. groups: {video id: its groups}."""
     day = day or today()
     try:
         with _events:

@@ -33,8 +33,9 @@ stage is resumable and rerunnable.
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
-| topics.json, cleared.json | an agent (2026-12-22) / board | topic -> video ids, and the owner's answer for a topic of old videos. New videos are put under one by `gist_write.py`; `topics-none.json` = ids that fit none, not asked about again |
-| areas.json | an agent (2026-12-24), by hand | shelf -> topic names, the order of the Topics tab |
+| tag-list.json | the owner's approved list (2026-12-24), by hand | shelf -> tag -> what it covers: the only tags there are, and the order of the Topics tab |
+| tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
+| cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |
 | rec-matches.jsonl + rec-elo.json | Compare mode | Worth-Elo pairwise history + fitted scores |
 | anchors.md | analyze_ratings | user's own ratings as few-shot anchors for agents |
@@ -101,11 +102,16 @@ Owner (2026-12-23): handing over a transcript to paste into Claude "is the old f
 ## Summaries (`scripts/gist_write.py`)
 
 The funnel (2026-12-23). `--saved` (the catch-up, daily 5:30 "Rundown Gists" task, `ops/windows/install-gist-task.ps1`), `--new N`,
-`--redo N` or ids; dry run without `--apply`. **Every writing run also sorts** (`sort_topics`, owner 2026-12-24): videos
-under no topic in `topics.json` get one by title and channel, one sonnet call, 200 at most, so a paste or share is sorted
-with its summary and everything else at 5:30. It runs after the summaries, only
-adds, never moves (`tests/test_topics.py`) and makes no topics. A video taken out of every topic by hand is sorted again:
-put its id in `topics-none.json` to keep it out. Per video, all through `claude -p` with no settings, no MCP and an empty folder:
+`--redo N` or ids; dry run without `--apply`. **Every writing run also tags** (`tag_videos`, owner 2026-12-24):
+videos with no entry in `tags.json` get every tag of `tag-list.json` that fits, by title, channel and subtitle, sonnet, 150
+a call, the newest 300 at most, so a paste or share is tagged with its summary and everything else at 5:30. It runs after
+the summaries and never writes over an entry (`tests/test_tags.py`), so tags changed by hand stay; delete a video's line
+(if it is the last one, the comma above it too: a file that doesn't parse shows no tags and stops tagging) to have it
+tagged again. `--tags --apply` tags everything untagged (the library took 71 s). A new tag in the list reaches
+only videos tagged after it. `topics.json`, `topics-none.json` and `areas.json` are the one-topic scheme this replaced:
+nothing reads them.
+
+Per video, all through `claude -p` with no settings, no MCP and an empty folder:
 
 | Step | Model | Prompt (`rundown/prompts/`) |
 |---|---|---|
