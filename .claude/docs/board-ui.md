@@ -127,7 +127,8 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
   Browser Back or a swipe returns to the shelves at the same place, as do the bar's button and the Topics tab; a reload
   stays in the topic (`history.state.topic`). Leaving by a tab, or a search from the shelves or a page of names, takes
-  that history entry along (`leaveTopic`), or Back and a reload land in a topic you had left.
+  that history entry along (`leaveTopic`), or Back and a reload land in a topic you had left. A search typed inside a
+  topic stays when you leave it, as between tabs (owner, 2026-12-25: "leave it").
 - **A topic with a page of names** (`scripts/topic_page.py`, matched by the page's file name, `board-games` for "Board
   games") opens on it, with "Videos" beside it; a page with no topic of that name gets its own card. Such a page runs to
   hundreds of names (owner, 2026-12-24, on the one
