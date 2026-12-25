@@ -1,0 +1,4 @@
+{
+  "tests": ["cmd", "/d", "/c", ".venv\\Scripts\\python.exe", "-m", "unittest", "discover", "tests"],
+  "page-js": ["py", "-3.11", "-c", "import pathlib, re, subprocess, sys\nbad = 0\nfor page in pathlib.Path('rundown/static').glob('*.html'):\n    for js in re.findall(r'<script>(.*?)</script>', page.read_text(encoding='utf-8'), re.S):\n        r = subprocess.run(['node', '--check'], input=js, capture_output=True, text=True, encoding='utf-8')\n        bad += r.returncode != 0\n        if r.returncode: print('error in', page, r.stderr[-800:])\nsys.exit(bool(bad))"]
+}
