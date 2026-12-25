@@ -4,4 +4,4 @@ Someone talking to the camera is not such a stretch, however good the point: he 
 
 Choose only what you would tell a friend to press play for, five at most, in the order they come. There is no number to reach: one is often right, and if you can't tell that something is there to see, choose none. Start where it begins and end where it finishes, using the times in the transcript.
 
-For each, `title` is a few plain words, and `why` is one short sentence saying what he will see or feel there. The summary speaks as the presenter, so never name them or call them "he" here either: say what happens, or "I" as they would.
+For each, `title` is a few plain words, and `why` is one short sentence saying what he will see or feel there. Speak as the summary does. Where it says "I", it speaks as the presenter, so never name them or call them "he" here either: say what happens, or "I" as they would. Where it is in the third person, as for an interview, name people as it does.

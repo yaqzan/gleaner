@@ -131,7 +131,8 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   Keep them short and don't add a rule per complaint: at over 6,000 words of rules the owner called the result "so poorly
   written". AI judges are no guide to their taste: they preferred that version 35 to 5.
 - **The presenter tells it** (`voice: 1`; owner, 2026-12-24, after a side-by-side on five videos,
-  `wl/prose/voice1/`): the summary is first person, and the extra paragraph is about the point the video makes, not a
+  `wl/prose/voice1/`): the summary is first person, except that an interview
+  (asked and answered, or a host with a guest) is told in the third person (owner, 2026-12-25); the extra paragraph is about the point the video makes, not a
   name it passes. Summaries without `voice` are the older third-person ones.
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
   `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary.

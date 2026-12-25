@@ -50,7 +50,7 @@ from rundown.gistparts import clean_parts, seconds  # noqa: E402
 ROOT = Path("wl")
 PROMPTS = REPO / "rundown" / "prompts"
 FUNNEL = 3                      # stamped on each summary; --redo replaces lower ones
-VOICE = 1                       # told by the presenter ("I"), the extra paragraph about their point (owner, 2026-12-24)
+VOICE = 1                       # presenter says "I", interviews third person; extra paragraph on their point
 WRITER = "claude-opus-4-6"      # the summary and the paragraph: won the owner's blind rounds
 JUDGE, CHECKER = "opus", "sonnet"
 CALLS = threading.Semaphore(12)
