@@ -353,7 +353,6 @@
   .acts .state { font-size: 17px; }
   .glyph { width: 17px; height: 11px; flex: none; fill: currentColor; }
   .status { font-size: 15px; color: var(--red-text); font-weight: 600; }
-  .status.ok { color: var(--grey); font-weight: 400; }
   .status:empty { display: none; }
 
   /* -- filters: popover on desktop, sheet on phone -- */
@@ -744,12 +743,14 @@
   // -- data loading --------------------------------------------------------
   async function loadData() {
     $('loadError').hidden = true;
+    await scoreQueue; // a save on its way must be in it
     try {
       const [r] = await Promise.all([apiFetch('/api/wl/list'), loadShown()]);
       if (r.status === 401) return;
       const j = await r.json();
       if (!j.ok) throw new Error(j.message || 'the server said no');
       allVideos = j.videos || [];
+      drafts.forEach((d, id) => { const v = byId(id); if (v) Object.assign(v, d.grade, { eval: Object.assign({}, v.eval, d.eval) }); });
       counts = j.counts || {};
       cleared = j.cleared || {};
       pages = j.pages || [];
@@ -1345,7 +1346,9 @@
     else newVal = 3;
     newVal = Math.round(Math.max(1, Math.min(5, newVal)) * 100) / 100;
 
-    saveScore(v, dim, newVal, (v.eval && v.eval.consumed_via) || null);
+    hold(v, { [dim]: newVal }, v.eval && v.eval.consumed_via);
+    paintScores(v);
+    sendDraft(v.id);
     renderBoard({ keep: true });
   }
 
@@ -1815,27 +1818,25 @@
     return GRADES.map(g => '<button type="button" data-grade="' + g + '" aria-pressed="' + (current === g) + '">' + g + '</button>').join('');
   }
 
-  async function saveGrade(id, letter) {
-    const v = byId(id);
-    if (!v) return;
+  // Changes it on the page and returns what the server has to be told.
+  function setGrade(v, letter) {
     const stage = v.has_gist || v.watched ? 'post' : 'pre';
-    const how = selectedId === id && v.has_gist ? via : null; // the finish choice on screen, read before the wait
-    const before = { rating: v.rating, user_score: v.user_score, stage: v.stage, pre_rating: v.pre_rating };
     if (stage === 'post' && v.rating && v.stage !== 'post' && !v.pre_rating) v.pre_rating = v.rating;
     v.rating = letter;
     v.user_score = letter ? GRADE_MIDPOINT[letter] : null;
     v.stage = letter || stage === 'post' ? stage : null; // 'post' on a clear too, so the server files the guess first
-    const paint = () => { renderFilterRow(); refreshRow(id); if (selectedId === id) renderReview(v); };
-    if (selectedId === id) setStatus('');
-    paint();
-    try {
-      await post('/api/wl/rate', { video_id: id, rating: letter, user_score: v.user_score, stage: v.stage });
-      if (letter && how) saveScore(v, 'consumed_via', how, how); // what shows pressed is saved along with the grade
-    } catch (e) {
-      Object.assign(v, before);
-      paint();
-      saveFailed(id, "Couldn't save that grade: " + e.message);
-    }
+    return { rating: v.rating, user_score: v.user_score, stage: v.stage };
+  }
+
+  // From a card, sent at once. In the review the grade waits with the rest of the form.
+  function saveGrade(id, letter) {
+    const v = byId(id);
+    if (!v) return;
+    hold(v, {}).grade = setGrade(v, letter);
+    renderFilterRow();
+    refreshRow(id);
+    if (selectedId === id) { setStatus(''); renderReview(v); }
+    sendDraft(id);
   }
 
   let guessTargetId = null;
@@ -1894,9 +1895,8 @@
     if (!v || selectedId !== id || !v.has_gist || v.watched || viaPicked.has(id)) return;
     const saved = v.eval && v.eval.consumed_via;
     if (saved === 'watched' || saved === 'both') return;
-    saveNote(id); // typed before it played
     setVia(saved === 'gisted' ? 'both' : 'watched');
-    if (hasEval(v) || saved) saveScore(v, 'consumed_via', via); // the scores or the grade went up as "read"
+    if (hasEval(v) || saved) hold(v, { consumed_via: via }); // the scores or the grade say "read"
   }
 
   // The YouTube player. It sits outside #readText because moving or redrawing an
@@ -2006,101 +2006,96 @@
   }
 
   let via = 'gisted';
-  let edited = false; // the open review was changed since it was opened or finished: Finish lights again
   const viaPicked = new Set(); // chosen by hand: playing the video doesn't change it
   function setVia(next) {
     via = next;
     $('readScroll').querySelectorAll('[data-via]').forEach(b => b.setAttribute('aria-pressed', viaHas(b.dataset.via)));
   }
 
-  // One score, note or answer, saved on its own: only what was touched goes up, so
-  // a drag-set 3.5 (which no button can show) survives. In turn, so a quick second
-  // tap can't be overtaken by the first. The page shows taps at once; when the last
-  // one has been answered it goes back to what the server really has.
+  // The review form stays on the page: a tap or a letter sends nothing. All of it goes up at once at Finish, or in
+  // the background when the video or the page is left. Only what was touched goes, so a drag-set 3.5 (which no
+  // button can show) survives.
+  const drafts = new Map(); // id -> { eval, grade }: changed on the page, not sent yet
+  function hold(v, fields, how) {
+    // consumed_via goes with every score: without it the video lands in Backfill.
+    const sent = Object.assign(how ? { consumed_via: how } : {}, fields);
+    if (!drafts.has(v.id)) drafts.set(v.id, { eval: {}, grade: null });
+    const d = drafts.get(v.id);
+    Object.assign(d.eval, sent);
+    v.eval = Object.assign({}, v.eval, sent);
+    return d;
+  }
+
+  // One after the other, so an older save can't land last.
   let scoreQueue = Promise.resolve();
   function inTurn(fn) {
     const p = scoreQueue.then(fn);
     scoreQueue = p.catch(() => {});
     return p;
   }
-  const onServer = new Map(); // id -> { eval, waiting }, only while something is on its way
-  function saveScore(v, field, value, how = via) {
-    // consumed_via goes with every score: without it the video lands in Backfill.
-    const sent = Object.assign(how ? { consumed_via: how } : {}, { [field]: value });
-    if (!onServer.has(v.id)) onServer.set(v.id, { eval: Object.assign({}, v.eval), waiting: 0, error: '' });
-    const known = onServer.get(v.id);
-    known.waiting++;
-    v.eval = Object.assign({}, v.eval, sent);
-    paintScores(v);
-    inTurn(async () => {
-      try {
-        await post('/api/wl/eval', Object.assign({ video_id: v.id }, sent));
-        Object.assign(known.eval, sent);
-      } catch (e) {
-        known.error = "Couldn't save that: " + e.message + '. Try again.';
-        // A note goes up again with the next tap, unless a newer one took its place.
-        if (field === 'note' && v.eval.note === value && !notes.has(v.id)) notes.set(v.id, { v, text: value || '', how });
-      }
-      if (--known.waiting === 0) {
-        onServer.delete(v.id);
-        v.eval = known.eval;
-        if (known.error && selectedId === v.id && (v.watched || v.eval.consumed_via)) setVia(defaultVia(v));
-        paintScores(v);
-        renderFilterRow();
-        renderTabs();
-        if (!activeDrag) renderBoard({ keep: true }); // it would take the drop marker away
-        if (known.error) saveFailed(v.id, known.error);
-        else if (selectedId === v.id) setStatus('Saved.', true);
-      }
+  // Sends what is held for a video, as it is when its turn comes: taken any earlier, an old answer that failed was
+  // held again after a newer one had gone up, and replaced it. What fails is held again, under anything newer.
+  // Resolves to { error, finished }: Finish can go through while the grade beside it fails.
+  function upload(id, finish) {
+    return inTurn(async () => {
+      const d = drafts.get(id) || { eval: {}, grade: null }, onEval = byId(id).has_gist;
+      drafts.delete(id);
+      const done = finish ? { watched: true } : {};
+      const sends = [['rate', Object.assign({}, d.grade, onEval ? {} : done)], ['eval', Object.assign({}, d.eval, onEval ? done : {})]]
+        .filter(([, body]) => Object.keys(body).length);
+      // Together: a page being closed doesn't live to send a second one. The server takes them in either order.
+      const got = await Promise.allSettled(sends.map(([to, body]) => post('/api/wl/' + to, Object.assign({ video_id: id }, body))));
+      const out = { error: '', finished: false };
+      got.forEach((r, i) => {
+        const [to, body] = sends[i];
+        if (r.status === 'fulfilled') { if (body.watched) out.finished = true; return; }
+        out.error = r.reason.message;
+        const now = drafts.get(id) || { eval: {}, grade: null };
+        if (to === 'rate' ? !d.grade : !Object.keys(d.eval).length) return;
+        if (to === 'rate') now.grade = now.grade || d.grade;
+        else now.eval = Object.assign({}, d.eval, now.eval);
+        drafts.set(id, now);
+      });
+      return out;
     });
   }
-  // The note saves itself after a pause, on the next tap, or when the page is left.
-  const notes = new Map(); // id -> a note not saved yet
-  function noteTyped(v, text) {
-    if (notes.has(v.id)) clearTimeout(notes.get(v.id).timer);
-    notes.set(v.id, { v, text, how: via, timer: setTimeout(() => saveNote(v.id), 700) }); // via now: another video may be open by then
+  function redraw(id) {
+    renderFilterRow();
+    renderTabs();
+    if (selectedId === id) renderReview(byId(id));
+    if (!activeDrag) renderBoard({ keep: true }); // it would take the drop marker away
   }
-  function saveNote(id) {
-    const n = notes.get(id);
-    if (!n) return;
-    clearTimeout(n.timer);
-    notes.delete(id);
-    saveScore(n.v, 'note', n.text.trim() || null, n.how);
+  async function sendDraft(id) {
+    if (!drafts.has(id)) return;
+    const { error } = await upload(id);
+    redraw(id);
+    if (error) saveFailed(id, "Couldn't save your review: " + error + '. It goes up again when you leave a video.');
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) [...notes.keys()].forEach(saveNote); });
+  function sendDrafts() { [...drafts.keys()].forEach(sendDraft); } // all of them: one may have failed earlier
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendDrafts(); });
 
   const saving = new Set(); // per video: a slow save must not swallow the next one's
   async function saveDone(v) {
     if (saving.has(v.id)) return;
     saving.add(v.id);
-    const how = via;
-    if (selectedId === v.id) edited = false; // at the press: a change made while it saves lights Finish again
+    const id = v.id, first = !v.watched; // watched only the first time: the server counts each one as another finish
     setStatus('');
-    try {
-      if (v.has_gist) {
-        // watched only the first time: the server counts each one as another finish
-        await inTurn(() => post('/api/wl/eval', Object.assign(v.watched ? {} : { watched: true }, { video_id: v.id, consumed_via: how })));
-        if (onServer.has(v.id)) onServer.get(v.id).eval.consumed_via = how; // a tap made meanwhile is still on its way
-        else v.eval = Object.assign({}, v.eval, { consumed_via: how });
-        // Same rule as the server: an earlier guess does not become a verdict.
-        if (!v.rating || v.stage === 'post') v.stage = 'post';
-      } else {
-        await post('/api/wl/rate', { video_id: v.id, watched: true });
-      }
-    } catch (e) {
-      saving.delete(v.id);
-      if (selectedId === v.id) { edited = true; renderReview(v); }
-      saveFailed(v.id, "Couldn't save: " + e.message + '. Try again.');
-      return;
+    if (v.has_gist) {
+      hold(v, { consumed_via: via });
+      // Same rule as the server: an earlier guess does not become a verdict.
+      if (!v.rating || v.stage === 'post') v.stage = 'post';
     }
-    saving.delete(v.id);
     v.watched = true;
+    const sent = upload(id, first);
+    renderReview(v); // "Finished" at the press, not when the server has answered
+    const { error, finished } = await sent;
+    saving.delete(id);
+    v = byId(id);
+    v.watched = !first || finished;
     setStanding(v);
-    renderFilterRow();
-    renderTabs();
-    if (selectedId === v.id) { if (notes.has(v.id)) edited = true; renderReview(v); } // a note that didn't go up
-    renderBoard({ keep: true });
-    if (allVideos.filter(x => x.watched).length >= 4) showPlaceToast(v.id); // deep enough for a round to mean something
+    redraw(id);
+    if (error) saveFailed(id, "Couldn't save: " + error + '. Try again.');
+    else if (allVideos.filter(x => x.watched).length >= 4) showPlaceToast(id); // deep enough for a round to mean something
   }
 
   // The tick on a card: watched already, somewhere else or long ago.
@@ -2125,7 +2120,7 @@
   async function markNotDone(v) {
     setStatus('');
     try {
-      await post('/api/wl/rate', { video_id: v.id, watched: null });
+      await inTurn(() => post('/api/wl/rate', { video_id: v.id, watched: null })); // after a Finish still on its way
     } catch (e) {
       saveFailed(v.id, "Couldn't change it: " + e.message);
       return;
@@ -2653,8 +2648,8 @@
     const v = byId(id);
     if (!v) return;
     if (id !== selectedId) {
+      sendDrafts();
       selectedId = id;
-      edited = false;
       via = defaultVia(v);
       renderReader(v);
       $('readScroll').scrollTop = 0;
@@ -2663,7 +2658,6 @@
     if (!open) return;
     noteOpened(id);
     if (!reading()) {
-      if (edited) { edited = false; renderReview(v); } // everything was saved as it was tapped
       feedY = window.scrollY;
       document.body.classList.add('reading');
       $('readScroll').scrollTop = 0;
@@ -2689,6 +2683,7 @@
   function hideReader() {
     const el = $('reader').contains(document.activeElement) && rowEl(selectedId);
     document.body.classList.remove('reading');
+    sendDrafts();
     setPlayer(null);
     window.scrollTo(0, feedY);
     if (el) el.querySelector('.rowtitle').focus({ preventScroll: true });
@@ -2723,9 +2718,9 @@
     $('loadError').textContent = named;
     $('loadError').hidden = false;
   }
-  function setStatus(text, ok) {
+  function setStatus(text) {
     const el = $('readStatus');
-    if (el) { el.textContent = text; el.classList.toggle('ok', !!ok); }
+    if (el) el.textContent = text;
   }
 
   function meterHTML(v, field) {
@@ -2840,7 +2835,7 @@
       WATCH_NEED_OPTIONS.map(([val, text]) => '<button type="button" data-value="' + val + '" aria-pressed="' + (e.watch_need === val) + '">' + text + '</button>').join('') + '</div></div>' +
       '<div class="field"><span>How did you finish it?</span><div class="pick" role="group" aria-label="How did you finish it?">' +
       [['gisted', 'Read the gist'], ['watched', 'Watched it']].map(([k, t]) => '<button type="button" data-via="' + k + '" aria-pressed="' + viaHas(k) + '">' + t + '</button>').join('') + '</div></div>' +
-      '<label class="field"><span>Note</span><input type="text" class="evalnote" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc((notes.has(v.id) ? notes.get(v.id).text : e.note) || '') + '"></label>';
+      '<label class="field"><span>Note</span><input type="text" class="evalnote" maxlength="500" placeholder="What the gist got right or wrong" value="' + esc(e.note || '') + '"></label>';
   }
   function metersHTML(v) { return ['enjoyment', 'interest', 'utility'].map(f => meterHTML(v, f)).join(''); }
   function paintScores(v) {
@@ -2860,7 +2855,7 @@
     if (ag) said.push(isRead(v) ? 'Claude said ' + ag : 'Guessed ' + ag + ' from the title');
     if (read && guess) said.push('you guessed ' + guess);
     // Finish, or once it is logged done and nothing has been touched since, "Finished" with nothing to press (owner).
-    const finishedNow = v.watched && !edited;
+    const finishedNow = v.watched && (saving.has(v.id) || !drafts.has(v.id));
     const acts = v.dropped ? '<strong class="state">Hidden: not for me.</strong><button type="button" class="linkbtn" data-action="undrop">Bring it back</button>'
       : '<button type="button" class="big primary" data-action="done"' + (finishedNow ? ' disabled>✓ Finished' : '>Finish') + '</button>' +
         (v.watched ? '' : '<button type="button" class="linkbtn quiet" data-action="drop">Not for me, hide it</button>');
@@ -3006,22 +3001,26 @@
   $('reader').addEventListener('click', e => {
     const v = selectedId && byId(selectedId);
     if (!v || e.detail > 1) return; // the second half of a double click would undo the first
-    saveNote(v.id);
     const grade = e.target.closest('[data-grade]');
-    if (grade) { edited = true; saveGrade(v.id, grade.getAttribute('aria-pressed') === 'true' ? null : grade.dataset.grade); return; }
+    if (grade) {
+      const letter = grade.getAttribute('aria-pressed') === 'true' ? null : grade.dataset.grade;
+      hold(v, {}, letter && v.has_gist ? via : null).grade = setGrade(v, letter); // what shows pressed is saved along with it
+      renderReview(v);
+      refreshRow(v.id);
+      return;
+    }
     const viaBtn = e.target.closest('[data-via]');
     if (viaBtn) {
-      edited = true;
       setVia(viaToggled(viaBtn.dataset.via));
       viaPicked.add(v.id);
-      if (v.watched || hasEval(v) || (v.eval && v.eval.consumed_via)) saveScore(v, 'consumed_via', via); // else it goes up with the first score or Finish
+      if (v.watched || hasEval(v) || (v.eval && v.eval.consumed_via)) { hold(v, { consumed_via: via }); renderReview(v); } // else it goes with the first score or Finish
       return;
     }
     const pick = e.target.closest('.pick [data-value]');
     if (pick) {
-      edited = true;
       const field = pick.closest('.pick').dataset.field, was = pick.getAttribute('aria-pressed') === 'true';
-      saveScore(v, field, was ? null : field === 'watch_need' ? pick.dataset.value : +pick.dataset.value);
+      hold(v, { [field]: was ? null : field === 'watch_need' ? pick.dataset.value : +pick.dataset.value }, via);
+      paintScores(v);
       return;
     }
     const partBtn = e.target.closest('[data-part]');
@@ -3043,8 +3042,9 @@
     const v = selectedId && byId(selectedId);
     if (!v || !e.target.classList.contains('evalnote')) return;
     setStatus('');
-    noteTyped(v, e.target.value);
-    if (!edited) { edited = true; renderReview(v); }
+    const first = !drafts.has(v.id);
+    hold(v, { note: e.target.value.trim() || null }, via);
+    if (first) renderReview(v); // lights Finish again
   });
   $('readerBack').addEventListener('click', closeReader);
 

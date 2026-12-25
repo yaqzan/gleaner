@@ -183,27 +183,30 @@ needed"). No YouTube button either: the player has its own link.
 - **Your review**: grade, Enjoy / Learn / Use, was the gist enough, how you finished it ("Read the gist" and
   "Watched it", **two toggles**, either or both; owner: no "Both" button), note, then **one button** (owner,
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing
-  anything in the form lights "Finish" again (`edited`). "Not for me, hide it" sits beside it until it is done.
-  **Every tap saves itself**; pressing the active one clears it. The note
-  saves after a 0.7 s pause, before any other tap, and when the page is hidden or closed. One that fails goes up
-  again with the next tap.
-- Each score is sent alone with `consumed_via` (`saveScore`). Alone, because a dragged 3.5 matches no button and
+  anything in the form lights "Finish" again (it has a draft). "Not for me, hide it" sits beside it until it is done.
+- **Nothing is sent while the form is filled in** (owner, 2026-12-24: saving every tap made "the site incredibly slow";
+  "the form itself is good enough"). Taps and the note are held on the page (`hold`, `drafts`) and go up together at
+  Finish, or in the background when the video, the page or the app is left (`sendDraft`), so an unfinished form isn't lost.
+  Don't bring back a save per tap. Pressing the active one clears it.
+- Only the touched fields go, with `consumed_via`. Only those, because a dragged 3.5 matches no button and
   sending the whole form would wipe it. With `consumed_via`, because without it the video lands in Backfill (a done video with none stored,
   from the card tick, shows no toggle pressed and can land there when scored).
-  Scores go up one after the other, so a quick second tap wins. When the last is answered the page shows what
-  the server has (`onServer`): rolling back tap by tap restored a value that was never saved.
-- A grade saves the pressed `consumed_via` too: what shows as picked is what is stored.
+- The grade goes to `rate` and the rest to `eval`, side by side: a page being closed doesn't live to send a second one.
+  The server takes them in either order. Uploads go one after the other (`inTurn`), each taking its draft when its turn
+  comes: taken at the tap, an old answer that had failed came back over a newer one.
+- A grade sends the pressed `consumed_via` too: what shows as picked is what is stored.
+- A guess picked on a card, the card tick and a drag still save at once (the guess and the drag through the draft too).
 - `consumed_via` (`gisted`, `watched`, `both` for the two toggles together, or null) starts as `watched` if it was
   played here in this browser, else `gisted`; a done video shows only what is stored; "How did you finish
-  it?" changes it, and saves once there is a score or it is done. Playing after scoring still turns "Watched it" on,
+  it?" changes it, and counts as a change once there is a score or it is done. Playing after scoring still turns "Watched it" on,
   unless the toggles were touched by hand.
-- **Finish** saves `watched` + `consumed_via` and stays on the video. It never opens the next one. **Only Finish marks it done** (owner, 2026-12-24, replacing "a grade or score marks it done"): a grade or a
-  score saves at once but leaves the video unfinished, here and on the server. The tick on a card still does too.
+- **Finish** sends the form with `watched` + `consumed_via`, says "Finished" at the press (a failure lights it again) and stays on the video. It never opens the next one. **Only Finish marks it done** (owner, 2026-12-24, replacing "a grade or score marks it done"): a grade or a
+  score is saved on leaving but leaves the video unfinished, here and on the server. The tick on a card still does too.
 - **Not for me** (owner, 2026-12-22) hides an unfinished video everywhere and goes back to the feed, with Undo for 8
   seconds (or until another toast). It is `dropped: true` in ratings.json: not watched, not a grade, so it never reaches
   Compare. The "not for me" filter shows them, each with "Bring it back"; searching its link finds one too.
-- A failed save rolls back and says so in the review; if they've moved on or gone back, it names the video at the top
-  of the list. The Done lock is per video.
+- A form, card guess or drag that fails to save keeps what was chosen, says so and goes up again at the next Finish or when
+  any video is left; the tick, "Not for me" and the queue roll back. If they've moved on or gone back, it names the video at the top of the list. The Done lock is per video.
 - The second half of a double click is ignored, in the reader (it would undo the first) and in the list (it
   would land on Up next).
 - From 4 done videos, Done shows "Compare now" (anchors that video). The toast (shared with Undo) sits under the header.
@@ -238,6 +241,10 @@ rec_elo), rate, eval, queue, gist, excerpt, shown, leaving, clear, page, rank-se
 own devices only (`_own_device`), or `X-API-Key` when a key is set, on the whole prefix. Gist parsing: LAST json fence wins; malformed file = no `post`,
 never a 500.
 
+- A save checks its video against `_wl_index`, not `_wl_payload`: the save before it made the payload stale, and
+  rebuilding the whole list for every save was most of the wait. The list itself reads folders with `os.scandir`
+  (`iterdir` + `is_file` cost half a second), and `ratings.json`/`evals.json` under their locks: on Windows a file
+  being read can't be replaced.
 - `rate` with `stage: post` over an earlier guess moves the guess to `pre_rating` /
   `pre_user_score` (first one wins, kept even when the verdict is cleared). The page sends `stage: post`
   with a clear too, so clearing a guess after reading files it. Guesses calibrate the

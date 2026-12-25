@@ -541,10 +541,11 @@ def _wl_dir_ids(dir_path: Path, suffix: str) -> set[str]:
     if not dir_path.is_dir():
         return set()
     out: set[str] = set()
-    for entry in dir_path.iterdir():
-        name = entry.name
-        if entry.is_file() and name.endswith(suffix) and "-" in name:
-            out.add(name[: -len(suffix)].split("-", 1)[1])
+    with os.scandir(dir_path) as entries:  # not iterdir: its is_file() asks the disk about every file (half a second)
+        for entry in entries:
+            name = entry.name
+            if name.endswith(suffix) and "-" in name and entry.is_file():
+                out.add(name[: -len(suffix)].split("-", 1)[1])
     return out
 
 
@@ -920,8 +921,10 @@ def _wl_build_payload() -> dict:
     tiers_path = _WL_ROOT / "tiers.csv"
     videos_by_id = _wl_index()
     tiers_by_id = _wl_last_by_id(_wl_read_csv(tiers_path))
-    ratings = _wl_load_ratings()
-    evals = _wl_load_evals()
+    with _wl_ratings_lock:  # Windows can't replace a file while it is being read: a save would fail
+        ratings = _wl_load_ratings()
+    with _wl_evals_lock:
+        evals = _wl_load_evals()
     gist_ids = _wl_dir_ids(_WL_ROOT / "summaries", ".md")
     excerpt_ids = _wl_dir_ids(_WL_ROOT / "excerpts", ".txt")
     gist_posts = _wl_load_gist_posts()
@@ -1369,8 +1372,7 @@ def wl_rate(body: _WlRateBody):
     # watched and dropped are typed bool | None on the model itself, so pydantic already rejects
     # non-boolean JSON values (422) before this handler ever runs.
 
-    known_ids = {v["id"] for v in _wl_payload()["videos"]}
-    if vid not in known_ids:
+    if vid not in _wl_index():  # not the payload: the save before this one made that stale, and it is slow to build
         return JSONResponse(
             {"ok": False, "error": "not_found", "message": "video_id not in the index"},
             status_code=404,
@@ -1464,8 +1466,7 @@ def wl_eval(body: _WlEvalBody):
             status_code=400,
         )
 
-    known_ids = {v["id"] for v in _wl_payload()["videos"]}
-    if vid not in known_ids:
+    if vid not in _wl_index():  # not the payload: the save before this one made that stale, and it is slow to build
         return JSONResponse(
             {"ok": False, "error": "not_found", "message": "video_id not in the index"},
             status_code=404,
@@ -1528,7 +1529,7 @@ def wl_queue(body: _WlQueueBody):
             status_code=400,
         )
 
-    videos_by_id = {v["id"]: v for v in _wl_payload()["videos"]}
+    videos_by_id = _wl_index()
     if vid not in videos_by_id:
         return JSONResponse(
             {"ok": False, "error": "not_found", "message": "video_id not in the index"},

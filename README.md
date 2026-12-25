@@ -117,7 +117,7 @@ formats. Gists show up on the board as soon as they're written, with no restart.
 ### 6. Use the board
 
 The front page is a feed, best first. Click a video and it opens with the player, its gist and, at the
-end, your review: every tap saves itself. Dashed grades are guesses made before reading, solid ones are Claude's
+end, your review: nothing is sent while you fill it in; it saves at Finish, or when you leave the video. Dashed grades are guesses made before reading, solid ones are Claude's
 after reading, and a ring means you graded it after reading, which always wins. A guess you made earlier is
 kept when you change your mind, because the gap between the two is what the system learns from.
 
