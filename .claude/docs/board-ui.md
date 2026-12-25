@@ -266,9 +266,11 @@ never a 500.
 
 - wl.html + wl/ data = live on save (no restart). server.py = restart via
   controller (`Start-Process ... server.ps1 restart -Service <app service> -Wait`,
-  NEVER piped). A page that needs a new server field goes in after the restart.
-- Verify on a temp instance, port 7779 ONLY; kill it by PID; never touch
-  7778 or its process tree.
+  NEVER piped). A page that needs a new server field or route goes in after the restart: build it in a copy
+  (2026-12-24: wl.html saved here asked for `/jobs.js` before the server had it, and the live board broke for minutes).
+- Verify on a temp instance, port 7779; kill it by PID; never touch
+  7778 or its process tree. Check the port is free first: another session's instance there answers with its own old
+  code. Then take any other free port.
 - **No browser-pane verification in agents** (owner directive 2026-07-29 —
   the pane wedges under automation): verify mechanically — `node --check`
   the extracted script block, python import check, unit tests, API probes, and
