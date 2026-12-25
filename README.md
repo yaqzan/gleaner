@@ -160,6 +160,11 @@ with a short version of the board's review form under it.
 1. Open `edge://extensions` (or `chrome://extensions`) and turn on Developer mode.
 2. Click **Load unpacked** and pick the `extension` folder.
 
+It also keeps your list current. While a YouTube page is open it reads your Watch Later about every half
+hour, with the login your browser already has, and sends what you added since to Rundown, which fetches
+and summarizes each one. It opens no video. It needs your list imported once first (step 3 above), sorted
+on YouTube by date added, newest first. The board says so next to the video count when a read fails.
+
 It looks for Rundown on the same computer, then at `http://rundown` on your Tailscale network. It
 doesn't work with `RUNDOWN_API_KEY` set. After pulling a new version, press reload on its card there.
 

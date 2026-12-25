@@ -20,7 +20,7 @@ watch-later.md "Data location".
   data location, data files, scripts, gist system, Elo engine, calibration.
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
   look, grade boxes, reader, Compare mode, deploy/verify rules.
-- [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube button (`extension/`): how it reaches the server, how to test it.
+- [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube extension (`extension/`): the button and the Watch Later sync, how it reaches the server, how to test it.
 - Elo scorer provenance: ported from
   `C:\Development\Archivist\.claude\docs\face-rank-elo.md` — read it before
   touching `rundown/recelo.py`; its "don't silently revert" lessons apply here.
@@ -78,6 +78,7 @@ watch-later.md "Data location".
 - `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.
 - `rundown/leaving.py` + `scripts/leaving.py` + `scripts/wl-remove.js` — videos on their way off YouTube's Watch Later: staged, confirmed, removed.
 - `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
+- `rundown/wlsync.py` — new Watch Later adds, read by the extension (`extension/sync.js`).
 - `rundown/shown.py` — what the feed has shown (`wl/shown.json`), for the daily "For you" order.
 - `rundown/search.py` — search inside summaries and transcripts (SQLite full text, `wl/search.db`, a cache).
 - `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).

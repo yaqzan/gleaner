@@ -44,6 +44,8 @@ const ASKS = {
   state: id => call('/api/wl/run?id=' + id),
   read: id => call('/api/wl/video?id=' + id),
   save,
+  syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
+  syncSend: (id, body) => call('/api/wl/sync', body),
 };
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {

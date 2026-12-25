@@ -29,7 +29,8 @@ stage is resumable and rerunnable.
 | watch-whole.json | sweeps and the owner's rulings | `{id: why}`: watched whole or not at all (comedy, basketball footage). For summaries from before the verdict set `watch_whole`; the server reads both and then shows no parts |
 | summaries/NNNN-<id>.md | gist agents | the gists; end with a RATINGS json fence (see gist.md contract) |
 | gist-queue.json | curate_queue + board + skill | pending/done/skipped gist work |
-| saved.json | rundown/saved.py | videos added by the share button or a pasted link, and which still owe a transcript |
+| saved.json | rundown/saved.py | videos added one at a time (share button, pasted link, or the sync; `listed` = when read off YouTube's list), and which still owe a transcript |
+| sync.json | rundown/wlsync.py | when the extension's next read of Watch Later is due, the last good one, why the last one failed |
 | left.json | mark_left | videos no longer on the list: `removed` (owner took it off = watched) or `gone` (private/deleted) |
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
@@ -57,6 +58,9 @@ gist_write --new (summaries; `/gist-run` skill) → pilot_select/analyze_ratings
 
 ## Regrabbing the list
 
+New adds come in by themselves through the extension (extension.md "Watch Later sync"). A regrab is for the first
+import and for `mark_left.py`, which needs the whole list.
+
 New saves go on top, so wl_rank (1 = newest) shifts. Before `wlrun` on a fresh
 wl.txt, add the number of new videos to every existing wl_rank in index.csv, or
 new and old rows share ranks. The phone can save a video at any moment and only the server's own lock guards the
@@ -80,8 +84,8 @@ background thread fetches the transcript (`ytdlp,api`, never the browser).
 - A block means nobody asks YouTube for 6 h (`quiet_until`), and costs the video no try; other failures retry after 10 min, 1 h, 6 h, 24 h, since
   captions often come hours after an upload. A restart picks up what is owed.
 - The summary follows as soon as the transcript is in (`saved.then`, set by the server; next section).
-- These videos are only in Rundown, so `mark_left.py` skips everything in saved.json. Don't drop that: a regrab
-  would mark each of them watched.
+- These videos are only in Rundown, so `mark_left.py` skips everything in saved.json without `listed`. Don't drop
+  that: a regrab would mark each of them watched.
 - The page is left alone (owner, 2026-12-22: "It can remain at the bottom and our Claude runs can basically gist
   it"): a new one sits low in Best first until its summary gives it a grade.
 

@@ -26,7 +26,7 @@ def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ratings = json.loads((ROOT / "ratings.json").read_text(encoding="utf-8"))
     left = json.loads((ROOT / "left.json").read_text(encoding="utf-8")) if (ROOT / "left.json").exists() else {}
-    now = leaving.states(ROOT, ratings, [*saved.load(ROOT)["videos"], *left])
+    now = leaving.states(ROOT, ratings, [*saved.off_list(saved.load(ROOT)), *left])
     confirmed = [v for v, s in now.items() if s == "confirmed"]
     if argv[:1] == ["ids"]:
         print(json.dumps(confirmed))

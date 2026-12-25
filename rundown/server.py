@@ -22,6 +22,7 @@ Endpoints:
                              watched:true in the same body also marks the video consumed (increment 15)
   POST /api/wl/queue       - add/remove a video from wl/gist-queue.json's pending queue
   GET/POST /api/wl/run     - a pasted link end to end: keep the transcript, write the summary; how it is going
+  GET/POST /api/wl/sync, POST /api/wl/sync/due - new adds on Watch Later, read by the browser extension
   GET /api/wl/rank-set          - a set of consumed videos to compare (increment 18b)
   POST /api/wl/rank-set-result  - submit a ranking round (ties allowed), refits rec-elo
   POST /api/wl/rank-set-undo    - drop one previously-submitted round, refits rec-elo
@@ -52,7 +53,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, recelo, saved, search, shown, summarize
+from . import config, data, leaving, recelo, saved, search, shown, summarize, wlsync
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -949,7 +950,7 @@ def _wl_build_payload() -> dict:
     left = _wl_load_left()
     going, cleared, off_list, review = {}, {}, set(left), set()
     try:
-        off_list |= set(saved.load(_WL_ROOT)["videos"])
+        off_list |= saved.off_list(saved.load(_WL_ROOT))
         going = leaving.states(_WL_ROOT, ratings, off_list)
         cleared = leaving.load(_WL_ROOT, "cleared.json")
         review = leaving.to_review(_WL_ROOT)
@@ -1293,6 +1294,36 @@ def wl_save(url: str = ""):
         print(f"save {vid}: {type(e).__name__}: {e}")
         return say("Not saved: Rundown couldn't write its list. Try again.", 500)
     return say(f"Saved: {title}" if title else "Saved. The title comes with the transcript.")
+
+
+class _WlSyncBody(BaseModel):
+    ids: list[str] = []
+    end: bool = False
+    error: str = ""
+    throttled: bool = False
+
+
+@app.post("/api/wl/sync/due")
+def wl_sync_due():
+    """The extension asks before it reads YouTube's list (wlsync.py)."""
+    return {"ok": True, "due": wlsync.due(_WL_ROOT)}
+
+
+@app.post("/api/wl/sync")
+def wl_sync(body: _WlSyncBody):
+    """What the extension read off Watch Later, or why it couldn't."""
+    if body.error:
+        wlsync.fail(_WL_ROOT, body.error, quiet=body.throttled)
+        return {"ok": True}
+    if not body.ids or len(body.ids) > 6000 or not all(_WL_VIDEO_ID_RE.match(v) for v in body.ids):
+        wlsync.fail(_WL_ROOT, "what was read off the list isn't video ids")
+        return JSONResponse({"ok": False, "error": "bad_ids", "message": "not a list of video ids"}, status_code=400)
+    return wlsync.take(_WL_ROOT, body.ids, body.end)
+
+
+@app.get("/api/wl/sync")
+def wl_sync_state():
+    return {"ok": True, **wlsync.report(_WL_ROOT)}
 
 
 class _WlRunBody(BaseModel):

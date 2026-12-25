@@ -1,9 +1,10 @@
-"""Videos saved one at a time (the phone's share button or a pasted link), not from a Watch Later grab.
+"""Videos added one at a time (share button, pasted link, or wlsync.py), not from a Watch Later grab.
 
 `add` puts the video on top of the list straight away; one background thread then
 fetches its transcript. wl/saved.json remembers which videos came in this way:
-scripts/mark_left.py must not take their absence from YouTube's list for "watched".
-Its fields: saved_at; tries + next_try while the transcript is still owed; and the
+those without `listed` were never on YouTube's list, so scripts/mark_left.py must
+not take their absence from it for "watched".
+Its fields: saved_at; listed (when it was first read off YouTube's list); tries + next_try while the transcript is still owed; and the
 file-wide quiet_until, set when YouTube blocks us; blocked, when the next try is the browser's turn.
 """
 from __future__ import annotations
@@ -93,13 +94,21 @@ def _put_on_top(root: Path, video_id: str, meta: dict) -> None:
         _edit_rows(root / "index_enriched.csv", on_top)
 
 
-def add(root: Path, video_id: str) -> str:
-    """Put a new video on top of the list. Returns its title ("" if YouTube didn't say)."""
+def off_list(data: dict) -> set[str]:
+    """Of saved.json's videos, those never seen on YouTube's list (share button, pasted link)."""
+    return {v for v, e in data["videos"].items() if not e.get("listed")}
+
+
+def add(root: Path, video_id: str, listed: bool = False) -> str:
+    """Put a new video on top of the list. Returns its title ("" if YouTube didn't say).
+    listed: it was read off YouTube's Watch Later (wlsync.py); the entry keeps when."""
     meta = fetch_oembed(video_id)
     now = _now().isoformat()
     with _lock:
         data = load(root)
-        data["videos"].setdefault(video_id, {"saved_at": now, "tries": 0, "next_try": now})
+        entry = data["videos"].setdefault(video_id, {"saved_at": now, "tries": 0, "next_try": now})
+        if listed:
+            entry.setdefault("listed", now)
         _write(root, data)   # first: if the rest fails, _fetch_one still puts it on the list
         _put_on_top(root, video_id, meta)
     start(root)

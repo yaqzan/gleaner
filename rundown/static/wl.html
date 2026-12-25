@@ -604,6 +604,7 @@
   let renderIndex = 0;
   let searchTerm = '';
   let sortKey = 'foryou';
+  let syncProblem = ''; // why the last read of Watch Later failed (extension/sync.js)
   let searchTimer = null;
   const textCache = new Map(); // gist key = video_id, excerpt key = video_id + ':excerpt'
 
@@ -755,7 +756,9 @@
     $('loadError').hidden = true;
     await scoreQueue; // a save on its way must be in it
     try {
-      const [r] = await Promise.all([apiFetch('/api/wl/list'), loadShown()]);
+      const [r, , sync] = await Promise.all([apiFetch('/api/wl/list'), loadShown(),
+        apiFetch('/api/wl/sync').then(s => s.json()).catch(() => ({}))]);
+      syncProblem = sync.problem || '';
       if (r.status === 401) return;
       const j = await r.json();
       if (!j.ok) throw new Error(j.message || 'the server said no');
@@ -1704,6 +1707,7 @@
 
     $('matchCount').textContent = filtered.length.toLocaleString() + (filtered.length === 1 ? ' video' : ' videos') +
       (consumedDragEnabled() ? '. Press and hold one to move it.' : '') +
+      (syncProblem ? '. Watch Later sync failed: ' + syncProblem + '.' : '') +
       (!searchesInside(term) ? '' : inside.term !== term ? '. Searching inside the videos…'
         : inside.failed ? ". Couldn't search inside the videos." : '');
     const empty = $('emptyState');

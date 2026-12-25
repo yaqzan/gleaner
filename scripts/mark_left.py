@@ -12,8 +12,8 @@ unless that video already has a watched value (yours wins) or is marked
 "Not for me" (taking it off the list is not watching it). Videos already
 labelled are left alone. One that is back on the list loses its label, and the
 watched mark too if this script was what set it. Videos saved with the phone's
-share button or a pasted link (wl/saved.json) were never on YouTube's list, so they are skipped, and so are
-the ones scripts/leaving.py took off it.
+share button or a pasted link (wl/saved.json, without `listed`) were never on YouTube's list, so they are
+skipped, and so are the ones scripts/leaving.py took off it.
 """
 from __future__ import annotations
 
@@ -54,6 +54,12 @@ def probe(video_id: str) -> str:
 def grabbed(rows: dict[str, dict], saved: dict, leaving: dict = {}) -> list[str]:  # noqa: B006 - only read
     """Ids that should be on YouTube's list, newest first."""
     return sorted((v for v in rows if v not in saved and leaving.get(v, {}).get("state") != "removed"), key=lambda v: int(rows[v]["wl_rank"] or 0))
+
+
+def not_expected(saved: dict, copied: datetime) -> dict:
+    """The saved.json videos whose absence from a list copied at `copied` says nothing: never on
+    YouTube's list, or first read off it (`listed`: when) only after the list was copied."""
+    return {v: e for v, e in saved.items() if not e.get("listed") or datetime.fromisoformat(e["listed"]) > copied}
 
 
 def plan(known: list[str], listed: set[str], left: dict, max_left: int = MAX_LEFT,
@@ -112,7 +118,8 @@ def main() -> int:
 
     with (ROOT / "index.csv").open(newline="", encoding="utf-8-sig") as f:
         rows = {r["video_id"]: r for r in csv.DictReader(f)}
-    saved = _read(ROOT / "saved.json").get("videos", {})
+    saved = not_expected(_read(ROOT / "saved.json").get("videos", {}),
+                         datetime.fromtimestamp(Path(a.list).stat().st_mtime))
     known = grabbed(rows, saved, _read(ROOT / "leaving.json"))
     titles = {v: r.get("title") or "" for v, r in rows.items()}
     listed = set(re.findall(r"(?:youtu\.be/|[?&]v=)([\w-]{11})", Path(a.list).read_text(encoding="utf-8-sig")))

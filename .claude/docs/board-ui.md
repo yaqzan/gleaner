@@ -97,6 +97,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
   right videos in S in the wrong order. Unread ones come last in a grade, by that guess. In Done,
   one axis at a time (Worth / Enjoy / Learn / Use / Claude) replaces the sort menu.
 
+- After the video count, one quiet sentence only while the last read of Watch Later failed or none has come for 3 days (`GET /api/wl/sync`,
+  asked at each load; extension.md "Watch Later sync"). Nothing shows when it works.
+
 ## Clear out and Topics (`SIDE_TABS`)
 
 Pages of their own that hide the list (a topic opened on its videos is the exception); opening a video from one shows the reader as usual, with the page's videos as Up next.

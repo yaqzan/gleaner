@@ -1,6 +1,7 @@
 """Leaving Watch Later marks a video watched for good, so the two ways that could be wrong are pinned."""
 import sys
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -47,6 +48,11 @@ class TestMarkLeft(unittest.TestCase):
         rows = {f"video{i:06d}": {"wl_rank": str(i + 1)} for i in range(5)}
         known = mark_left.grabbed(rows, {"video000000": {"saved_at": "2026-12-22T12:00:00"}})
         self.assertEqual(mark_left.plan(known, set(rows) - {"video000000"}, {}), [])
+
+    def test_a_video_synced_after_the_list_was_copied_is_not_watched_for_missing_it(self):
+        """Rule (2026-12-25): the extension adds videos without a new wl.txt, and an old one never has them."""
+        saved = {"after": {"listed": "2026-12-25T10:00:00"}, "before": {"listed": "2026-12-20T10:00:00"}, "shared": {}}
+        self.assertEqual(set(mark_left.not_expected(saved, datetime(2026, 12, 22))), {"after", "shared"})
 
 
 if __name__ == "__main__":

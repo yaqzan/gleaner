@@ -1,4 +1,4 @@
-# The YouTube button (`extension/`)
+# The YouTube extension (`extension/`): the button, and the Watch Later sync
 
 Owner, 2026-12-25: "on a YouTube video I can click a button and this just generates the whole pipeline
 and maybe display it underneath right above the comments." An unpacked Manifest V3 extension, no build step.
@@ -23,6 +23,29 @@ and maybe display it underneath right above the comments." An unpacked Manifest 
   leaving. No timer: an old draft sent by itself wrote over a newer review from the board. How starts as "Read it": YouTube plays by itself, so playing says nothing here.
 - A time button waits for an ad to end: the ad plays in the same `<video>`.
 
+## Watch Later sync (`sync.js`, `rundown/wlsync.py`)
+
+Owner (2026-12-25): a way to stay connected that isn't an exported cookie ("is fragile cookie really the best
+approach"), then "Build the sync".
+- A content script reads `/playlist?list=WL` same-origin, so the browser's own login does it: no cookie file, no new
+  permission. It opens no video. It only runs while a YouTube tab is open; adds made on the phone come in then.
+- Server-paced: `POST /api/wl/sync/due` says yes to one tab per 30 min. YouTube refusing (429/403) or a list that
+  isn't this library's keeps it away 6 h, doubling to 48 h.
+- It sends everything read so far; the server asks for another page (100) until it sees **10 held videos in a row**,
+  and takes only the unknown ones above that run (a list too short for one must be at least half held; then all
+  its unknown ones). Known limit: 10+ old videos saved again at once, above newer ones, hide the newer ones. Don't go back to "stop at the first known one" (an old video saved
+  again sits on top) or "add every unknown id" (a test walked a 2,400-video list and queued all of it).
+- Added oldest first, so a restart half way leaves no gap. They are saved.json entries with `listed` (when first
+  read), which Clear out treats like grabbed ones. So does mark_left, unless the list it is given was copied before
+  then: without that, an old `wl.txt` marks every synced video watched. It never removes anything itself.
+- Needs the first grab (README) and YouTube's list sorted by date added, newest first.
+- Continuation pages are signed with `SAPISIDHASH` from `document.cookie`. Only tested signed out; it runs only when
+  more than about 90 videos are new at once.
+- A failure shows on the board beside the video count, from `wl/sync.json`; so does 3 days without a good read
+  (extension off or not reloaded).
+
 **Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
 of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.
-The owner has to press reload on the extension's card after a change.
+The owner has to press reload on the extension's card after a change, then reload any open YouTube tab.
+For the sync, also patch `LIST` in `sync.js` to a public playlist (a channel's uploads, `UU...`), stub the transcript
+fetch in the copy, and compare what was added with yt-dlp's listing of the same playlist.
