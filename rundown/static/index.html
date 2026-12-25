@@ -64,8 +64,7 @@
   #apikey { width: 150px; }
   .opts input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--fill); }
   #status { display: none; margin-top: 18px; font-weight: 650; }
-  #summary { margin-top: 20px; font-size: 18px; font-weight: 700; }
-  #summary a { color: var(--red-text); }
+  #jobs { margin-top: 18px; }
   #error { display: none; margin-top: 24px; padding: 18px 20px; border-radius: 12px; background: var(--raised); border-left: 6px solid var(--red); }
   #error .msg { font-size: 18px; font-weight: 700; }
   #error ul { margin: 8px 0 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
@@ -122,6 +121,7 @@
     </label>
     <label id="keyField" hidden>API key <input type="password" id="apikey" autocomplete="off"></label>
   </div>
+  <section class="jobs" id="jobs" aria-label="Being summarized" hidden></section>
   <div id="status" role="status"><span id="statusText"></span></div>
 
   <div id="error" role="alert">
@@ -137,7 +137,6 @@
         <p class="facts" id="facts"></p>
       </div>
     </div>
-    <p id="summary" role="status" hidden></p>
     <div id="hints"></div>
     <div class="actions">
       <button id="copyRaw" class="main">Copy transcript</button>
@@ -151,6 +150,7 @@
   </section>
 </main>
 
+<script src="/jobs.js"></script>
 <script>
   const $ = id => document.getElementById(id);
   let d = null, timer = null;
@@ -231,15 +231,9 @@
     $('error').style.display = 'block';
   }
 
-  async function api(path, body) {
+  async function api(path) {
     const key = localStorage.getItem('rundown-key') || '';
-    const init = { headers: key ? { 'X-API-Key': key } : {} };
-    if (body) {
-      init.method = 'POST';
-      init.headers['Content-Type'] = 'application/json';
-      init.body = JSON.stringify(body);
-    }
-    const r = await fetch(path, init);
+    const r = await fetch(path, { headers: key ? { 'X-API-Key': key } : {} });
     const j = await r.json();
     if (!j.ok && r.status === 401) {
       j.message = (j.message || '') + ' Paste it into the API key field above (it lives in .env on the PC).';
@@ -247,37 +241,51 @@
     return j;
   }
 
-  let asked = 0;   // a newer link ends the wait for an older one
+  let asked = 0;   // a newer link takes the space below from an older one
   let fetching = '';   // the link being fetched now: Enter right after a paste must not ask twice
+  let latest = '';   // the last video queued: its transcript is shown once the server has it
 
-  // End to end: the server keeps the transcript and writes the summary, then we open it.
-  // `here` swaps this page for the summary in history, so Back from a ?url= link doesn't bounce.
-  async function run(transcriptOnly, here) {
-    const url = $('url').value.trim();
-    if (!url || url === fetching) return;
-    fetching = url;
-    saveOpts();
-    const mine = ++asked;
-    const open = id => location[here ? 'replace' : 'assign']('/wl#v=' + id);
-    setBusy(true);
+  function clearBelow() {
+    setBusy(false);
     $('error').style.display = 'none';
     $('result').style.display = 'none';
-    $('summary').hidden = true;
     d = null;
+  }
+
+  // End to end, behind the page (jobs.js): the link goes on the list at once and the box is free for the next.
+  // `here` swaps this page for the summary in history, so Back from a ?url= link doesn't bounce.
+  async function run(here) {
+    const url = $('url').value.trim();
+    if (!url) return;
+    const id = youtubeIdIn(url) || (/^[\w-]{11}$/.test(url) ? url : '');
+    saveOpts();
+    clearBelow();
+    if (!id) { showError({ message: "That isn't a link to a YouTube video." }); return; }
+    const mine = ++asked;
+    fetching = '';
+    latest = id;
+    $('url').value = '';
+    const j = await Jobs.add(id, opts.strategy.value);
+    if (!j || (j.ok && j.state !== 'done')) return;
+    if (j.ok && mine === asked) location[here ? 'replace' : 'assign']('/wl#v=' + id);   // written already: no wait to skip
+    else if (j.error === 'sample_data') {   // the sample list is read-only: the transcript is all there is
+      Jobs.drop(id);
+      if (mine === asked) { $('url').value = url; transcript(url); }
+    }
+  }
+
+  async function transcript(url, strategy) {
+    if (!url || url === fetching) return;
+    fetching = url;
+    latest = '';
+    saveOpts();
+    const mine = ++asked;
+    clearBelow();
+    setBusy(true);
     try {
-      let job = null;
-      if (!transcriptOnly) {
-        const j = await api('/api/wl/run', { url, strategy: opts.strategy.value });
-        if (mine !== asked) return;
-        if (j.ok && j.state === 'done') { open(j.id); return; }
-        if (j.ok) job = j;
-        else if (j.error !== 'sample_data') { showError(j); return; }   // the sample list is read-only
-      }
-      // after a run the server has the transcript: "auto" reads that copy instead of asking YouTube again
-      const j = await api('/api/transcript?' + new URLSearchParams({ url, strategy: job ? 'auto' : opts.strategy.value }));
+      const j = await api('/api/transcript?' + new URLSearchParams({ url, strategy: strategy || opts.strategy.value }));
       if (mine !== asked) return;
       if (j.ok) { d = j; render(); } else showError(j);
-      if (job) follow(job, mine, open);
     } catch (e) {
       if (mine === asked) showError({ message: String(e) });
     } finally {
@@ -285,21 +293,15 @@
     }
   }
 
-  async function follow(job, mine, open) {
-    const say = text => { $('summary').textContent = text; $('summary').hidden = false; $('result').style.display = 'block'; };
-    const t0 = Date.now();
-    let j = job;
-    while (mine === asked) {
-      if (j.state === 'done') { say('Summary written.'); open(j.id); return; }
-      if (j.state !== 'writing') { say('No summary: ' + (j.message || 'the server restarted. Press Summarize again.')); return; }
-      say('Writing the summary, ' + Math.round((Date.now() - t0) / 1000) + ' s. It takes a minute or two and opens by itself. You can leave: it lands on your list.');
-      await new Promise(done => setTimeout(done, 5000));
-      try {
-        const next = await api('/api/wl/run?id=' + job.id);
-        if (next.ok) j = next;
-      } catch (e) { /* the server is away for a moment: keep asking */ }
-    }
-  }
+  Jobs.start({
+    box: $('jobs'),
+    open: id => { location.href = '/wl#v=' + id; },
+    // The server has the transcript from here on: "auto" reads that copy instead of asking YouTube again.
+    // Also when there is no summary to come. Straight to done is a link run() opens instead.
+    changed: (job, before) => {
+      if (job.id === latest && job.transcript && !(job.state === 'done' && before === 'sending')) transcript(job.id, 'auto');
+    },
+  });
 
   async function copyText(text, btn) {
     let ok = false;
@@ -317,7 +319,7 @@
   }
 
   let held = '';   // a transcript-only link waiting for its click
-  const submit = () => run($('url').value.trim() === held);
+  const submit = () => { const url = $('url').value.trim(); if (url && url === held) transcript(url); else run(); };
   $('go').onclick = submit;
   $('url').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   // Nothing else to do with a pasted YouTube link, so it goes by itself. It replaces what was in the box.
@@ -353,8 +355,13 @@
   const query = new URLSearchParams(location.search), qUrl = query.get('url');
   if (qUrl) {
     $('url').value = qUrl;
-    if (location.pathname === '/' && !query.has('ask')) run(query.get('only') === 'transcript', true);
-    else {
+    if (location.pathname === '/' && !query.has('ask')) {
+      if (query.get('only') === 'transcript') transcript(qUrl.trim());
+      else {
+        run(true);
+        history.replaceState(null, '', '/');   // or a reload, or Back from the summary, would ask for it again
+      }
+    } else {
       if (query.get('only') === 'transcript') held = qUrl.trim();
       $('statusText').textContent = 'Another website sent this link. Press Summarize if you want it.';
       $('status').style.display = 'block';

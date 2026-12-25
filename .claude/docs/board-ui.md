@@ -62,12 +62,19 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
-  "Summarize it" (`/?url=`), or "Get its transcript" (`&only=transcript`) once it has a summary.
+  "Summarize it" (queued on the spot), or "Get its transcript" (`/?url=&only=transcript`) once it has a summary.
 - **A pasted link goes at once** (owner, 2026-12-23: "there's nothing else to do with that paste"), here and on the
   paste page, after checking it is a YouTube link (`youtubeIdIn`, one copy in each page). On the board a pasted
-  listed video with a summary opens, anything else goes to `/?url=`; Enter opens any listed video.
-- `/wl#v=<id>` opens that video: the paste page lands there when its summary is written (`location.replace` from a
-  `?url=` visit, so Back doesn't bounce).
+  listed video with a summary opens, anything else is queued; Enter opens any listed video.
+- **Queueing never makes you wait** (owner, 2026-12-24: "optimistic load like it was queued instantly and I can proceed
+  while the background sets it up"). `static/jobs.js` (both pages, served as `/jobs.js` so it is never stale) puts a row
+  under the header at the paste, before the server is asked, and frees the box. The row goes Queued, Getting the
+  transcript, Writing the summary, then "Read it", or why not with "Try again". Nothing opens or moves by itself, and the
+  board reloads its list only at "Read it". Rows live in this browser (`rundown-jobs`); one the server doesn't know (page
+  left too early, server restarted) is asked for again. Hidden while a video is open (it would push the player down):
+  the toast says it is queued there.
+- `/wl#v=<id>` opens that video: the paste page's "Read it", and at once for a link that already has its summary
+  (`location.replace` from a `?url=` visit, so Back doesn't bounce).
 - Tools row: count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
   from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a

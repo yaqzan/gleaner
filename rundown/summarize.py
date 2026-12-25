@@ -20,6 +20,8 @@ SCRIPT = ROOT / "scripts" / "gist_write.py"
 MIN_WORDS, MAX_TRIES = 150, 3   # gist_write's own limits (todo), said out loud here
 
 _lock = threading.Lock()
+_one_fetch = threading.Lock()   # pasted links ask YouTube one after the other
+_fetching: set[str] = set()
 _waiting: list[str] = []
 _running: set[str] = set()
 _failed: dict[str, str] = {}
@@ -54,11 +56,38 @@ def queue(root: Path, video_id: str) -> None:
             _thread.start()
 
 
+def ask(root: Path, video_id: str, fetch) -> None:
+    """Get the transcript in the background, then the summary. fetch() returns why there can't be one, or ""."""
+    with _lock:
+        if video_id in _fetching:
+            return
+        _failed.pop(video_id, None)
+        _fetching.add(video_id)
+    threading.Thread(target=_fetch, args=(root, video_id, fetch), daemon=True, name="fetch").start()
+
+
+def _fetch(root: Path, video_id: str, fetch) -> None:
+    try:
+        with _one_fetch:
+            why = fetch()
+        if not why:
+            queue(root, video_id)   # before it leaves _fetching: the page must never see it as nowhere
+    except Exception as e:  # noqa: BLE001 - whoever pasted it must hear that it didn't work
+        print(f"fetch {video_id}: {type(e).__name__}: {e}", file=sys.stderr)
+        why = f"Rundown couldn't fetch it ({type(e).__name__}). Try again."
+    with _lock:
+        _fetching.discard(video_id)
+        if why:
+            _failed[video_id] = why
+
+
 def state(root: Path, video_id: str) -> tuple[str, str]:
-    """("done" | "writing" | "failed" | "none", what went wrong)."""
+    """("done" | "writing" | "fetching" | "failed" | "none", what went wrong)."""
     with _lock:
         if video_id in _running or video_id in _waiting:   # first: the file is there before the script is done
             return "writing", ""
+        if video_id in _fetching:
+            return "fetching", ""
         if has_summary(root, video_id):
             return "done", ""
         return ("failed", _failed[video_id]) if video_id in _failed else ("none", "")

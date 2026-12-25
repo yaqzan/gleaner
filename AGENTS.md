@@ -74,6 +74,7 @@ watch-later.md "Data location".
 - `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md`, `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
+- `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.
 - `rundown/leaving.py` + `scripts/leaving.py` + `scripts/wl-remove.js` — videos on their way off YouTube's Watch Later: staged, confirmed, removed.
 - `scripts/topic_page.py` — one page about a whole topic (the Topics tab).
 - `rundown/shown.py` — what the feed has shown (`wl/shown.json`), for the daily "For you" order.

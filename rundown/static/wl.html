@@ -86,6 +86,8 @@
   .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 10px 12px; font-size: 15px; }
   .strip button { min-height: 32px; padding: 2px 12px; border: 1px solid var(--edge); border-radius: 16px; background: transparent; font-size: 14px; }
   .strip button:hover { border-color: var(--ink); }
+  #jobs { padding: 12px 28px 0; }
+  body.reading #jobs { display: none; }
 
   .sheet { list-style: none; margin: 0; padding: 4px 4px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px 12px; }
   .row { --under: var(--ground); position: relative; display: grid; grid-template: "th th" auto "g body" 1fr / 38px minmax(0, 1fr); gap: 0 12px; padding: 6px 6px 12px; border-radius: 14px; align-items: start; align-content: start; cursor: pointer; background: var(--under); }
@@ -447,6 +449,7 @@
     #axisRow { order: 1; }
     .axis .toolbtn { padding: 0 12px; }
     .strip { padding: 0 14px 10px; }
+    #jobs { padding: 10px 14px 0; }
     .sheet { padding: 0; gap: 14px 12px; }
     .empty { padding: 40px 16px; }
 
@@ -506,6 +509,7 @@
   <nav class="tabs" id="tabs" aria-label="Main"></nav>
 </header>
 
+<section class="jobs" id="jobs" aria-label="Being summarized" hidden></section>
 <div class="topicbar" id="topicBar" hidden></div>
 
 <div class="split">
@@ -579,6 +583,7 @@
   </div>
 </div>
 
+<script src="/jobs.js"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
@@ -1661,7 +1666,8 @@
     if (linkId) {
       const found = byId(linkId), read = found && found.has_gist;
       note.innerHTML = '<span>' + (found ? 'This one is on your list.' : 'This one is not on your list.') + '</span>' +
-        '<a href="/?url=' + encodeURIComponent('https://youtu.be/' + linkId) + (read ? '&only=transcript">Get its transcript' : '">Summarize it') + '</a>';
+        (read ? '<a href="/?url=' + encodeURIComponent('https://youtu.be/' + linkId) + '&only=transcript">Get its transcript</a>'
+          : '<button type="button" data-summarize="' + linkId + '">Summarize it</button>');
     }
 
     const term = currentTerm();
@@ -2657,6 +2663,7 @@
     markSelected();
     if (!open) return;
     noteOpened(id);
+    if (v.has_gist) Jobs.opened(id);
     if (!reading()) {
       feedY = window.scrollY;
       document.body.classList.add('reading');
@@ -3263,19 +3270,42 @@
   $('search').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     const id = youtubeIdIn($('search').value);
-    if (id && !byId(id)) { location.href = '/?url=' + encodeURIComponent('https://youtu.be/' + id); return; }
+    if (id && !byId(id)) { summarize(id); clearLink(); return; }
     applySearch();
     if (id) selectVideo(id, true);
   });
+  // Queued on the page at once (jobs.js); what you were looking at stays put.
+  function summarize(id) {
+    Jobs.add(id);
+    showToast('Queued. Carry on, it works in the background.', 'Show', 4000, () => { closeReader(); window.scrollTo(0, 0); });
+  }
+  function clearLink() { // the box is free for the next one
+    $('search').value = '';
+    if (searchTerm) applySearch();
+  }
+  $('linkNote').addEventListener('click', e => {
+    const btn = e.target.closest('[data-summarize]');
+    if (!btn) return;
+    summarize(btn.dataset.summarize);
+    clearLink();
+  });
+  async function openJob(id) {
+    if (!byId(id) || !byId(id).has_gist) {
+      if (selectedId === id) { sendDraft(id); selectedId = null; } // open without its summary: draw it again
+      await loadData();
+    }
+    if (compareModeActive) setCompareMode(false);
+    selectVideo(id, true);
+  }
   // A pasted YouTube link goes at once, there is nothing else to do with it: open the video if it
-  // has its summary, or go and get it one.
+  // has its summary, or queue one.
   $('search').addEventListener('paste', e => {
     const id = youtubeIdIn(e.clipboardData.getData('text'));
     if (!id) return;
     e.preventDefault();
-    $('search').value = 'https://youtu.be/' + id;
     const v = byId(id);
-    if (!v || !v.has_gist) { location.href = '/?url=' + encodeURIComponent('https://youtu.be/' + id); return; }
+    if (!v || !v.has_gist) { summarize(id); return; }
+    $('search').value = 'https://youtu.be/' + id;
     applySearch();
     selectVideo(id, true);
   });
@@ -3288,6 +3318,7 @@
   });
 
   // -- init ------------------------------------------------------------------
+  Jobs.start({ box: $('jobs'), open: openJob });
   renderAxisRow();
   renderTabs();
   loadData();

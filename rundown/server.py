@@ -46,7 +46,7 @@ from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -185,6 +185,12 @@ def index(request: Request):
     # no-cache (not no-store): browser refreshes always revalidate the HTML shell
     # against the server instead of serving a stale copy. /static/* stays cacheable.
     return FileResponse(_STATIC / "index.html", headers=_PAGE_HEADERS)
+
+
+@app.get("/jobs.js")
+def jobs_js():
+    """Shared by both pages. Not from /static: a browser may keep an old copy of those."""
+    return FileResponse(_STATIC / "jobs.js", media_type="text/javascript", headers=_PAGE_HEADERS)
 
 
 @app.get("/api/health")
@@ -1286,27 +1292,36 @@ class _WlRunBody(BaseModel):
     strategy: str = "auto"
 
 
-def _run_says(vid: str, state: str, message: str = "") -> dict:
-    return {"ok": True, "id": vid, "state": state, "message": message}
+def _run_says(vid: str, state: str, message: str = "", index: dict | None = None) -> dict:
+    row = (index or _wl_index()).get(vid) or {}
+    return {"ok": True, "id": vid, "state": state, "message": message, "title": row.get("title") or "",
+            "transcript": row.get("status") == "ok" and bool(row.get("transcript_file"))}
+
+
+def _fetch_for_summary(vid: str, strategy: str) -> str:
+    """Transcript into wl/. Returns why there will be no summary, or ""."""
+    fetched = _do_extract(vid, strategy, "en")
+    if isinstance(fetched, JSONResponse):
+        said = json.loads(fetched.body)
+        return " ".join(["No transcript.", *(said.get("notes") or [said["message"]])[-1:]])
+    saved.keep(_WL_ROOT, fetched)
+    return summarize.why_not(_WL_ROOT, _wl_index().get(vid) or {})
 
 
 @app.post("/api/wl/run")
 def wl_run(body: _WlRunBody):
-    """A pasted link, end to end. Answers at once when the transcript is in hand; GET says how it went."""
+    """A pasted link, end to end. Always answers at once, the work goes on behind it; GET says how it went."""
     try:
         vid = parse_video_id(body.url)
     except ValueError as e:
         return JSONResponse({"ok": False, "error": "bad_url", "message": str(e)}, status_code=400)
     state, _ = summarize.state(_WL_ROOT, vid)
-    if state in ("done", "writing"):
+    if state in ("done", "writing", "fetching"):
         return _run_says(vid, state)
     row = _wl_index().get(vid) or {}
     if row.get("status") != "ok" or not row.get("transcript_file"):
-        fetched = _do_extract(vid, body.strategy, "en")
-        if isinstance(fetched, JSONResponse):
-            return fetched
-        saved.keep(_WL_ROOT, fetched)
-        row = _wl_index().get(vid) or {}
+        summarize.ask(_WL_ROOT, vid, lambda: _fetch_for_summary(vid, body.strategy))
+        return _run_says(vid, "fetching")
     why = summarize.why_not(_WL_ROOT, row)
     if why:
         return _run_says(vid, "failed", why)
@@ -1315,10 +1330,13 @@ def wl_run(body: _WlRunBody):
 
 
 @app.get("/api/wl/run")
-def wl_run_state(id: str):
-    if not _WL_VIDEO_ID_RE.match(id):
+def wl_run_state(id: list[str] = Query()):
+    """How the asked-for videos are doing, all in one call: one each would run into the rate limit."""
+    if not all(_WL_VIDEO_ID_RE.match(vid) for vid in id):
         return JSONResponse({"ok": False, "error": "bad_id", "message": "not a video id"}, status_code=400)
-    return _run_says(id, *summarize.state(_WL_ROOT, id))
+    index = _wl_index()
+    return {"ok": True, "jobs": [
+        _run_says(vid, *summarize.state(_WL_ROOT, vid), index=index) for vid in id]}
 
 
 def _note_event(vid: str, what: str | None, instead_of: set[str] = frozenset()) -> None:

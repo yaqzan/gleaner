@@ -5,6 +5,7 @@ the chain falls through to yt-dlp and then a real browser.
 """
 from __future__ import annotations
 
+import functools
 import html
 
 from ..models import Segment
@@ -31,11 +32,14 @@ def _map_error(e: Exception) -> StrategyError:
 
 def fetch(video_id: str, langs: tuple[str, ...] = ("en",)) -> StrategyOutput:
     try:
+        import requests   # its own dependency
         from youtube_transcript_api import YouTubeTranscriptApi
     except ImportError:
         raise StrategyError("missing_dep", "youtube-transcript-api is not installed")
 
-    ytt = YouTubeTranscriptApi()
+    http = requests.Session()
+    http.request = functools.partial(http.request, timeout=20)   # it sets none: one hung call held up every later link
+    ytt = YouTubeTranscriptApi(http_client=http)
     try:
         listing = list(ytt.list(video_id))
     except Exception as e:  # noqa: BLE001 - mapped to friendly codes

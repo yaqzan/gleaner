@@ -86,15 +86,17 @@ background thread fetches the transcript (`ytdlp,api`, never the browser).
 ## Pasted links, end to end
 
 Owner (2026-12-23): handing over a transcript to paste into Claude "is the old funnel"; a link runs all the way through.
-- `/` posts `POST /api/wl/run`: the transcript is fetched in the request (the whole strategy chain) unless wl/ has
-  it, `saved.keep` puts the video on the list, and `rundown/summarize.py` runs `gist_write.py --apply <id>` in one
-  background thread (its output goes to `wl/gist-write.log`). `GET /api/wl/run?id=` says how it went; the page then
-  opens `/wl#v=<id>`.
+- `POST /api/wl/run` (from either page, `static/jobs.js`) **answers at once** (owner, 2026-12-24); never fetch in the
+  request again. Behind it `rundown/summarize.py` gets the transcript unless wl/ has it (`ask`: the whole strategy chain,
+  one video at a time), `saved.keep` puts the video on the list, and one background thread runs `gist_write.py --apply <id>`
+  (its output goes to `wl/gist-write.log`). `GET /api/wl/run?id=a&id=b` says how each is doing: `fetching`, `writing`,
+  `done`, `failed` with why, or `none`. One call for all of them, or a few pastes would use up the rate limit.
 - `/?url=` runs by itself, except when another website sent the visit (owner, 2026-12-23): `GET /` redirects that to
   `&ask=1` (by `Sec-Fetch-Site`) and the page waits for a click. The page only self-runs at the path `/`, so
   `/static/index.html` can't skip the check.
 - A video new to the list goes into saved.json too (same `mark_left.py` reason as above); one from a grab does not.
-- What a restart or Claude being down drops: a saved video is picked up by the 5:30 task; anything else, paste again.
+- What a restart drops, the page asks for again when it is next open; a saved video is also picked up by the 5:30 task.
+  Claude being down shows on the row, with "Try again".
 
 ## Summaries (`scripts/gist_write.py`)
 
