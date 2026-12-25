@@ -38,7 +38,7 @@ approach"), then "Build the sync".
 - Added oldest first, so a restart half way leaves no gap. They are saved.json entries with `listed` (when first
   read), which Clear out treats like grabbed ones. So does mark_left, unless the list it is given was copied before
   then: without that, an old `wl.txt` marks every synced video watched. It never removes anything itself.
-- Needs the first grab (README) and YouTube's list sorted by date added, newest first.
+- Needs the first grab (INSTALL.md, step 4) and YouTube's list sorted by date added, newest first.
 - Continuation pages are signed with `SAPISIDHASH` from `document.cookie`. Only tested signed out; it runs only when
   more than about 90 videos are new at once.
 - A failure shows on the board beside the video count, from `wl/sync.json`; so does 3 days without a good read

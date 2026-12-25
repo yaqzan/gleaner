@@ -2,7 +2,7 @@
 
 The official YouTube Data API has deliberately returned an empty list for WL
 since ~2016, so cookies + yt-dlp is the sanctioned-adjacent path. Export
-cookies once (see README "Watch Later"), set RUNDOWN_COOKIES in .env, then:
+cookies once (see INSTALL.md, step 4), set RUNDOWN_COOKIES in .env, then:
 
     rundown wl                # list + write wl-<date>.txt
     rundown wl --batch        # ...and extract every transcript immediately

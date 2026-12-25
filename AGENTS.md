@@ -1,5 +1,8 @@
 # Rundown — dev notes
 
+**Installing this for someone? Follow [INSTALL.md](INSTALL.md) instead.** This file is for changing the code, and its
+Production section describes the author's own computer.
+
 (Yours over Tailscale, no key. Strangers get read-only video pages on the public name, owner 2026-12-25.
 server.ps1 services `rundown` and `rundown-tunnel`.)
 
@@ -25,6 +28,8 @@ watch-later.md "Data location".
   `C:\Development\Archivist\.claude\docs\face-rank-elo.md` — read it before
   touching `rundown/recelo.py`; its "don't silently revert" lessons apply here.
 - [ops/windows/README.md](ops/windows/README.md) — watchdog + tunnel setup.
+- [INSTALL.md](INSTALL.md), [extension/README.md](extension/README.md), README — for people and agents who install it. A
+  changed command, port, check or setting changes there too. Pictures in `docs/` show the sample list only, never `wl/`.
 
 ## Commands
 

@@ -1,5 +1,5 @@
 # Optional: publish Rundown on the internet through a Cloudflare tunnel.
-# For just your own devices use Tailscale instead (README, Hosting).
+# For just your own devices use Tailscale instead (INSTALL.md, step 6).
 # Copy to ops/cloudflared-config.yml (gitignored) and fill in your own tunnel:
 #   cloudflared tunnel create rundown
 #   cloudflared tunnel route dns rundown rundown.example.com

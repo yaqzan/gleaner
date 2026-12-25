@@ -56,7 +56,7 @@ def init(argv: list[str] | None = None) -> int:
             json.dumps({"queue": [], "done": [], "skipped": []}, indent=1) + "\n", encoding="utf-8")
         print(f"created {DATA_DIR} with template taste.md and channels.md")
         print("next: rewrite those two files in your own words, then pull in your "
-              "Watch Later list (see README).")
+              "Watch Later list (see INSTALL.md).")
     else:
         shutil.copytree(EXAMPLE_DIR, DATA_DIR)
         print(f"copied the sample corpus to {DATA_DIR}")

@@ -92,7 +92,7 @@ def take(root: Path, ids: list[str], end: bool) -> dict:
             return {"ok": True, "more": True}
         # No run even in the whole list (a short one): all of it was read, so where they sit doesn't matter
         if reached is None and sum(v in ours for v in ids) * 2 < len(ids):
-            # another account's list, or a library that never had its first grab (README)
+            # another account's list, or a library that never had its first grab (INSTALL.md, step 4)
             problem = "most of the videos on the list read are not in your library"
             fail(root, problem, quiet=True)
             return {"ok": False, "message": problem}
