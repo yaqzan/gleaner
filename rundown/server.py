@@ -10,6 +10,7 @@ Endpoints:
   GET /api/wl/list         - Watch Later board data      (own devices, or API key)
   POST /api/wl/rate        - set/clear rating/mode/stage/watched/dropped/user_score (own devices, or API key)
   GET /api/wl/gist         - per-video gist/summary text  (own devices, or API key)
+  GET /api/wl/video        - one video and its summary, for the browser extension (own devices, or API key)
   GET /api/wl/excerpt      - per-video transcript excerpt (own devices, or API key)
   POST /api/wl/leaving     - say which watched videos may leave YouTube's Watch Later (own devices, or API key)
   POST /api/wl/review      - "still want it" for one video on the review list      (own devices, or API key)
@@ -1741,6 +1742,16 @@ def _wl_text_file(vid: str, dir_path: Path, suffix: str):
 @app.get("/api/wl/gist")
 def wl_gist(id: str):
     return _wl_text_file(id, _WL_ROOT / "summaries", ".md")
+
+
+@app.get("/api/wl/video")
+def wl_video(id: str):
+    """One video as the board has it, and its summary: for the browser extension (extension/)."""
+    gist = wl_gist(id)
+    video = next((v for v in _wl_payload()["videos"] if v["id"] == id), None)
+    if gist.status_code != 200 or not video:
+        return JSONResponse({"ok": False, "error": "not_found", "message": "There is no summary for this one."}, status_code=404)
+    return {"ok": True, "video": video, "gist": gist.body.decode("utf-8")}
 
 
 @app.post("/api/wl/leaving")

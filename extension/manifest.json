@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Rundown",
+  "version": "1.0",
+  "description": "A Rundown button on YouTube videos: the summary and grade, right above the comments.",
+  "icons": { "64": "icon.png" },
+  "host_permissions": ["http://127.0.0.1:7778/*", "http://rundown/*", "https://*.ts.net/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://www.youtube.com/*"], "js": ["content.js"] }]
+}

@@ -150,6 +150,18 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 - The server binds to 127.0.0.1 only. It rate-limits per IP (reading `CF-Connecting-IP` when it
   sits behind a Cloudflare tunnel) and runs at most two extractions at a time.
 
+### On YouTube itself
+
+The `extension/` folder is a browser extension for Edge and Chrome. It puts a Rundown button beside
+Subscribe: click it and the video goes through the same steps as a pasted link (it joins your list and
+spends your Claude usage), and the summary shows right above the comments.
+
+1. Open `edge://extensions` (or `chrome://extensions`) and turn on Developer mode.
+2. Click **Load unpacked** and pick the `extension` folder.
+
+It looks for Rundown on the same computer, then at `http://rundown` on your Tailscale network. It
+doesn't work with `RUNDOWN_API_KEY` set. After pulling a new version, press reload on its card there.
+
 ### On an iPhone
 
 1. Open your Rundown URL in Safari. If you set a key, put `#key=<your key>` on the end this once.

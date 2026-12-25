@@ -20,6 +20,7 @@ watch-later.md "Data location".
   data location, data files, scripts, gist system, Elo engine, calibration.
 - [.claude/docs/board-ui.md](.claude/docs/board-ui.md) — /wl board conventions:
   look, grade boxes, reader, Compare mode, deploy/verify rules.
+- [.claude/docs/extension.md](.claude/docs/extension.md) — the YouTube button (`extension/`): how it reaches the server, how to test it.
 - Elo scorer provenance: ported from
   `C:\Development\Archivist\.claude\docs\face-rank-elo.md` — read it before
   touching `rundown/recelo.py`; its "don't silently revert" lessons apply here.
