@@ -1,4 +1,5 @@
 """Local web app + API, for you alone: over Tailscale, or behind a tunnel with a key.
+With RUNDOWN_PUBLIC_HOST set, strangers get read-only video pages on that name (public.py).
 
 Endpoints:
   GET /                    - UI (public)
@@ -31,6 +32,7 @@ Endpoints:
 Security model: bind 127.0.0.1. With RUNDOWN_API_KEY set, the endpoints that do work
 need it (bearer/X-API-Key, constant-time compare). Without one they answer only this
 machine and your tailnet (_own_device), so a missing key never opens a public address.
+A request on RUNDOWN_PUBLIC_HOST never reaches a route: `guard` hands it to public.py.
 Per-IP rate limits keyed on CF-Connecting-IP, and a small concurrency cap so a
 burst can't fan out Edge instances via the browser strategy.
 """
@@ -48,12 +50,13 @@ from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 
+import anyio
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, data, leaving, recelo, saved, search, shown, summarize, wlsync
+from . import config, data, leaving, public, recelo, saved, search, shown, summarize, wlsync
 from .extractors import ExtractionError, extract
 from .models import Segment, TranscriptResult
 from .gistparts import clean_parts
@@ -77,6 +80,8 @@ _GLOBAL_LIMIT = 120      # any request / minute / IP
 _extract_sem = threading.Semaphore(2)
 _hits: dict[str, deque] = defaultdict(deque)
 _hits_lock = threading.Lock()
+_hits_swept = 0.0
+_public_threads = anyio.CapacityLimiter(2)  # a flood of strangers must not use up the threads the owner's board needs
 
 
 def _client_ip(request: Request) -> str:
@@ -87,8 +92,13 @@ def _client_ip(request: Request) -> str:
 
 
 def _rate_ok(key: str, limit: int, window: float = 60.0) -> bool:
+    global _hits_swept
     now = time.monotonic()
     with _hits_lock:
+        if now - _hits_swept > 60:  # or every address that ever called stays in memory
+            _hits_swept = now
+            for old in [k for k, times in _hits.items() if not times or now - times[-1] > 60]:
+                del _hits[old]
         q = _hits[key]
         while q and now - q[0] > window:
             q.popleft()
@@ -96,6 +106,11 @@ def _rate_ok(key: str, limit: int, window: float = 60.0) -> bool:
             return False
         q.append(now)
         return True
+
+
+def _host(request: Request) -> str:
+    # the raw header: request.url swaps a malformed Host for 127.0.0.1. A bare ":" is a port left empty.
+    return re.sub(r":\d*$", "", request.headers.get("host", "").lower())
 
 
 def _own_device(request: Request) -> bool:
@@ -107,8 +122,7 @@ def _own_device(request: Request) -> bool:
     h = request.headers
     if "cf-connecting-ip" in h or "tailscale-funnel-request" in h:
         return False
-    # the raw header: request.url swaps a malformed Host for 127.0.0.1
-    host = re.sub(r":\d+$", "", h.get("host", "").lower())
+    host = _host(request)
     if host not in ("127.0.0.1", "localhost", "[::1]") and not re.fullmatch(r"[a-z0-9.-]+\.ts\.net", host):
         return False
     return h.get("sec-fetch-site", "none") in ("same-origin", "none")
@@ -139,6 +153,11 @@ async def guard(request: Request, call_next):
             status_code=429,
         )
     path = request.url.path
+    if config.public_host() and _host(request) == config.public_host():
+        # A stranger, whoever they say they are: not even a key gets further than public.py on this name.
+        return await anyio.to_thread.run_sync(
+            public.reply, request.method, path, request.query_params.get("v", ""), config.public_host(), _public_video,
+            limiter=_public_threads)
     if request.method == "POST" and path.startswith("/api/wl/") and data.using_examples(_WL_ROOT):
         return JSONResponse(
             {"ok": False, "error": "sample_data",
@@ -1152,6 +1171,7 @@ def _wl_build_payload() -> dict:
         counts["by_grade"] = by_grade
         counts["by_mode"] = by_mode
     return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "shelves": shelves, "tag_icons": tag_icons,
+            "public_host": config.public_host(),
             "pages": sorted(p.stem for p in (_WL_ROOT / "pages").glob("*.json"))}
 
 
@@ -1785,6 +1805,14 @@ def wl_video(id: str):
     return {"ok": True, "video": video, "gist": gist.body.decode("utf-8")}
 
 
+def _public_video(vid: str) -> dict | None:
+    found = wl_video(vid)
+    if not isinstance(found, dict):
+        return None
+    ratings = list(_WL_RATINGS_FENCE_RE.finditer(found["gist"]))
+    return {**found, "gist": found["gist"][:ratings[-1].start()] if ratings else found["gist"]}
+
+
 @app.post("/api/wl/leaving")
 def wl_leaving(body: _WlLeavingBody):
     if body.state not in ("confirmed", "kept", None):  # "removed" is for scripts/leaving.py, once it is true
@@ -1878,5 +1906,7 @@ def run(host: str = "127.0.0.1", port: int = 7778) -> None:
         print(f"  data: sample corpus in {_WL_ROOT} (read-only; `python -m rundown init` makes your own)")
     else:
         print(f"  data: {_WL_ROOT}")
+    if config.public_host():
+        print(f"  public: read-only video pages on https://{config.public_host()}")
     print(f"  auth: {'ON (RUNDOWN_API_KEY set)' if config.api_key() else 'this machine and your tailnet only (no RUNDOWN_API_KEY)'}")
     uvicorn.run(app, host=host, port=port, log_level="warning")

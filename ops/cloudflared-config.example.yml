@@ -4,7 +4,8 @@
 #   cloudflared tunnel create rundown
 #   cloudflared tunnel route dns rundown rundown.example.com
 #
-# Set RUNDOWN_API_KEY in .env before you expose it: the key guards the
+# In .env, set RUNDOWN_PUBLIC_HOST to the same name: visitors then get read-only
+# video pages and nothing else. Without it, set RUNDOWN_API_KEY, which guards the
 # transcript API and the whole /api/wl board API.
 #
 # Run: cloudflared tunnel --config ops/cloudflared-config.yml run rundown

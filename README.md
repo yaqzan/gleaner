@@ -130,7 +130,8 @@ All optional, in a `.env` file in the repo root (gitignored):
 
 | key | what it does |
 |---|---|
-| `RUNDOWN_API_KEY` | Only needed to put Rundown on the public internet: the transcript API and the whole board API then require it. Without one they answer only this machine and your own Tailscale network. |
+| `RUNDOWN_PUBLIC_HOST` | A public name (`rundown.example.com`) where anyone can read your summaries, one page per video, and nothing else. See Hosting. |
+| `RUNDOWN_API_KEY` | Only needed to reach your own board over the public internet: the transcript API and the whole board API then require it. Without one they answer only this machine and your own Tailscale network. |
 | `RUNDOWN_COOKIES` | Path to a YouTube cookies.txt. For `rundown wl`, which lists your Watch Later. Transcripts are always fetched signed out. |
 | `RUNDOWN_WATCHDOG_*` | Machine settings for the Windows watchdog, see [`ops/windows/README.md`](ops/windows/README.md). |
 
@@ -208,9 +209,14 @@ Then open `https://<machine>.<tailnet>.ts.net:8443`. Use `serve`, never `funnel`
 For a name you can remember, `ops/tailscale/docker-compose.yml` puts it at `http://rundown` with a
 small Tailscale node and Caddy in Docker. The steps are at the top of that file.
 
-To put it on the public internet instead, set `RUNDOWN_API_KEY`, copy
+To share summaries, set `RUNDOWN_PUBLIC_HOST=rundown.example.com`, copy
 `ops/cloudflared-config.example.yml` to `ops/cloudflared-config.yml` (gitignored) and fill in
-your own Cloudflare tunnel. On Windows, `ops/windows/install-tasks.ps1` registers a watchdog that restarts
+your own Cloudflare tunnel. Then take any YouTube address and put your name where `www.youtube.com` was:
+`https://rundown.example.com/watch?v=<id>` shows the video and its summary. That name is read-only. It never
+shows your list, your grades or your notes, and your key doesn't work there; you keep using the Tailscale
+address. The icon at the end of the line under a title on the board copies the public link.
+
+To reach the board itself without Tailscale, leave `RUNDOWN_PUBLIC_HOST` unset and set `RUNDOWN_API_KEY` instead. On Windows, `ops/windows/install-tasks.ps1` registers a watchdog that restarts
 the app and tunnel if either goes down; the details are in
 [`ops/windows/README.md`](ops/windows/README.md).
 

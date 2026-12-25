@@ -604,6 +604,7 @@
   let renderIndex = 0;
   let searchTerm = '';
   let sortKey = 'foryou';
+  let publicHost = ''; // where strangers may read a summary; empty: nowhere
   let syncProblem = ''; // why the last read of Watch Later failed (extension/sync.js)
   let searchTimer = null;
   const textCache = new Map(); // gist key = video_id, excerpt key = video_id + ':excerpt'
@@ -769,6 +770,7 @@
       pages = j.pages || [];
       shelves = j.shelves || {};
       tagIcons = j.tag_icons || {};
+      publicHost = j.public_host || '';
       if (history.state && history.state.topic) topicName = history.state.topic; // a reload stays in it
       drawOrder();
       computeWpmP15Threshold();
@@ -2820,9 +2822,20 @@
   }
   // One icon per tag (wl/tag-icons.json, what goes inside a 24x24 svg); a tag without one gets the plain label.
   const PLAIN_ICON = '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>';
-  function topicMarksHTML(v) {
-    return v.tags.length ? '<span class="marks">' + v.tags.map(t => '<button type="button" class="tip" aria-label="Topic: ' + esc(t) + '">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + '</span>' : '';
+  function marksHTML(v) {
+    const share = publicHost && v.has_gist ? '<button type="button" class="tip" data-action="share" aria-label="Copy the public link">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17"/></svg><span class="pop" role="status">Copy the public link</span></button>' : '';
+    return v.tags.length || share ? '<span class="marks">' + v.tags.map(t => '<button type="button" class="tip" aria-label="Topic: ' + esc(t) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + share + '</span>' : '';
+  }
+  // The page anyone can read (public.py): a YouTube address with our name in it.
+  async function sharePublic(btn) {
+    const link = 'https://' + publicHost + '/watch?v=' + selectedId;
+    let said = 'Copied';
+    try { await navigator.clipboard.writeText(link); } catch (e) { said = link; } // no clipboard: at least show it
+    const pop = btn.querySelector('.pop');
+    pop.textContent = said;
+    if (said === 'Copied') setTimeout(() => { pop.textContent = 'Copy the public link'; }, 2000);
   }
   function readerMore(v) {
     if (!v.has_gist) return '';
@@ -2906,7 +2919,7 @@
   function renderReader(v) {
     const id = v.id;
     renderPos();
-    const meta = '<p class="readmeta"><span title="' + readerMore(v) + '">' + readerMeta(v) + '</span>' + topicMarksHTML(v) + '</p>';
+    const meta = '<p class="readmeta"><span title="' + readerMore(v) + '">' + readerMeta(v) + '</span>' + marksHTML(v) + '</p>';
     let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + (v.has_gist ? '' : meta);
     if (v.has_gist) {
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +
@@ -3067,6 +3080,7 @@
       case 'queue': toggleQueue(v.id); break;
       case 'sample': showSample(act, v.id); break;
       case 'retry': fillGist(v.id); break;
+      case 'share': sharePublic(act); break;
     }
   });
   $('reader').addEventListener('input', e => {

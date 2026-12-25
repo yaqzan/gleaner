@@ -1,7 +1,7 @@
 # Rundown — dev notes
 
-(Tailscale-only since 2026-12-22: no public address, no key. server.ps1 service
-`rundown`.)
+(Yours over Tailscale, no key. Strangers get read-only video pages on the public name, owner 2026-12-25.
+server.ps1 services `rundown` and `rundown-tunnel`.)
 
 Two things in one repo: (1) YouTube URL → transcript → summary and grade, end to end
 from the web page or the share button (CLI: transcript or triage prompt); (2) a full watch-later recommendation
@@ -40,10 +40,14 @@ watch-later.md "Data location".
 
 `/gist-run` skill (in `.claude/skills/`): how to run `scripts/gist_write.py` over many videos.
 
-## Production (Tailscale-only)
+## Production
 
-- **Tailscale-only** (owner, 2026-12-22): no tunnel, no Funnel. A public address needs
-  `RUNDOWN_API_KEY` set first. The front door is **`http://rundown`**: a Docker Tailscale node + Caddy relay
+- **Public side, read-only** (owner, 2026-12-25): on `RUNDOWN_PUBLIC_HOST` (`.env`) a YouTube address with the
+  domain swapped (`/watch?v=`, `/shorts/`, `/<id>`...) shows that video's summary. `server.py:guard` hands every request
+  on that name to `rundown/public.py`: no route of the app is reachable there, not even with a key. Never add the
+  owner's grades or notes, Claude's grade (a guess at the owner's taste), the list or transcripts to it. Tunnel `rundown`, config in
+  `ops/cloudflared-config.yml` (gitignored). No Funnel.
+- **Everything else, writes included: Tailscale only** (owner, 2026-12-22). The front door is **`http://rundown`**: a Docker Tailscale node + Caddy relay
   (`ops/tailscale/`), which redirects to https because `_own_device` needs the `Sec-Fetch-Site`
   header browsers only send there. Don't serve the app over plain http. Fallback when Docker is
   down: `tailscale serve --bg --https=8443 http://127.0.0.1:7778`. Not 443 (other tools repoint it) and never 7778: server.ps1 then
@@ -57,7 +61,7 @@ watch-later.md "Data location".
 - **Gotcha (bitten twice)**: never pipe `server.ps1` output (`| Out-Null`,
   `| Select-Object`) — its children hold the pipe open forever. Use
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
-- `.env` (gitignored): RUNDOWN_API_KEY (unset here; required for a public address),
+- `.env` (gitignored): RUNDOWN_PUBLIC_HOST (the public name; unset = no public side), RUNDOWN_API_KEY (unset here),
   RUNDOWN_COOKIES (for `rundown wl` only:
   transcripts are always fetched signed out).
 
@@ -74,6 +78,7 @@ watch-later.md "Data location".
   gitignored, the public repo ships `triage.example.md` and prompt.py falls back to it.
 - `rundown/prompts/gist.md` — the Phase-4 gist prompt contract (RATINGS json); the funnel in `gist_write.py` uses `summary.md`, `verdict.md`, `parts.md`, `take.md`, `headline.md`, `subtitle.md`.
 - `rundown/server.py` — FastAPI: extraction API + the whole /wl board API.
+- `rundown/public.py` — the public address: one read-only page per video, rendered here.
 - `rundown/static/wl.html` — the board (single file, vanilla JS).
 - `rundown/static/jobs.js` — pasted links being summarized in the background, on the board and the paste page.
 - `rundown/leaving.py` + `scripts/leaving.py` + `scripts/wl-remove.js` — videos on their way off YouTube's Watch Later: staged, confirmed, removed.

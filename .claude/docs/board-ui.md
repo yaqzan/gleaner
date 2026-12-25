@@ -132,6 +132,8 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   stays in the topic (`history.state.topic`). Leaving by a tab, or a search from the shelves or a page of names, takes
   that history entry along (`leaveTopic`), or Back and a reload land in a topic you had left. A search typed inside a
   topic stays when you leave it, as between tabs (owner, 2026-12-25: "leave it").
+- **Public link:** the last icon of a video's channel line, after its topics, copies `https://<RUNDOWN_PUBLIC_HOST>/watch?v=<id>`, the page strangers can
+  read (`rundown/public.py`, its own small HTML: a look change here doesn't reach it). Only with a summary and a public name set.
 - **A topic with a page of names** (`scripts/topic_page.py`, matched by the page's file name, `board-games` for "Board
   games") opens on it, with "Videos" beside it; a page with no topic of that name gets its own card. Such a page runs to
   hundreds of names (owner, 2026-12-24, on the one

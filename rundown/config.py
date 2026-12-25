@@ -32,6 +32,11 @@ def api_key() -> str | None:
     return get("RUNDOWN_API_KEY")
 
 
+def public_host() -> str:
+    """The name strangers may read summaries on (public.py), or "": then there is no public side at all."""
+    return (get("RUNDOWN_PUBLIC_HOST") or "").strip().lower()
+
+
 def cookies_path() -> Path | None:
     """Netscape cookies.txt for YouTube auth: the Watch Later list, nothing else."""
     raw = get("RUNDOWN_COOKIES")
