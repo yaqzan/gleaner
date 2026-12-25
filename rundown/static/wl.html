@@ -101,6 +101,9 @@
   .no { display: none; grid-area: no; align-self: center; text-align: center; font-size: 15px; color: var(--grey); font-variant-numeric: tabular-nums; }
   .rowtitle { width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 16px; line-height: 1.32; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rowmeta { display: block; margin-top: 3px; font-size: 14px; color: var(--grey); }
+  /* the video's tags: labels, not buttons. An outline, so they show on every ground a row takes */
+  .vtags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .vtags span { padding: 0 7px; border: 1px solid var(--bar); border-radius: 6px; font-size: 12.5px; line-height: 19px; color: var(--grey); } /* a long one wraps: Up next's text column is narrow */
   .found { margin-top: 5px; font-size: 14px; line-height: 1.4; color: var(--grey); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .found b { color: var(--ink); font-weight: 600; }
   body.reading .found { display: none; }
@@ -268,6 +271,7 @@
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
   .readtext { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin-inline: auto; } /* centred under the player */
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
+  .readtext > .vtags { margin-top: -8px; } /* belongs to the title, not a block of its own */
   .readmeta { font-size: 15px; color: var(--grey); }
   .lede { font: italic 23px/1.4 var(--serif); color: var(--fill); text-wrap: pretty; }
   /* Read or watch: a round icon for each thing to do, the detail in tooltips that hang under the block */
@@ -1765,6 +1769,11 @@
     return parts.join(' &middot; ');
   }
 
+  function videoTagsHTML(v, except) { // except: the topic you're in, already the heading
+    const names = v.tags.filter(t => t !== except);
+    return names.length ? '<div class="vtags">' + names.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '';
+  }
+
   // hqdefault exists for every video; its black bars are cropped by the 16:9 box.
   function thumbUrl(id) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg'; }
   function fmtLength(s) {
@@ -1782,7 +1791,7 @@
       '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
       tagsHTML(v) + seenHTML(v) + '</span>' + gradeBoxHTML(v, true) +
-      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + '</div>' + '</li>';
+      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + videoTagsHTML(v, selectedPreset === 'topics' ? topicName : null) + foundHTML(v) + '</div>' + '</li>';
   }
 
   function renderBoardMore() {
@@ -2891,7 +2900,7 @@
     const id = v.id;
     renderPos();
     const meta = '<p class="readmeta" title="' + readerMore(v) + '">' + readerMeta(v) + '</p>';
-    let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + (v.has_gist ? '' : meta);
+    let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + videoTagsHTML(v) + (v.has_gist ? '' : meta);
     if (v.has_gist) {
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +
         needHTML(v) + '<div class="story" id="readBody"><p class="dim">Loading the gist…</p></div>' +
