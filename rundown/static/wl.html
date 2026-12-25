@@ -3040,7 +3040,7 @@
     if (viaBtn) {
       setVia(viaToggled(viaBtn.dataset.via));
       viaPicked.add(v.id);
-      if (v.watched || hasEval(v) || (v.eval && v.eval.consumed_via)) { hold(v, { consumed_via: via }); renderReview(v); } // else it goes with the first score or Finish
+      if (v.watched || drafts.has(v.id) || hasEval(v) || (v.eval && v.eval.consumed_via)) { hold(v, { consumed_via: via }); renderReview(v); } // else it goes with the first score or Finish
       return;
     }
     const pick = e.target.closest('.pick [data-value]');

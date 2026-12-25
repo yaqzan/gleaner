@@ -154,7 +154,8 @@ With a key set, the web app asks for it once and remembers it in the browser. Yo
 
 The `extension/` folder is a browser extension for Edge and Chrome. It puts a Rundown button beside
 Subscribe: click it and the video goes through the same steps as a pasted link (it joins your list and
-spends your Claude usage), and the summary shows right above the comments.
+spends your Claude usage), and the summary shows right above the comments,
+with a short version of the board's review form under it.
 
 1. Open `edge://extensions` (or `chrome://extensions`) and turn on Developer mode.
 2. Click **Load unpacked** and pick the `extension` folder.

@@ -48,7 +48,16 @@
     h3 { margin-top: 8px; font-size: 18px; line-height: 1.35; }
     ul { padding-left: 20px; } li + li { margin-top: 10px; }
     a { color: var(--link); }
-    .time { padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; }`);
+    .time { padding: 1px 8px; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; }
+    .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; line-height: 20px; }
+    .row { display: flex; align-items: center; gap: 4px; }
+    .row span { flex: none; width: 68px; color: var(--grey); }
+    .row button { flex: 1; height: 36px; padding: 0 4px; border-radius: 8px; background: var(--line); font-weight: 500; white-space: nowrap; }
+    .row button:hover { box-shadow: inset 0 0 0 1.5px var(--grey); }
+    .row button[aria-pressed=true] { background: var(--fill); color: var(--onfill); }
+    .end { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; color: var(--link); }
+    .finish { height: 40px; padding: 0 24px; border-radius: 20px; background: var(--fill); color: var(--onfill); font-weight: 500; }
+    .finish:disabled { background: none; color: var(--grey); cursor: default; }`);
   const box = el('div', { className: 'in' });
   panel.root.append(el('div', { className: 'card' }, box));
 
@@ -112,9 +121,16 @@
   }
 
   // -- what the panel shows -----------------------------------------------------------
-  function hide() { run = null; panel.host.remove(); button.textContent = LABEL; }
+  function hide() { run = null; repaint = () => {}; sendAll(); panel.host.remove(); rest(); }
+  // Nothing shown: the plain button, or word of a review that didn't save. It goes up again at the next press or leaving.
+  function rest() {
+    const lost = [...drafts.values()].find(d => d.why);
+    button.textContent = lost ? 'Review not saved' : LABEL;
+    button.title = lost ? lost.title + ': ' + lost.why : '';
+  }
   function show(label, ...what) {
     button.textContent = label;
+    button.title = '';
     box.replaceChildren(...what);
     place();
   }
@@ -134,19 +150,105 @@
     show('Read summary',
       bar([el('strong', {}, does.filter(Boolean).join(', ')), ...why.map(w => el('div', {}, w))],
         p.grade && el('span', { className: 'grade ' + p.grade, title: "Claude's grade" }, p.grade)),
-      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p));
+      p.expect ? el('p', { className: 'lede' }, p.expect) : '', ...story(raw, p), form(v));
+  }
+
+  // -- your review: the board's form (wl.html) without the note -------------------------
+  // Taps stay on the page and go up together, at Finish or when the video or the tab is left. Only what was
+  // touched goes: a score dragged to 3.5 on the board has no button here and must survive.
+  const MIDPOINT = { S: 88, A: 70, B: 50, C: 32, D: 15 }; // wl.html GRADE_MIDPOINT
+  const drafts = new Map(); // video -> { title, rate, review, why }: not saved yet, and why not if it was tried
+  let saves = Promise.resolve(), repaint = () => {};
+  // One after the other, each taking the draft when its turn comes, so an older answer can't land last.
+  function send(id) {
+    return saves = saves.then(async () => {
+      const d = drafts.get(id);
+      if (!d) return;
+      drafts.delete(id);
+      const said = await ask('save', id, d);
+      if (!said.ok) {
+        const now = drafts.get(id) || {}; // tapped meanwhile: newer
+        drafts.set(id, { title: d.title, why: said.message || 'Rundown said no.', rate: { ...d.rate, ...now.rate }, review: { ...d.review, ...now.review } });
+      }
+      repaint();
+      if (!run) rest();
+    });
+  }
+  function sendAll() { [...drafts.keys()].forEach(send); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendAll(); });
+
+  function form(v) {
+    const unsaved = drafts.get(v.id); // it failed to save before, and the summary was opened again
+    if (unsaved) { Object.assign(v, unsaved.rate); Object.assign(v.eval, unsaved.review); v.watched = v.watched || !!unsaved.review.watched; }
+    let via = v.eval.consumed_via || (v.watched ? null : 'gisted'), finishing = false;
+    const has = k => via === k || via === 'both';
+    const scored = () => ['enjoyment', 'interest', 'utility'].some(f => v.eval[f] != null);
+    // How it was finished goes with everything: a review without it lands in the board's Backfill.
+    function hold(review, rate) {
+      const d = drafts.get(v.id) || { title: v.title, rate: {}, review: {} }, sent = { ...(via && (!rate || rate.rating) && { consumed_via: via }), ...review };
+      Object.assign(d.rate, rate); Object.assign(v, rate);
+      Object.assign(d.review, sent); Object.assign(v.eval, sent);
+      drafts.set(v.id, d);
+    }
+    const marks = [];
+    function row(label, options, pressed, tap) {
+      return el('div', { className: 'row', role: 'group', ariaLabel: label }, el('span', {}, label), ...options.map(([value, text]) => {
+        const b = el('button', { type: 'button', onclick: e => {
+          if (e.detail > 1) return; // a double click would take its own answer back
+          tap(value, pressed(value));
+          paint();
+        } }, text);
+        marks.push(() => { b.ariaPressed = String(pressed(value)); });
+        return b;
+      }));
+    }
+    const pick = (label, field, options) => row(label, options, x => v.eval[field] === x, (x, was) => hold({ [field]: was ? null : x }));
+    const five = [1, 2, 3, 4, 5].map(n => [n, String(n)]);
+    const says = el('span', { role: 'status' }), done = el('button', { type: 'button', className: 'finish', onclick: finish });
+    async function finish() {
+      hold(v.watched ? {} : { watched: true }); // once: the server counts each one as another finish
+      v.watched = finishing = true;
+      paint();
+      await send(v.id);
+      finishing = false;
+      paint();
+    }
+    function paint() {
+      marks.forEach(m => m());
+      const finished = v.watched && (finishing || !drafts.has(v.id));
+      done.disabled = finished;
+      done.textContent = finished ? '✓ Finished' : 'Finish';
+      const { why } = drafts.get(v.id) || {};
+      says.textContent = why && !finishing ? 'Not saved: ' + why : '';
+    }
+    repaint = paint;
+    const all = el('section', { className: 'form', ariaLabel: 'Your review' },
+      // A guess from before reading is not your grade: it shows as nothing pressed, and the server keeps it.
+      row('Grade', Object.keys(MIDPOINT).map(g => [g, g]), g => v.rating === g && (v.stage === 'post' || scored()),
+        (g, was) => hold({}, { rating: was ? null : g, user_score: was ? null : MIDPOINT[g], stage: 'post' })),
+      pick('Enjoy', 'enjoyment', five), pick('Learn', 'interest', five), pick('Use', 'utility', five),
+      pick('Summary', 'watch_need', [['gist-was-enough', 'Enough'], ['watch-added', 'Video adds'], ['watch-essential', 'Must watch']]),
+      row('How', [['gisted', 'Read it'], ['watched', 'Watched it']], has, k => {
+        const read = has('gisted') !== (k === 'gisted'), seen = has('watched') !== (k === 'watched');
+        via = read && seen ? 'both' : read ? 'gisted' : seen ? 'watched' : null;
+        // By itself it is no review yet: it goes with the first answer or Finish.
+        if (v.watched || drafts.has(v.id) || Object.values(v.eval).some(x => x != null)) hold({ consumed_via: via });
+      }),
+      el('div', { className: 'end' }, says, done));
+    paint();
+    return all;
   }
 
   // -- running it ---------------------------------------------------------------------
   let video = null; // the one this page is on
   let run = null;   // the button press being shown; a newer one, Hide or another video replaces it
 
-  async function ask(what, id) {
-    try { return await chrome.runtime.sendMessage({ ask: what, id }); }
+  async function ask(what, id, body) {
+    try { return await chrome.runtime.sendMessage({ ask: what, id, body }); }
     catch (e) { return { ok: false, message: 'The Rundown extension was updated. Reload this page.' }; }
   }
   function toPanel() { panel.host.scrollIntoView({ behavior: 'smooth' }); }
-  function press() { place(); if (run) toPanel(); else start(); }
+  function press() { place(); if (run) toPanel(); else { sendAll(); start(); } }
 
   async function start() {
     const mine = run = { id: video };
@@ -166,6 +268,7 @@
       await new Promise(r => setTimeout(r, EVERY));
       if (run !== mine) return;
     }
+    await saves; // a review just sent must be in what is read
     const got = await ask('read', mine.id);
     if (run !== mine) return;
     if (!got.ok) { failed(got.message || "The summary couldn't be read."); return; }

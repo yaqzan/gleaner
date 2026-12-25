@@ -200,6 +200,7 @@ needed"). No YouTube button either: the player has its own link.
   "Watched it", **two toggles**, either or both; owner: no "Both" button), note, then **one button** (owner,
   2026-12-24): "Finish", or once it is logged done, a disabled "✓ Finished" "and thats it", with no undo link. Changing
   anything in the form lights "Finish" again (it has a draft). "Not for me, hide it" sits beside it until it is done.
+- The extension has a short copy of this form (extension.md): a change to what it stores touches both.
 - **Nothing is sent while the form is filled in** (owner, 2026-12-24: saving every tap made "the site incredibly slow";
   "the form itself is good enough"). Taps and the note are held on the page (`hold`, `drafts`) and go up together at
   Finish, or in the background when the video, the page or the app is left (`sendDraft`), so an unfinished form isn't lost.

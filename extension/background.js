@@ -30,13 +30,23 @@ async function call(path, body) {
   }
 }
 
+// The grade first: if it fails nothing has been marked finished yet, and both can be sent again.
+async function save(id, { rate, review }) {
+  let said = { ok: true };
+  for (const [to, fields] of [['rate', rate], ['eval', review]]) {
+    if (said.ok && Object.keys(fields).length) said = await call('/api/wl/' + to, { video_id: id, ...fields });
+  }
+  return said;
+}
+
 const ASKS = {
   run: id => call('/api/wl/run', { url: id }),
   state: id => call('/api/wl/run?id=' + id),
   read: id => call('/api/wl/video?id=' + id),
+  save,
 };
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  ASKS[m.ask](m.id).then(reply);
+  ASKS[m.ask](m.id, m.body).then(reply);
   return true; // the answer comes later
 });
