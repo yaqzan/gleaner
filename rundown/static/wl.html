@@ -268,7 +268,12 @@
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
   .readtext { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin-inline: auto; } /* centred under the player */
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
-  .readmeta { font-size: 15px; color: var(--grey); }
+  .readmeta { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--grey); }
+  /* the video's topics, an icon each at the end of the line: quiet, and no taller than the line (the margins) */
+  .marks { display: flex; flex: none; margin: -3px -5px; }
+  .marks .tip { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; text-decoration: none; }
+  .marks svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .readmeta .tip .pop { left: auto; right: 0; top: calc(100% + 6px); padding: 6px 11px; font-size: 14px; } /* under the icons, against the line's right end */
   .lede { font: italic 23px/1.4 var(--serif); color: var(--fill); text-wrap: pretty; }
   /* Read or watch: a round icon for each thing to do, the detail in tooltips that hang under the block */
   .verdict { position: relative; display: flex; align-items: center; gap: 16px; }
@@ -760,6 +765,7 @@
       cleared = j.cleared || {};
       pages = j.pages || [];
       shelves = j.shelves || {};
+      tagIcons = j.tag_icons || {};
       if (history.state && history.state.topic) topicName = history.state.topic; // a reload stays in it
       drawOrder();
       computeWpmP15Threshold();
@@ -2298,7 +2304,7 @@
 
   // -- Topics: every tag (wl/tags.json) on its shelf (wl/tag-list.json), a video under each of its own ----
   const NO_TOPIC = 'No topic yet'; // no entry in wl/tags.json, or an empty one
-  let shelves = {}, topicName = null, topicView = 'named', dirFind = '', dirY = 0;
+  let shelves = {}, tagIcons = {}, topicName = null, topicView = 'named', dirFind = '', dirY = 0;
   function sortNow() { return selectedPreset === 'topics' && sortKey === 'foryou' ? 'best' : sortKey; } // a topic reads best first
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function pageOf(name) { return pages.includes(slug(name)) ? slug(name) : null; } // its page of names, if one was made
@@ -2808,6 +2814,12 @@
     const m = /^(\d+)(d|w|mo|y)$/.exec(fmtAge(date));
     return m ? m[1] + ' ' + { d: 'day', w: 'week', mo: 'month', y: 'year' }[m[2]] + (m[1] === '1' ? '' : 's') + ' ago' : fmtAge(date);
   }
+  // One icon per tag (wl/tag-icons.json, what goes inside a 24x24 svg); a tag without one gets the plain label.
+  const PLAIN_ICON = '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>';
+  function topicMarksHTML(v) {
+    return v.tags.length ? '<span class="marks">' + v.tags.map(t => '<button type="button" class="tip" aria-label="Topic: ' + esc(t) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + '</span>' : '';
+  }
   function readerMore(v) {
     if (!v.has_gist) return '';
     const p = v.post || {};
@@ -2890,7 +2902,7 @@
   function renderReader(v) {
     const id = v.id;
     renderPos();
-    const meta = '<p class="readmeta" title="' + readerMore(v) + '">' + [readerMeta(v), esc(v.tags.join(' · '))].filter(Boolean).join(' &middot; ') + '</p>';
+    const meta = '<p class="readmeta"><span title="' + readerMore(v) + '">' + readerMeta(v) + '</span>' + topicMarksHTML(v) + '</p>';
     let html = '<h2 class="readtitle" id="readTitle" tabindex="-1">' + esc(v.title || id) + '</h2>' + (v.has_gist ? '' : meta);
     if (v.has_gist) {
       html += (v.post && v.post.expect ? '<p class="lede">' + esc(v.post.expect) + '</p>' : '') + meta +

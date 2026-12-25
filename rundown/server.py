@@ -912,7 +912,7 @@ def _wl_sig() -> tuple:
         _WL_RATINGS, _WL_EVALS, _WL_GIST_QUEUE, _WL_ROOT / "summaries", _WL_ROOT / "excerpts",
         _WL_REC_ELO, _WL_REC_MATCHES, _WL_LEFT,
         _WL_ROOT / "leaving.json", _WL_ROOT / "cleared.json", _WL_ROOT / "tags.json", _WL_ROOT / "saved.json",
-        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "tag-list.json", _WL_ROOT / "watch-whole.json",
+        _WL_ROOT / "pages", _WL_ROOT / "review.json", _WL_ROOT / "tag-list.json", _WL_ROOT / "tag-icons.json", _WL_ROOT / "watch-whole.json",
     )
     sig = []
     for p in paths:
@@ -961,6 +961,11 @@ def _wl_build_payload() -> dict:
         shelves = {shelf: list(named) for shelf, named in leaving.load(_WL_ROOT, "tag-list.json").items()}
     except (OSError, ValueError, TypeError, AttributeError) as e:
         print(f"topics not available: {type(e).__name__}: {e}")
+    tag_icons = {}
+    try:  # tag-icons.json {tag: {icon, svg}}, by hand: a damaged one costs the icons, not the topics
+        tag_icons = {tag: str(icon["svg"]) for tag, icon in leaving.load(_WL_ROOT, "tag-icons.json").items()}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
+        print(f"topic icons not available: {type(e).__name__}: {e}")
 
     videos = []
     by_status: dict[str, int] = {}
@@ -1144,7 +1149,7 @@ def _wl_build_payload() -> dict:
         # Agent-value breakdowns only - once tiers.csv exists, even a mid-sweep partial file.
         counts["by_grade"] = by_grade
         counts["by_mode"] = by_mode
-    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "shelves": shelves,
+    return {"ok": True, "videos": videos, "counts": counts, "cleared": cleared, "shelves": shelves, "tag_icons": tag_icons,
             "pages": sorted(p.stem for p in (_WL_ROOT / "pages").glob("*.json"))}
 
 

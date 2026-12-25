@@ -34,6 +34,7 @@ stage is resumable and rerunnable.
 | shown.json, events.jsonl | rundown/shown.py | what the feed passed over (today's draw), and every showing, opening, finish and grade (what "For you" leans on) |
 | leaving.json | board + scripts/leaving.py | videos the owner confirmed for removal from YouTube's list, kept there, or that are removed |
 | tag-list.json | the owner's approved list (2026-12-24), by hand | shelf -> tag -> what it covers: the only tags there are, and the order of the Topics tab |
+| tag-icons.json | by hand | tag -> `{icon, svg}`: what goes inside a 24x24 svg (Lucide, ISC), one per tag, for the watch page. A tag added to the list wants one here |
 | tags.json | gist_write / by hand | video id -> its tags, main one first; `[]` = none fits. An entry is never written over |
 | cleared.json | board | the owner's answer for a tag of old videos |
 | pages/<name>.json | topic_page | topic pages; `pages/reading/` keeps what each transcript gave |

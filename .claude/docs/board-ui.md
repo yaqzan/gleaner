@@ -118,8 +118,11 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
   "Not sorted yet". A card's picture is an unfinished video it is the main tag of where there is one, never one another
   card already shows. "Find a topic" matches tag and shelf names. **Organising only: no transcript is read** (owner: "arent
   we just organizing the content").
-  **A video's tags show on its watch page only** (owner, 2026-12-25: "I only meant on the video page itself, we
-  sholdnt show these on the tiles"): they end the channel and age line. No tags on cards, in Up next or in lists.
+  **A video's tags show on its watch page only, an icon each** at the end of the channel line, the name in a tooltip on
+  hover or tap (owner, 2026-12-25: "I only meant on the video page itself", "they were supposed to be subtle, and not
+  take up space", "icons only is great and have a tooltip for each"; word stamps were turned down). No tags on cards, in
+  Up next or in lists. Icons come from `wl/tag-icons.json`; a tag without one gets a plain label icon. Only where the
+  channel line is already nearly full (phone, long channel name) does it wrap.
   **A topic opens as the feed itself**, narrowed, under a bar ("All topics", the name): same cards, search, filter, sort
   and Up next. It reads **Best first** ("For you" isn't offered there) and what is in sight is not counted as passed over.
   Browser Back or a swipe returns to the shelves at the same place, as do the bar's button and the Topics tab; a reload
