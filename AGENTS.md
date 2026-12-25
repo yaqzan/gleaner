@@ -49,10 +49,10 @@ watch-later.md "Data location".
   takes Tailscale for a stale app, tries to kill it and won't start.
 - With no `RUNDOWN_API_KEY`, `server.py:_own_device` is the only lock: it refuses public
   proxies, unknown host names and requests made by other websites. Don't loosen it.
-- Service `rundown` is registered in the shared controller `C:\Development\server.ps1`; Scheduled Task "Rundown Watchdog"
-  (5 min) runs `ops/windows/watchdog.ps1` with no args.
-- The watchdog takes its machine values from `RUNDOWN_WATCHDOG_*` lines in
-  `.env` (controller, service name).
+- Service `rundown` is registered in the shared controller `C:\Development\server.ps1`; this machine's shared
+  "Sites Watchdog" task (`C:\Development\Spore\ops\sites_watchdog.ps1`) restarts it.
+- The repo's own `ops/windows/watchdog.ps1` (for a machine that runs Rundown alone; don't register it here) takes its
+  values from `RUNDOWN_WATCHDOG_*` lines in `.env` (controller, service name).
 - **Gotcha (bitten twice)**: never pipe `server.ps1` output (`| Out-Null`,
   `| Select-Object`) — its children hold the pipe open forever. Use
   `Start-Process powershell ... -Wait -WindowStyle Hidden`.
