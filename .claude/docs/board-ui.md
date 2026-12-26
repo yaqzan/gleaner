@@ -13,12 +13,13 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Watch page (1600px and up, the desktop):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
 - **Watch page, 900-1599px (the laptop)** (owner, 2026-12-25: the player was "tiny"; "primarily the video", "don't narrow
-  any of those panes"; "title and subtitle in view without scrolling"): the player is centred across the page, as tall
-  as leaves the title and sub-title under it on the first screen (`--under`, measured from `#readHead`, which
-  `placeHead` moves them into). Back is an icon in the margin beside the player, no row of its own, and "n of m" is not
-  shown. The parts bar, then the gist (left) and Up next (right, same widths as before) follow, reached by scrolling. `.reader` and
-  `.readscroll` are `display: contents` there so the iframe never moves in the DOM. The page scrolls; Up next pins under
-  the header and scrolls by itself, so anything that moves "the list" or "the reader" uses `listEl()` / the window when
+  any of those panes"; "title and subtitle in view without scrolling"; then, on a centred video over edge-to-edge
+  columns, "jarring", "more seamless"): a theater layout. The player sits centred on a black stage the width of the
+  page; under it the title, sub-title, parts bar and gist (left) and Up next (right, same widths as before) start
+  together. The player is as tall as leaves the title and sub-title on the first screen (`--under`, measured from
+  `#readHead`, which `placeHead` moves them into). Back is an icon on the stage, and "n of m" is not shown. `.reader` and
+  `.readscroll` are `display: contents` there so the iframe never moves in the DOM. The page scrolls; Up next pins to the top
+  and scrolls by itself, so anything that moves "the list" or "the reader" uses `listEl()` / the window when
   `STACKED_MQ` matches. The CSS query and `STACKED_MQ` change together.
 - **Leaving:** Back button, Escape, browser Back or a phone swipe, all to the same scroll position (`feedY`).
   Any tab, Compare or a new search leaves it too. It costs one history entry (`history.state.watch`)
@@ -37,7 +38,8 @@ is very wide, so a column narrower than what it sits under or in must be centred
   the click is still a real one inside YouTube's frame (no autoplay rules to fight). It goes on the first "playing" report,
   or 1.5 s after focus moves into the frame. Don't turn it into a button that sends `playVideo`: phones block that.
 - **Parts worth watching** (owner, 2026-12-22): when a gist names them (`watch_parts`), a bar
-  under the player shows the whole video with those parts lit, and the same ranges in the gist text are buttons. A click
+  under the player shows the whole video with those parts lit (no summary line under it: owner, 2026-12-25, "unnecessary";
+  the part's reason shows once it plays), and the same ranges in the gist text are buttons. A click
   plays the part and pauses at its end (`followPart`, from the player's own time reports). Playing a part doesn't count as
   watching; playing on past it does. The server drops parts outside the video, overlapping or over half of it
   (`rundown/gistparts.py`), and a range in the text without a part stays plain text. The card only lights both numbers.
@@ -64,6 +66,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 ## Header, tabs, tools
 
+- **The header scrolls with the page** (owner, 2026-12-25: "keep it there, but just don't make it always on top"), on
+  every screen. Nothing pins below it: sticky things pin to the top edge, the desktop reader and (above the phone)
+  the toast follow what is still showing of it (`--above`), and the phone keeps a strip behind the clock.
 - **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
   All feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab.
 - **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks

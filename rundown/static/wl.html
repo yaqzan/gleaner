@@ -143,6 +143,7 @@
   .side { max-width: 860px; margin: 0 auto; padding: 14px 16px 48px; }
   .side h2 { margin: 26px 0 6px; font-size: 21px; font-weight: 700; }
   .side h2:first-child { margin-top: 4px; }
+  #oldVideos { scroll-margin-top: calc(env(safe-area-inset-top) + 12px); }
   .side p { margin: 0 0 12px; font-size: 16px; line-height: 1.5; }
   .side ul { list-style: none; margin: 0; padding: 0; }
   body.side-on:not(.reading) .split, body.reading .side { display: none; }
@@ -2328,7 +2329,7 @@
   }
 
   // The list above grows with every topic let go: keep the question in sight.
-  function toPiles() { if ($('oldVideos')) window.scrollTo(0, $('oldVideos').getBoundingClientRect().top + window.scrollY - 12); }
+  function toPiles() { if ($('oldVideos')) $('oldVideos').scrollIntoView(); }
 
   async function keepReviewed(v, on) {
     try { await post('/api/wl/review', { video_id: v.id, keep: on || null }); } catch (e) { sideFailed(e); return; }
@@ -2530,7 +2531,7 @@
   }
   // A new section starts at its top, not wherever the last one was scrolled to.
   function toTopicTop() {
-    const under = topShowing() + $('topicPages').querySelector('.tp-tabs').offsetHeight;
+    const tabs = $('topicPages').querySelector('.tp-tabs'), under = parseFloat(getComputedStyle(tabs).top) + tabs.offsetHeight;
     const gap = $('topicPages').querySelector('.tp-cols').getBoundingClientRect().top - under;
     if (gap < 0) window.scrollBy(0, gap);
   }
@@ -3297,7 +3298,7 @@
     if (h) document.documentElement.style.setProperty('--under', h + 'px'); // the player takes what this leaves
   }).observe($('readHead'));
   MOBILE_MQ.addEventListener('change', () => { closeFilterPanel(); renderBoard({ keep: true }); revealRow(); });
-  // The header wraps at some widths; the reader pins right under wherever it ends.
+  // The header wraps at some widths, and everything sized around it needs its height.
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--head', $('top').offsetHeight + 'px');
     placeAbove();
