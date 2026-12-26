@@ -301,6 +301,11 @@
   .verdict .wayicon + .wayicon { margin-left: -12px; box-shadow: 0 0 0 3px var(--ground); }
   .verdict .wayicon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .verdict .wayicon svg.play { fill: currentColor; stroke-width: 1.5; }
+  /* A link to copy beside the words it is about, taking no height of its own */
+  .verdict .copy { display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -8px 0 -8px 4px; padding: 0; vertical-align: middle; text-decoration: none; cursor: pointer; color: var(--grey); }
+  .verdict .copy svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .verdict .copy .pop { font-weight: 400; white-space: nowrap; }
+  .verdict .say { display: inline-flex; align-items: center; }
   .tip { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline dotted; text-underline-offset: 4px; cursor: help; }
   .tip .pop { display: none; position: absolute; left: 0; top: calc(100% + 8px); z-index: 5; width: max-content; max-width: min(460px, 100%); padding: 11px 14px; border-radius: 10px; background: var(--raised); border: 1px solid var(--edge); color: var(--ink); font-size: 15px; line-height: 1.45; text-align: left; box-shadow: 0 8px 24px #0009; }
   .tip:focus-visible .pop { display: block; }
@@ -2900,6 +2905,8 @@
     read: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h8"/></svg>',
     watch: '<svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>',
   };
+  const LINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17"/></svg>';
+  const copyHTML = (link, label) => '<button type="button" class="tip copy" data-action="copy" data-link="' + link + '" aria-label="' + label + '">' + LINK_ICON + '<span class="pop" role="status">' + label + '</span></button>';
   function tipHTML(label, detail) {
     return detail ? '<button type="button" class="tip">' + label + '<span class="pop">' + detail + '</span></button>' : '<span>' + label + '</span>';
   }
@@ -2908,9 +2915,12 @@
     if (!p || !p.watch_need) return '';
     const gone = isGone(v), watch = mustWatch(v) && !gone, both = !watch && !gone && p.watch_need === 'adds';
     const read = p.read_min, seen = minutes(v), took = n => n ? ', ' + n + ' min' : '';
-    const head = watch ? 'Watch it' + took(seen)
-      : !both ? 'Read it' + took(read)
-      : read && seen ? '<span>Read ' + read + ' min,</span> <span>watch ' + seen + ' min</span>' : 'Read it, then watch';
+    // The reading page's link sits by the words about reading, YouTube's by those about watching (owner, 2026-12-26).
+    const page = publicHost ? copyHTML('page', 'Copy the public link') : '', tube = gone ? '' : copyHTML('youtube', 'Copy the YouTube link');
+    const split = both && read && seen; // the headline names both, so it holds both
+    const head = watch ? '<span>Watch it' + took(seen) + tube + '</span>'
+      : split ? '<span>Read ' + read + ' min' + (page || ',') + '</span> <span>watch ' + seen + ' min' + tube + '</span>'
+      : '<span>' + (both ? 'Read it, then watch' : 'Read it' + took(read)) + page + '</span>';
     const dots = (watch ? ['watch'] : both ? ['read', 'watch'] : ['read']).map(k => '<span class="wayicon">' + WAY_ICON[k] + '</span>').join('');
     const short = gone ? 'Gone from YouTube' : watch ? (p.watch_whole ? 'All of it' : p.watch_need === 'essential' ? 'Summary isn’t enough' : 'Better watched')
       : both ? 'Worth watching too' : 'No need to watch';
@@ -2920,7 +2930,7 @@
       p.verdict_note ? sentence(p.verdict_note) : ''].filter(Boolean).join(' ');
     const title = titleHTML(p);
     return '<div class="verdict"><span class="wayicons">' + dots + '</span><div><strong>' + head + '</strong><p>' +
-      tipHTML(short, detail) + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';
+      '<span class="say">' + tipHTML(short, detail) + (watch ? page : split ? '' : tube) + '</span>' + (title ? '<span class="sep" aria-hidden="true">·</span>' + title : '') + '</p></div></div>';
   }
   function sentence(s) {
     s = esc(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
@@ -2955,19 +2965,17 @@
   // One icon per tag (wl/tag-icons.json, what goes inside a 24x24 svg); a tag without one gets the plain label.
   const PLAIN_ICON = '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>';
   function marksHTML(v) {
-    const share = publicHost && v.has_gist ? '<button type="button" class="tip" data-action="share" aria-label="Copy the public link">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17"/></svg><span class="pop" role="status">Copy the public link</span></button>' : '';
-    return v.tags.length || share ? '<span class="marks">' + v.tags.map(t => '<button type="button" class="tip" aria-label="Topic: ' + esc(t) + '">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + share + '</span>' : '';
+    return v.tags.length ? '<span class="marks">' + v.tags.map(t => '<button type="button" class="tip" aria-label="Topic: ' + esc(t) + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' + (tagIcons[t] || PLAIN_ICON) + '</svg><span class="pop">' + esc(t) + '</span></button>').join('') + '</span>' : '';
   }
-  // The page anyone can read (public.py): a YouTube address with our name in it.
-  async function sharePublic(btn) {
-    const link = 'https://' + publicHost + '/watch?v=' + selectedId;
+  // Ours is the page anyone can read (public.py): a YouTube address with our name in it.
+  async function copyLink(btn) {
+    const link = btn.dataset.link === 'youtube' ? 'https://youtu.be/' + selectedId : 'https://' + publicHost + '/watch?v=' + selectedId;
     let said = 'Copied';
     try { await navigator.clipboard.writeText(link); } catch (e) { said = link; } // no clipboard: at least show it
     const pop = btn.querySelector('.pop');
     pop.textContent = said;
-    if (said === 'Copied') setTimeout(() => { pop.textContent = 'Copy the public link'; }, 2000);
+    if (said === 'Copied') setTimeout(() => { pop.textContent = btn.getAttribute('aria-label'); }, 2000);
   }
   function readerMore(v) {
     if (!v.has_gist) return '';
@@ -3214,7 +3222,7 @@
       case 'queue': toggleQueue(v.id); break;
       case 'sample': showSample(act, v.id); break;
       case 'retry': fillGist(v.id); break;
-      case 'share': sharePublic(act); break;
+      case 'copy': copyLink(act); break;
     }
   });
   $('reader').addEventListener('input', e => {
