@@ -10,15 +10,21 @@ is very wide, so a column narrower than what it sits under or in must be centred
 
 - **Feed:** thumbnail with the reading time and length on it, grade box where YouTube puts the channel picture. Nothing is
   open until you click. Below 620px the pictures run edge to edge.
-- **Watch page (900px and up):** the player with the gist under it on the left, the same list is "Up next" on
+- **Watch page (1600px and up, the desktop):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
+- **Watch page, 900-1599px (the laptop)** (owner, 2026-12-25: the player was "tiny"; "primarily the video", "don't narrow
+  any of those panes"): the player is centred across the whole page, as tall as fits under the header and Back; the parts
+  bar, then the gist (left) and Up next (right, same widths as before) are under it, reached by scrolling. `.reader` and
+  `.readscroll` are `display: contents` there so the iframe never moves in the DOM. The page scrolls; Up next pins under
+  the header and scrolls by itself, so anything that moves "the list" or "the reader" uses `listEl()` / the window when
+  `STACKED_MQ` matches. The CSS query and `STACKED_MQ` change together.
 - **Leaving:** Back button, Escape, browser Back or a phone swipe, all to the same scroll position (`feedY`).
   Any tab, Compare or a new search leaves it too. It costs one history entry (`history.state.watch`)
   however many videos you go through, so one Back is always the list; a reload stays on the video.
   `goingBack` covers the gap before our own `history.back()` lands: don't remove it, a quick
   close-then-open (or Enter on a pasted link) would shut the video just opened.
 - **The real YouTube player** (owner, 2026-12-22) sits on top of the gist. It never starts by itself. It is
-  sized by width only, always 16:9: a height cap put black bars in it (owner complained). The video is as big as fits
+  sized by width only, always 16:9: a height cap put black bars in it (owner complained). On the desktop the video is as big as fits
   under the header with its title still in view (`--around` = everything else on screen). Up next takes what is
   left, 400-560px, and its pictures grow with it (owner on an empty gap there: "such a waste of space"). It lives
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page

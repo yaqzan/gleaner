@@ -443,6 +443,19 @@
     #search { order: 2; flex: 1 1 200px; max-width: 560px; }
     .iconbtn { order: 3; }
   }
+  /* The laptop: no room for a big player beside Up next, so the player takes the top and the gist and the list
+     share what is under it, at the widths they had (owner, 2026-12-25). The page scrolls; the list is its own
+     column that pins under the header, so the open video stays in sight. STACKED_MQ says the same in the script. */
+  @media (min-width: 900px) and (max-width: 1599px) {
+    body.reading .reader, body.reading .readscroll { display: contents; }
+    body.reading .readertop { grid-column: 1 / -1; grid-row: 1; justify-self: stretch; }
+    body.reading .player, body.reading #parts { grid-column: 1 / -1; justify-self: center; width: min(100% - 32px, (100vh - var(--head) - 56px) * 16 / 9); width: min(100% - 32px, (100dvh - var(--head) - 56px) * 16 / 9); }
+    body.reading .player { grid-row: 2; }
+    body.reading #parts { grid-row: 3; margin-top: 12px; }
+    body.reading .readtext { grid-column: 1; grid-row: 4; width: 100%; max-width: 816px; justify-self: center; padding: 22px 28px 20px; }
+    body.reading .main { grid-row: 4; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); margin-top: 16px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+    body.reading #loadError { top: 8px; }
+  }
   @media (max-width: 899px) {
     .top { padding: calc(8px + env(safe-area-inset-top)) 14px 0; column-gap: 10px; }
     #search { flex: 1 1 0; height: 40px; padding: 0 16px; }
@@ -1671,7 +1684,7 @@
     if (side) side.render(); // first: it says which videos it is about
 
     const keep = !!(opts && opts.keep);
-    const depth = keep ? renderIndex : 0, scrollY = window.scrollY;
+    const depth = keep ? renderIndex : 0, scrollY = window.scrollY, listY = keep ? listEl().scrollTop : 0;
 
     const linkId = youtubeIdIn(searchTerm);
     const note = $('linkNote');
@@ -1706,6 +1719,7 @@
     inSight.forEach(clearTimeout);
     do { renderBoardMore(); } while (renderIndex < depth && renderIndex < filtered.length);
     if (keep) window.scrollTo(0, scrollY);
+    listEl().scrollTop = listY; // Up next scrolls by itself on a laptop
 
     $('matchCount').textContent = filtered.length.toLocaleString() + (filtered.length === 1 ? ' video' : ' videos') +
       (consumedDragEnabled() ? '. Press and hold one to move it.' : '') +
@@ -1819,7 +1833,7 @@
 
   new IntersectionObserver(entries => {
     if (entries.some(e => e.isIntersecting)) renderBoardMore();
-  }, { rootMargin: '800px 0px' }).observe($('sentinel'));
+  }, { rootMargin: '800px 0px', scrollMargin: '800px 0px' }).observe($('sentinel')); // scrollMargin: the laptop's Up next scrolls by itself
 
   $('board').addEventListener('click', e => {
     const row = e.target.closest('.row');
@@ -1995,7 +2009,7 @@
     part = p;
     if (playerReady) startPart();
     else { const mine = part; setTimeout(() => { if (part === mine && !mine.sent) startPart(); }, 3000); } // should it never answer
-    $('readScroll').scrollTo({ top: 0, behavior: 'smooth' }); // the times in the gist are below the player
+    (STACKED_MQ.matches ? window : $('readScroll')).scrollTo({ top: 0, behavior: 'smooth' }); // the times in the gist are below the player
   }
   function startPart() {
     part.sent = true;
@@ -2682,6 +2696,7 @@
     }
     markSelected();
     if (!open) return;
+    if (reading() && STACKED_MQ.matches) window.scrollTo(0, 0); // picked from down the page: go up to the player
     noteOpened(id);
     if (v.has_gist) Jobs.opened(id);
     if (!reading()) {
@@ -2695,12 +2710,15 @@
     pushWatch();
     $('readTitle').focus({ preventScroll: true });
   }
-  // Desktop: keep the open video in sight in Up next. The phone's list is covered.
+  // Keep the open video in sight in Up next. The phone's list is covered.
   function revealRow() {
     if (!reading() || isMobileWidth() || !filtered.some(v => v.id === selectedId)) return;
     while (!rowEl(selectedId) && renderIndex < filtered.length) renderBoardMore();
     const r = rowEl(selectedId).getBoundingClientRect(), head = $('top').offsetHeight;
-    if (r.top < head || r.bottom > window.innerHeight) window.scrollBy(0, r.top - head - 8);
+    if (STACKED_MQ.matches) { // the list scrolls by itself: moving the page would leave the player
+      const box = listEl().getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) listEl().scrollTop += r.top - box.top - 8;
+    } else if (r.top < head || r.bottom > window.innerHeight) window.scrollBy(0, r.top - head - 8);
   }
   function closeReader() {
     if (!reading()) return;
@@ -3135,8 +3153,9 @@
     row.style.left = (rowStartLeft + (clientX - pointerStartX)) + 'px';
     row.style.top = (rowStartTop + (clientY - pointerStartY)) + 'px';
     const margin = $('top').offsetHeight + 44, maxSpeed = 16; // clears the pinned header
-    if (clientY < margin) window.scrollBy(0, -Math.ceil((margin - clientY) / margin * maxSpeed));
-    else if (clientY > window.innerHeight - margin) window.scrollBy(0, Math.ceil((margin - (window.innerHeight - clientY)) / margin * maxSpeed));
+    const scroller = reading() && STACKED_MQ.matches ? listEl() : window;
+    if (clientY < margin) scroller.scrollBy(0, -Math.ceil((margin - clientY) / margin * maxSpeed));
+    else if (clientY > window.innerHeight - margin) scroller.scrollBy(0, Math.ceil((margin - (window.innerHeight - clientY)) / margin * maxSpeed));
     const items = Array.from(container.querySelectorAll(itemSelector + ':not(.dragging)')).map(el => ({ el, rect: el.getBoundingClientRect() }));
     const insertion = findInsertionPoint(items, clientY);
     if (!insertion) return;
@@ -3222,6 +3241,8 @@
   // -- layout ---------------------------------------------------------------------------------
   const MOBILE_MQ = window.matchMedia('(max-width: 899px)');
   function isMobileWidth() { return MOBILE_MQ.matches; }
+  const STACKED_MQ = window.matchMedia('(min-width: 900px) and (max-width: 1599px)'); // the watch page's laptop shape
+  function listEl() { return document.querySelector('.main'); }
   MOBILE_MQ.addEventListener('change', () => { closeFilterPanel(); renderBoard({ keep: true }); revealRow(); });
   // The header wraps at some widths; the reader pins right under wherever it ends.
   new ResizeObserver(() => {
