@@ -60,6 +60,12 @@ def due(root: Path) -> bool:
         return True
 
 
+def quiet(root: Path) -> bool:
+    """YouTube said no, or the list read wasn't this library's, and the wait isn't over."""
+    data = state(root)
+    return bool(data.get("quiet_times")) and data.get("next", "") > datetime.now().isoformat()
+
+
 def fail(root: Path, problem: str, quiet: bool = False) -> None:
     """A read that didn't work. quiet: stay away for hours, twice as long each time in a row."""
     with _lock:

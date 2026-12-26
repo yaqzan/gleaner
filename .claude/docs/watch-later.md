@@ -174,12 +174,13 @@ page, `ytdlp.py` sends no cookies, and the signed-in Edge opens only the Watch L
 
 ## Taking videos off YouTube's list
 
-YouTube's API can't reach Watch Later, so it happens on the signed-in list page, with the owner's OK for that run. It opens no
-video, so nothing lands in the history.
-1. The owner says Remove on the Clear out tab (`wl/leaving.json`; board-ui.md). `python scripts/leaving.py` shows what waits.
-2. Open youtube.com/playlist?list=WL in their Edge, paste `scripts/wl-remove.js`, `rundownRemove.run([ids], true)` for a dry run,
-   then without `true`. Each click is checked against YouTube's own data: this row, this list, removal.
-3. `python scripts/leaving.py done <rundownRemove.removed>`, never `.missing`: a half-loaded page looks the same. Copy the
+YouTube's API can't reach Watch Later, so it happens in the owner's signed-in browser. It opens no video, so nothing lands
+in the history. The owner says Remove on the Clear out tab (`wl/leaving.json`; board-ui.md); the extension removes those
+when they next open their Watch Later (extension.md "Removals"). `python scripts/leaving.py` shows what waits.
+Without the extension, and only with the owner's OK for that run:
+1. Open youtube.com/playlist?list=WL in their Edge, paste `scripts/wl-remove.js`, `rundownRemove.run([ids], true)` for a dry
+   run, then without `true`. Each click is checked against YouTube's own data: this row, this list, removal.
+2. `python scripts/leaving.py done <rundownRemove.removed>`, never `.missing`: a half-loaded page looks the same. Copy the
    list on the same visit, after removing; `mark_left.py` settles the missing ones.
 `mark_left.py` skips what we removed; one the owner puts back on YouTube's list needs its entry deleted from `leaving.json`.
 

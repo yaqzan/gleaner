@@ -1,7 +1,7 @@
-// Sends new adds on your Watch Later to Rundown, while a YouTube page is open. It reads
-// the list page with the login the browser already has, and opens no video, so nothing
-// lands in your history. The server says when a read is due and when it has read enough
-// (rundown/wlsync.py).
+// Your Watch Later and Rundown. While a YouTube page is open it sends new adds to Rundown;
+// the server says when a read is due and when it has read enough (rundown/wlsync.py). When
+// you open the list itself, it takes off the videos you said Remove for on the Clear out tab.
+// Both use the login the browser already has and open no video, so nothing lands in your history.
 (() => {
   const LIST = 'WL';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -63,8 +63,8 @@
     return { ...rows(JSON.parse(data[1])), you };
   }
 
-  // The same request the page makes as you scroll, signed the way the page signs it.
-  async function more(token, you) {
+  // A request the page itself makes, signed the way the page signs it.
+  async function ask(path, you, body) {
     const headers = { 'Content-Type': 'application/json' };
     const sid = /(?:^|; )(?:SAPISID|__Secure-3PAPISID)=([^;]+)/.exec(document.cookie);
     if (sid) {
@@ -74,11 +74,38 @@
       headers['X-Goog-AuthUser'] = you.user;
       if (you.page) headers['X-Goog-PageId'] = you.page;
     }
-    const r = await get('/youtubei/v1/browse?prettyPrint=false', {
+    const r = await get('/youtubei/v1/' + path + '?prettyPrint=false', {
       method: 'POST', headers,
-      body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: you.version } }, continuation: token }),
+      body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: you.version } }, ...body }),
     });
-    return rows(await r.json());
+    return r.json();
+  }
+
+  // The next 100, as the page asks for them when you scroll.
+  const more = async (token, you) => rows(await ask('browse', you, { continuation: token }));
+
+  // Takes off the list what the server says to, one at a time, until it has nothing left to try.
+  // One YouTube won't remove stays waiting and the rest go on; two in a row and it stops.
+  async function clear() {
+    let you = null, inARow = 0;
+    const failed = new Set();
+    while (inARow < 2) {
+      const id = (await tell('leavingNext')).ids?.find(v => !failed.has(v));
+      if (!id) return;
+      you = you || (await first()).you;
+      let gone = false;
+      try {
+        const said = await ask('browse/edit_playlist', you,
+          { playlistId: LIST, actions: [{ action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID', removedVideoId: id }] });
+        gone = said.status === 'STATUS_SUCCEEDED';
+      } catch (e) {
+        if (e instanceof Refused) throw e;
+      }
+      if (!gone) { failed.add(id); inARow++; }
+      else if (!(await tell('leavingDone', { id })).ok) return; // not noted: asking again would give the same one
+      else inARow = 0;
+      await sleep(1500 + Math.random() * 2000);
+    }
   }
 
   async function read() {
@@ -108,6 +135,26 @@
     busy = false;
   }
 
+  // YouTube changes page without loading one, so look at the address: each arrival on the list, once.
+  let at = '', clearing = false;
+  async function arrived() {
+    if (clearing || location.href === at) return;
+    at = location.href;
+    if (location.pathname !== '/playlist' || new URLSearchParams(location.search).get('list') !== LIST) return;
+    clearing = true;
+    try {
+      try { await clear(); }
+      catch (e) { // a refusal holds everything off for hours; anything else just stays under "to be removed"
+        if (e instanceof Refused) await tell('syncSend', { error: e.message, throttled: true });
+      }
+    } catch (e) {
+      clearInterval(watch); // the extension was reloaded: this copy of the script is done
+    }
+    clearing = false;
+  }
+
   const timer = setInterval(look, 5 * 60 * 1000);
+  const watch = setInterval(arrived, 1000);
   look();
+  arrived();
 })();

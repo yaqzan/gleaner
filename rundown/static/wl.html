@@ -27,6 +27,7 @@
     --red: #C23B2E; --red-hover: #A93226; --onred: #FFF5F0; --red-text: #EC8B78; /* red as text needs the lighter one */
     --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
     --head: 112px; /* real header height, kept current by the script */
+    --above: var(--head); /* how much of it is still on screen, likewise */
     --under: 80px; /* the laptop's title and sub-title under the player, likewise */
   }
   :root[data-tint=grey] {
@@ -49,7 +50,7 @@
 
   /* -- header -- */
   .top {
-    position: sticky; top: 0; z-index: 30; background: var(--ground); border-bottom: 1px solid var(--line);
+    position: relative; z-index: 30; background: var(--ground); border-bottom: 1px solid var(--line); /* scrolls away (owner) */
     display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px;
     padding: calc(10px + env(safe-area-inset-top)) 28px 0;
   }
@@ -189,19 +190,19 @@
   .side .tp-head p { margin: 2px 0 0; }
   .tp-find { -webkit-appearance: none; appearance: none; width: 320px; height: 42px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 21px; background: var(--paper); font-size: 16px; }
   .tp-find::placeholder { color: var(--grey); opacity: 1; }
-  .tp-tabs { position: sticky; top: var(--head); z-index: 10; display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); background: var(--ground); overflow-x: auto; scrollbar-width: none; }
+  .tp-tabs { position: sticky; top: env(safe-area-inset-top); z-index: 10; display: flex; gap: 2px; margin-bottom: 8px; border-bottom: 1px solid var(--line); background: var(--ground); overflow-x: auto; scrollbar-width: none; }
   .tp-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
   .tp-list h3 { margin: 14px 14px 6px; font-size: 15px; font-weight: 600; color: var(--grey); }
   .tp-list h3 span { margin-left: 8px; font-weight: 400; }
   .side .tp-list p { padding: 14px; }
-  .tp-item { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; background: none; text-align: left; scroll-margin-top: calc(var(--head) + 56px); scroll-margin-bottom: 12px; }
+  .tp-item { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 11px 14px; border: 0; border-radius: 12px; background: none; text-align: left; scroll-margin-top: calc(env(safe-area-inset-top) + 56px); scroll-margin-bottom: 12px; }
   .tp-item:hover { background: var(--paper); }
   .tp-item.sel { background: var(--raised); }
   .tp-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .tp-name strong { min-width: 0; font-size: 16.5px; line-height: 1.35; overflow-wrap: anywhere; }
   .tp-from { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--grey); }
   .tp-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14.5px; line-height: 1.45; color: var(--grey); }
-  .tp-pane { position: sticky; top: calc(var(--head) + 53px); max-height: calc(100vh - var(--head) - 67px); max-height: calc(100dvh - var(--head) - 67px); margin-top: 0; padding: 22px 24px 8px; border-radius: 16px; background: var(--paper); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+  .tp-pane { position: sticky; top: 53px; max-height: calc(100vh - 67px); max-height: calc(100dvh - 67px); margin-top: 0; padding: 22px 24px 8px; border-radius: 16px; background: var(--paper); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
   .tp-pane:empty { display: none; }
   .tp-pane h3 { margin: 0 0 6px; font-size: 25px; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
   .side .tp-pane p { margin: 0 0 16px; font-size: 17px; text-wrap: pretty; }
@@ -246,7 +247,7 @@
   .gbox.own { outline: 2px solid var(--ink); outline-offset: 2px; }
 
   .empty { padding: 48px 10px; font-size: 18px; }
-  #loadError { position: sticky; top: calc(var(--head) + 8px); z-index: 20; }
+  #loadError { position: sticky; top: calc(env(safe-area-inset-top) + 8px); z-index: 20; }
   .error { padding: 14px; margin: 12px 10px; border-radius: 10px; background: var(--raised); border-left: 6px solid var(--red); }
 
   /* -- watch page: the player, the gist under it, the list as Up next -- */
@@ -274,6 +275,7 @@
   .partchip { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
   #readHead:empty { display: none; }
+  #partSays:empty { margin-top: -6px; } /* its gap */
   .readtext { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin-inline: auto; } /* centred under the player */
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
   .readmeta { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--grey); }
@@ -390,7 +392,7 @@
   .guesspop .grades button { background: var(--seg); }
   .guesspop .grades button[aria-pressed="true"] { background: var(--fill); }
 
-  .toast { position: fixed; left: 50%; top: calc(var(--head) + 12px); /* not the bottom: Done lives there */ transform: translate(-50%, -12px); z-index: 80; display: flex; align-items: center; gap: 14px; background: var(--fill); color: var(--onfill); padding: 8px 8px 8px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast { position: fixed; left: 50%; top: calc(var(--above) + 12px); /* not the bottom: Done lives there */ transform: translate(-50%, -12px); z-index: 80; display: flex; align-items: center; gap: 14px; background: var(--fill); color: var(--onfill); padding: 8px 8px 8px 18px; border-radius: 12px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
   .toast button { height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--onfill); color: var(--ink); font-weight: 600; white-space: nowrap; }
 
@@ -430,7 +432,7 @@
     body.reading { --around: 280px; }
     body.reading .split { display: grid; grid-template-columns: minmax(0, calc((100vh - var(--around)) * 16 / 9 + 56px)) minmax(400px, 1fr); align-items: start; }
     .player { width: 100%; }
-    body.reading .reader { grid-column: 1; grid-row: 1; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); }
+    body.reading .reader { grid-column: 1; grid-row: 1; position: sticky; top: 0; height: calc(100vh - var(--above)); height: calc(100dvh - var(--above)); }
     .readscroll { scrollbar-gutter: stable; padding-right: 17px; } /* + the thin scrollbar = 28px */
     body.reading .main { grid-column: 2; grid-row: 1; padding-left: 4px; max-width: 560px; }
     body.reading .tools { padding: 4px 8px; gap: 8px; }
@@ -451,26 +453,30 @@
     #search { order: 2; flex: 1 1 200px; max-width: 560px; }
     .iconbtn { order: 3; }
   }
-  /* The laptop: no room for a big player beside Up next, so the player takes the top and the gist and the list
-     share what is under it, at the widths they had (owner, 2026-12-25). The page scrolls; the list is its own
-     column that pins under the header, so the open video stays in sight. STACKED_MQ says the same in the script. */
+  /* The laptop: no room for a big player beside Up next, so it gets a dark stage the width of the page, and under
+     it the title and gist (left) and Up next (right) start together, at the widths they had (owner, 2026-12-25).
+     The page scrolls; the list is its own column that pins to the top, so the open video stays in sight.
+     STACKED_MQ says the same in the script. */
   @media (min-width: 900px) and (max-width: 1599px) {
     body.reading .reader, body.reading .readscroll { display: contents; }
+    body.reading .split { grid-template-rows: auto auto auto auto 1fr; } /* a short gist leaves no gaps beside a tall list */
+    body.reading .split::before { content: ""; grid-column: 1 / -1; grid-row: 2; align-self: stretch; background: #000; }
     /* The first screen is the player with its title and sub-title under it: as tall as leaves them room (--under,
-       measured), with Back in the margin beside it instead of a row of its own (owner, 2026-12-25). The 480px floor
-       stops a short window looping to nothing: narrower player, longer title, more --under. */
-    body.reading .readertop { grid-column: 1 / -1; grid-row: 2; justify-self: start; align-self: start; padding: 10px 0 0 10px; }
+       measured), with Back on the stage beside it instead of a row of its own. The 480px floor is for very
+       short windows. */
+    body.reading .readertop { grid-column: 1 / -1; grid-row: 2; justify-self: start; align-self: start; padding: 10px 0 0 10px; z-index: 1; }
     body.reading .readertop button { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; }
     body.reading #readerPos { display: none; }
-    body.reading .player, body.reading #readHead, body.reading #parts { grid-column: 1 / -1; justify-self: center; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - 32px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - 32px) * 16 / 9)); }
-    body.reading .player { grid-row: 2; margin-top: 10px; }
-    body.reading #readHead { grid-row: 3; margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+    body.reading .player { grid-column: 1 / -1; grid-row: 2; justify-self: center; border-radius: 0; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - 28px) * 16 / 9)); }
+    body.reading #readHead, body.reading #parts, body.reading .readtext { grid-column: 1; justify-self: center; width: 100%; max-width: 816px; padding-inline: 28px; }
+    body.reading #readHead { grid-row: 3; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
     body.reading #parts { grid-row: 4; margin-top: 16px; }
-    body.reading .readtext { grid-column: 1; grid-row: 5; width: 100%; max-width: 816px; justify-self: center; padding: 20px 28px; }
-    body.reading .main { grid-row: 5; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); margin-top: 16px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+    body.reading .readtext { grid-row: 5; padding-block: 16px 20px; }
+    body.reading .main { grid-column: 2; grid-row: 3 / 6; position: sticky; top: 0; height: 100vh; height: 100dvh; margin-top: 6px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
     body.reading #loadError { top: 8px; }
   }
   @media (max-width: 899px) {
+    body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--ground); z-index: 29; } /* or the page runs under the clock */
     .top { padding: calc(8px + env(safe-area-inset-top)) 14px 0; column-gap: 10px; }
     #search { flex: 1 1 0; height: 40px; padding: 0 16px; }
     .iconbtn { margin: 0 -8px 0 -4px; }
@@ -2024,9 +2030,7 @@
       at = p.end;
     });
     gap(v.duration_s);
-    const min = Math.max(1, Math.round(parts.reduce((n, p) => n + p.end - p.start, 0) / 60));
-    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status">Worth watching: ' +
-      (parts.length === 1 ? '1 part' : parts.length + ' parts') + ', ' + min + ' min. The gist covers the rest.</span>';
+    box.innerHTML = '<div class="partbar">' + bar + '</div><span id="partSays" role="status"></span>'; // says why, once one plays
   }
   function partRange(p) { return fmtLength(p.start) + ' to ' + fmtLength(p.end); }
   function playPart(v, i) {
@@ -2270,7 +2274,7 @@
         '<ul>' + staged.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="confirmed">Remove</button><button type="button" class="act" data-leave="kept">Keep there</button>')).join('') + '</ul>' +
         (staged.length > STAGE_SHOW ? '<p class="dim">And ' + (staged.length - STAGE_SHOW).toLocaleString() + ' more, once these are answered.</p>' : '')
       : '<p class="dim">Nothing is waiting. Videos you mark watched show up here.</p>');
-    if (going.length) html += '<h2>' + count(going.length, 'video') + ' to be removed</h2><p>They come off the next time Claude opens your Watch Later page, after asking you.</p><ul>' +
+    if (going.length) html += '<h2>' + count(going.length, 'video') + ' to be removed</h2><p>They come off when you next open your Watch Later on YouTube in the browser with the Rundown extension.</p><ul>' +
       going.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="back">Don\'t remove</button>')).join('') + '</ul>';
     html += '<h2 id="oldVideos">Old videos, one topic at a time</h2>';
     if (!pile) html += '<p class="dim">' + (askLater.size ? 'That was the last one. The ones you skipped come back when you reload.' : 'All done. Nothing older than ' + PILE_YEARS + ' years is left to ask about.') + '</p>';
@@ -2324,7 +2328,7 @@
   }
 
   // The list above grows with every topic let go: keep the question in sight.
-  function toPiles() { if ($('oldVideos')) window.scrollTo(0, $('oldVideos').getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 12); }
+  function toPiles() { if ($('oldVideos')) window.scrollTo(0, $('oldVideos').getBoundingClientRect().top + window.scrollY - 12); }
 
   async function keepReviewed(v, on) {
     try { await post('/api/wl/review', { video_id: v.id, keep: on || null }); } catch (e) { sideFailed(e); return; }
@@ -2526,7 +2530,7 @@
   }
   // A new section starts at its top, not wherever the last one was scrolled to.
   function toTopicTop() {
-    const under = $('top').offsetHeight + $('topicPages').querySelector('.tp-tabs').offsetHeight;
+    const under = topShowing() + $('topicPages').querySelector('.tp-tabs').offsetHeight;
     const gap = $('topicPages').querySelector('.tp-cols').getBoundingClientRect().top - under;
     if (gap < 0) window.scrollBy(0, gap);
   }
@@ -2749,7 +2753,7 @@
   function revealRow() {
     if (!reading() || isMobileWidth() || !filtered.some(v => v.id === selectedId)) return;
     while (!rowEl(selectedId) && renderIndex < filtered.length) renderBoardMore();
-    const r = rowEl(selectedId).getBoundingClientRect(), head = $('top').offsetHeight;
+    const r = rowEl(selectedId).getBoundingClientRect(), head = topShowing();
     if (STACKED_MQ.matches) { // the list scrolls by itself: moving the page would leave the player
       const box = listEl().getBoundingClientRect();
       if (r.top < box.top || r.bottom > box.bottom) listEl().scrollTop += r.top - box.top - 8;
@@ -3189,7 +3193,7 @@
     const { row, placeholder, pointerStartX, pointerStartY, rowStartLeft, rowStartTop, container, itemSelector } = activeDrag;
     row.style.left = (rowStartLeft + (clientX - pointerStartX)) + 'px';
     row.style.top = (rowStartTop + (clientY - pointerStartY)) + 'px';
-    const margin = $('top').offsetHeight + 44, maxSpeed = 16; // clears the pinned header
+    const margin = topShowing() + 88, maxSpeed = 16; // the edge that scrolls the list
     const scroller = reading() && STACKED_MQ.matches ? listEl() : window;
     if (clientY < margin) scroller.scrollBy(0, -Math.ceil((margin - clientY) / margin * maxSpeed));
     else if (clientY > window.innerHeight - margin) scroller.scrollBy(0, Math.ceil((margin - (window.innerHeight - clientY)) / margin * maxSpeed));
@@ -3280,7 +3284,7 @@
   function isMobileWidth() { return MOBILE_MQ.matches; }
   const STACKED_MQ = window.matchMedia('(min-width: 900px) and (max-width: 1599px)'); // the watch page's laptop shape
   function listEl() { return document.querySelector('.main'); }
-  // On the laptop the title and sub-title go straight under the player, across the page; elsewhere they head the gist.
+  // On the laptop the title and sub-title go straight under the player, above the parts bar; elsewhere they head the gist.
   function placeHead() {
     const head = $('readHead'), text = $('readText');
     if (!STACKED_MQ.matches) { text.prepend(...head.children); return; }
@@ -3296,7 +3300,18 @@
   // The header wraps at some widths; the reader pins right under wherever it ends.
   new ResizeObserver(() => {
     document.documentElement.style.setProperty('--head', $('top').offsetHeight + 'px');
+    placeAbove();
   }).observe($('top'));
+  // The header scrolls away: the desktop's reader and the toast take up what it leaves.
+  function topShowing() { return Math.max(0, $('top').getBoundingClientRect().bottom); }
+  let above = null;
+  function placeAbove() {
+    const now = topShowing() + 'px';
+    if (now === above) return;
+    above = now;
+    [$('reader'), $('toast')].forEach(el => el.style.setProperty('--above', now));
+  }
+  window.addEventListener('scroll', placeAbove, { passive: true });
 
   // -- warmth: warm browns or YouTube grey; the head script applies it on load ---------------
   function showTint() { $('tintBtn').setAttribute('aria-pressed', String(document.documentElement.dataset.tint !== 'grey')); }

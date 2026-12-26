@@ -12,7 +12,11 @@ Claude subscription, the same as a pasted link.
 
 **Your Watch Later, kept current.** While a YouTube page is open, it reads your Watch Later list about every half hour
 and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
-history, and it never removes anything from the list.
+history.
+
+**Removing what you're done with.** A video you mark watched or "Not for me" waits on the board's Clear out tab. Press
+Remove there, then open your Watch Later on YouTube: the extension takes it off the list, one every couple of seconds.
+Reload the page to see them gone. It removes nothing you haven't pressed Remove for.
 
 ## Install
 

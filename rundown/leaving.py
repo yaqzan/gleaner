@@ -1,7 +1,7 @@
 """Videos on their way out of YouTube's own Watch Later list, and the tags cleared from this one.
 
 YouTube has no way in for programs, so removing happens on the signed-in list page
-(scripts/leaving.py, scripts/wl-remove.js). Nothing gets that far by itself: a video marked watched
+(extension/sync.js; by hand: scripts/wl-remove.js). Nothing gets that far by itself: a video marked watched
 or "Not for me" is `staged` until the owner says remove (`confirmed`) or leave it there (`kept`).
 Taking the mark back takes the video off the way out again, whatever was said before.
 

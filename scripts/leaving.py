@@ -4,8 +4,8 @@
     python scripts/leaving.py ids        # the confirmed ones, for rundownRemove.run([...])
     python scripts/leaving.py done ID... # rundownRemove.removed: taken off the list just now
 
-YouTube lets no program at this list, so scripts/wl-remove.js does it on the signed-in page, with the
-owner's OK for that run. `done` takes only confirmed videos. An id may start with a dash.
+The browser extension removes them (extension/sync.js). Without it, scripts/wl-remove.js does it on the
+signed-in page, with the owner's OK for that run. `done` takes only confirmed videos. An id may start with a dash.
 """
 from __future__ import annotations
 

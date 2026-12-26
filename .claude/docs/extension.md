@@ -1,4 +1,4 @@
-# The YouTube extension (`extension/`): the button, and the Watch Later sync
+# The YouTube extension (`extension/`): the button, the Watch Later sync and removals
 
 Owner, 2026-12-25: "on a YouTube video I can click a button and this just generates the whole pipeline
 and maybe display it underneath right above the comments." An unpacked Manifest V3 extension, no build step.
@@ -37,15 +37,27 @@ approach"), then "Build the sync".
   again sits on top) or "add every unknown id" (a test walked a 2,400-video list and queued all of it).
 - Added oldest first, so a restart half way leaves no gap. They are saved.json entries with `listed` (when first
   read), which Clear out treats like grabbed ones. So does mark_left, unless the list it is given was copied before
-  then: without that, an old `wl.txt` marks every synced video watched. It never removes anything itself.
+  then: without that, an old `wl.txt` marks every synced video watched. The sync never removes anything.
 - Needs the first grab (INSTALL.md, step 4) and YouTube's list sorted by date added, newest first.
 - Continuation pages are signed with `SAPISIDHASH` from `document.cookie`. Only tested signed out; it runs only when
   more than about 90 videos are new at once.
 - A failure shows on the board beside the video count, from `wl/sync.json`; so does 3 days without a good read
   (extension off or not reloaded).
 
+## Removals (`sync.js` `clear()`)
+
+Owner (2026-12-25): asked whether the extension ever removed watched videos, then "Build and test it".
+- Only on arriving at `/playlist?list=WL` (the address is checked each second: YouTube changes page without loading).
+- `GET /api/wl/leaving/next` lists the `confirmed` ids, asked again after each removal. For each, YouTube's `browse/edit_playlist` with
+  `ACTION_REMOVE_VIDEO_BY_VIDEO_ID`, so no row has to be on screen. `POST /api/wl/leaving/done` only after
+  `STATUS_SUCCEEDED`. Anything else leaves that one waiting and goes on; two in a row stops the run. Only a refusal
+  is sent to the sync's error line. Refusals and the wrong-account quiet hold removals for hours.
+- The open page keeps showing removed rows until reloaded.
+
 **Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
 of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.
 The owner has to press reload on the extension's card after a change, then reload any open YouTube tab.
+For removals, answer `youtube.com` from `context.route` (a fake list page and `edit_playlist`): nothing real is
+touched. A fake list the library doesn't hold trips the wrong-account quiet, so set `next` in `sync.json` far ahead.
 For the sync, also patch `LIST` in `sync.js` to a public playlist (a channel's uploads, `UU...`), stub the transcript
 fetch in the copy, and compare what was added with yt-dlp's listing of the same playlist.

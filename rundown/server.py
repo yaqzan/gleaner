@@ -1232,6 +1232,10 @@ class _WlLeavingBody(BaseModel):
     state: str | None   # required: confirmed, kept, or an explicit null (back to staging)
 
 
+class _WlLeftBody(BaseModel):
+    id: str
+
+
 class _WlReviewBody(BaseModel):
     video_id: str
     keep: bool | None  # required: true, or an explicit null to take it back
@@ -1340,6 +1344,24 @@ def wl_sync(body: _WlSyncBody):
 @app.get("/api/wl/sync")
 def wl_sync_state():
     return {"ok": True, **wlsync.report(_WL_ROOT)}
+
+
+@app.get("/api/wl/leaving/next")
+def wl_leaving_next():
+    """The videos the extension may take off Watch Later: those the owner said Remove for. It asks again
+    after each one, so a "Don't remove" counts up to its turn. None while YouTube is being left alone."""
+    going = [] if wlsync.quiet(_WL_ROOT) else [v["id"] for v in _wl_payload()["videos"] if v["leaving"] == "confirmed"]
+    return {"ok": True, "ids": going}
+
+
+@app.post("/api/wl/leaving/done")
+def wl_leaving_done(body: _WlLeftBody):
+    """The extension: YouTube says this one is off the list."""
+    if not any(v["id"] == body.id and v["leaving"] == "confirmed" for v in _wl_payload()["videos"]):
+        return JSONResponse({"ok": False, "error": "not_confirmed", "message": "that video wasn't to be removed"},
+                            status_code=409)
+    leaving.decide(_WL_ROOT, [body.id], "removed")
+    return {"ok": True}
 
 
 class _WlRunBody(BaseModel):
@@ -1811,7 +1833,7 @@ def _public_video(vid: str) -> dict | None:
 
 @app.post("/api/wl/leaving")
 def wl_leaving(body: _WlLeavingBody):
-    if body.state not in ("confirmed", "kept", None):  # "removed" is for scripts/leaving.py, once it is true
+    if body.state not in ("confirmed", "kept", None):  # "removed" is for what took it off, once it is true
         return JSONResponse({"ok": False, "error": "bad_state", "message": "state must be confirmed, kept or null"},
                             status_code=400)
     now = {v["id"]: v["leaving"] for v in _wl_payload()["videos"]}
