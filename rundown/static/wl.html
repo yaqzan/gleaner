@@ -155,6 +155,7 @@
   .unreviewed::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fill); }
   .out { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; color: var(--grey); font-size: 14px; }
   body.reading .out, body.reading #outNote { display: none; }
+  #outNote .br { flex-basis: 100%; } /* each thing it says on its own line */
 
   /* -- Topics: a page of its own, in one readable column -- */
   .side { max-width: 860px; margin: 0 auto; padding: 14px 16px 48px; }
@@ -518,7 +519,8 @@
   }
   @media (max-width: 619px) { /* one card across: pictures edge to edge, like the YouTube app */
     .brand { font-size: 0; gap: 0; } /* the icon alone: the search box needs the room */
-    .tabs, .tp-tabs { justify-content: space-between; }
+    .tp-tabs { justify-content: space-between; }
+    .tabs { gap: 14px; } /* two or three words: spread out, they sat at opposite edges */
     .tabs { margin-inline: -10px; }
     .tabs, .tp-tabs { padding-inline: 5px; } /* room for the last count, or the row scrolls */
     .tab { padding: 0 4px; font-size: 14px; }
@@ -737,8 +739,10 @@
   // Each tab, and Read or Watch, narrows the same list and combines (AND) with search and filters.
   // The feed has no tab: it is where the logo goes. Compare is a mode of Done (its pool is finished videos),
   // opened from a button there. "Backfill" exists only while counts.backfill > 0.
-  // Done also holds what was marked "not for me" while it waits on YouTube's Watch Later: it is answered there.
+  // Done also answers for what was marked "not for me" and still waits on YouTube's Watch Later: one line above the
+  // finished videos, and its own list behind "Show them" (never mixed in with them).
   const waiting = v => v.leaving === 'staged' || v.leaving === 'confirmed';
+  let letGo = [], showLetGo = false; // those waiting ones, and whether their list is open
   const TABS = [
     { key: 'consumed', label: 'Done', predicate: v => v.watched === true || (v.dropped === true && waiting(v)) },
   ];
@@ -1010,7 +1014,7 @@
   function isChipActive(key) { return selectedFilters.has(key); }
 
   // "Not for me" videos show up only under their own filter (or by pasted link).
-  function isHidden(v) { return v.dropped === true && !selectedFilters.has('dropped') && !(selectedPreset === 'consumed' && waiting(v)); }
+  function isHidden(v) { return v.dropped === true && !selectedFilters.has('dropped'); }
 
   function chipCount(key) {
     const ownDim = KEY_TO_DIM[key];
@@ -1675,7 +1679,7 @@
     compareModeActive = active;
     if (active) closeReader();
     renderTabs();
-    renderFilterRow(); // Done counts the "not for me" videos waiting there, other tabs don't
+    showLetGo = false;
     renderAxisRow();
     if (active) loadNextCompareSet(anchorId); // also renders the studio once the set lands
     renderBoard();
@@ -1766,8 +1770,9 @@
 
     const term = currentTerm();
     let list = linkId ? allVideos.filter(v => v.id === linkId)
-      : allVideos.filter(v => !isHidden(v) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v)
-        && !(v.dropped && consumedDragEnabled())); // never watched: nothing to drag it by
+      : allVideos.filter(v => (!isHidden(v) || (selectedPreset === 'consumed' && waiting(v))) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v));
+    letGo = selectedPreset === 'consumed' && !linkId ? list.filter(v => v.dropped) : [];
+    if (selectedPreset === 'consumed' && !linkId) list = letGoOpen() ? letGo.slice() : list.filter(v => !v.dropped);
     if (selectedPreset === 'consumed' && consumedSortDim === 'worth') {
       list.sort((a, b) => cmpMissingLast(a.rec_elo, b.rec_elo, (x, y) => y - x));
     } else if (selectedPreset === 'consumed') {
@@ -1883,12 +1888,24 @@
   }
   // The bulk button takes only what has been drawn: the list draws itself a batch at a time as it is scrolled.
   function drawnStaged() { return filtered.slice(0, renderIndex).filter(v => v.leaving === 'staged'); }
+  // Never on a drag axis: nothing to drag a video never watched by.
+  function letGoOpen() { return !!letGo.length && !consumedDragEnabled() && (showLetGo || selectedFilters.has('dropped')); }
   function renderOutNote() {
     const done = selectedPreset === 'consumed';
-    const staged = done ? filtered.filter(v => v.leaving === 'staged').length : 0, listed = done ? drawnStaged().length : 0, going = done ? filtered.filter(v => v.leaving === 'confirmed').length : 0;
-    $('outNote').hidden = !staged && !going;
-    $('outNote').innerHTML = (staged ? '<span>' + count(staged, 'video') + ' still on YouTube\'s Watch Later.</span>' + (listed ? '<button type="button" data-leave="confirmed">Remove ' + (staged === 1 ? 'it' : (listed < staged ? 'these ' : 'all ') + listed.toLocaleString()) + '</button>' : '') : '') +
-      (going ? '<span>' + going.toLocaleString() + (going === 1 ? ' comes' : ' come') + ' off when you next open Watch Later on YouTube, in the browser with the Rundown extension.</span>' : '');
+    const finished = done ? filtered.filter(v => !v.dropped) : [], gone = done ? letGo : [];
+    const staged = finished.filter(v => v.leaving === 'staged').length, listed = done ? drawnStaged().filter(v => !v.dropped).length : 0;
+    const asks = gone.filter(v => v.leaving === 'staged').length;
+    const going = finished.concat(gone).filter(v => v.leaving === 'confirmed').length;
+    const lines = [];
+    if (staged) lines.push('<span>' + count(staged, 'video') + ' still on YouTube\'s Watch Later.</span>' + (listed ? '<button type="button" data-leave="confirmed">Remove ' + (staged === 1 ? 'it' : (listed < staged ? 'these ' : 'all ') + listed.toLocaleString()) + '</button>' : ''));
+    const show = consumedDragEnabled() || selectedFilters.has('dropped') || !gone.length ? ''
+      : '<button type="button" data-show>' + (showLetGo ? 'Back to finished' : asks ? 'Show them' : 'Show the ones you let go') + '</button>';
+    const ask = !asks ? '' : '<span>' + count(asks, 'video') + ' you let go ' + (asks === 1 ? 'is' : 'are') + ' still on ' + (staged ? 'it too' : 'YouTube\'s Watch Later') + '.</span>' +
+      '<button type="button" data-leave="confirmed" data-letgo>Remove ' + (asks === 1 ? 'it' : 'all ' + asks.toLocaleString()) + '</button>';
+    if (ask || show) lines.push(ask + show);
+    if (going) lines.push('<span>' + going.toLocaleString() + (going === 1 ? ' comes' : ' come') + ' off when you next open Watch Later on YouTube, in the browser with the Rundown extension.</span>');
+    $('outNote').hidden = !lines.length;
+    $('outNote').innerHTML = lines.join('<i class="br"></i>');
   }
 
   function rowHTML(v, i) {
@@ -2375,8 +2392,11 @@
     try { await setLeaving(list.map(v => v.id), state); } finally { sideBusy = false; }
   }
   $('outNote').addEventListener('click', e => {
-    if (!e.target.closest('[data-leave]') || e.detail > 1) return;
-    answerLeave(drawnStaged(), 'confirmed');
+    const btn = e.target.closest('button');
+    if (!btn || e.detail > 1) return;
+    if ('show' in btn.dataset) { showLetGo = !showLetGo; renderBoard(); return; }
+    // The let-go line names them all, drawn or not: they were let go together and are counted on the button.
+    answerLeave('letgo' in btn.dataset ? letGo.filter(v => v.leaving === 'staged') : drawnStaged().filter(v => !v.dropped), 'confirmed');
   });
 
   function sideFailed(e) {
@@ -3414,6 +3434,7 @@
   $('clearFiltersBtn').addEventListener('click', () => {
     selectedFilters.clear();
     selectedSortDims.clear();
+    showLetGo = false;
     filtersChanged();
   });
   $('filterRow').addEventListener('click', e => {
@@ -3422,6 +3443,7 @@
     const key = btn.dataset.filter;
     if (selectedFilters.has(key)) selectedFilters.delete(key);
     else selectedFilters.add(key);
+    showLetGo = false; // narrowed to none of them, the finished list would take its place unasked
     renderFilterRow();
     renderBoard();
   });
@@ -3433,7 +3455,7 @@
   // -- search -------------------------------------------------------------------------------------
   function applySearch() {
     clearTimeout(searchTimer);
-    if ($('search').value !== searchTerm) closeReader(); // results show in the feed
+    if ($('search').value !== searchTerm) { closeReader(); showLetGo = false; } // results show in the feed
     searchTerm = $('search').value;
     if (sideTab() && searchTerm) { leaveTopic(); selectedPreset = 'all'; setWay(null); renderTabs(); } // nor have these
     if (compareModeActive && searchTerm) { selectedPreset = 'all'; setCompareMode(false); } // Compare has no list to search

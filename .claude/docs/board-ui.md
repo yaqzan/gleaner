@@ -78,7 +78,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks
   awful ... use best practices for ux and also be space optimal"). Tabs are words with a bar under the open one, no
   boxes; a topic page's sections use the same `.tab`. **One row from 1100px** (logo, tabs, search; narrower, the search box
-  became a stub). On a phone (below 620px) the logo loses its wordmark and the tabs spread across the width, each count
+  became a stub). On a phone (below 620px) the logo loses its wordmark and the tabs sit together at the left, each count
   small and raised beside its word (a floating badge covered it). Nothing moved to the bottom.
 - Tabs: Done (`consumed`; its number is how many wait for "Remove" or "Keep there"), Topics (once videos have
   topics), plus Backfill only while it has videos. Compare is a mode of Done, opened by a button in Done's tools row
@@ -141,7 +141,10 @@ reviewed yet which is essentially what clear out is").
   for removal"; then asked for the ungraded ones back): those are `confirmed` at once. A confirmed card says "Coming off
   Watch Later" with "Don't remove"; that and un-marking take one back. How removal happens: watch-later.md "Taking videos
   off YouTube's list".
-- So "not for me" videos show on Done while they wait (not in Enjoy / Learn / Use: nothing to drag them by).
+- **"Not for me" ones are never mixed in with the finished videos** (owner picked "B" from screenshots, 2026-12-26):
+  above the list, "47 videos you let go are still on it too. Remove all 47 / Show them". That button takes all of them,
+  drawn or not (narrowed by search and filters). "Show them" swaps the list for just those (Keep there, Don't remove),
+  "Back to finished" swaps back, as do a new search and a filter; no Show on Enjoy / Learn / Use. The Done tab's number includes them.
 - The buttons are hidden in Up next (watch page).
 
 ## Topics (`SIDE_TABS`)
