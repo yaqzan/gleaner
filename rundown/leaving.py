@@ -1,8 +1,8 @@
 """Videos on their way out of YouTube's own Watch Later list, and the tags cleared from this one.
 
 YouTube has no way in for programs, so removing happens on the signed-in list page
-(extension/sync.js; by hand: scripts/wl-remove.js). Finishing a video is the owner's yes: marked watched, it
-is `confirmed`. "Not for me" alone is `staged` until they say remove or leave it there (`kept`).
+(extension/sync.js; by hand: scripts/wl-remove.js). Finishing a video with a grade is the owner's yes: it is
+`confirmed`. Finished without a grade, or "Not for me", it is `staged` until they say remove or leave it there (`kept`).
 Taking the mark back takes the video off the way out again, whatever was said before.
 
 wl/leaving.json  {video id: {state: confirmed | kept | removed, at}}
@@ -51,7 +51,7 @@ def _set(root: Path, name: str, keys: Iterable[str], entry: dict | None) -> None
 
 
 def decide(root: Path, ids: Iterable[str], state: str | None) -> None:
-    """None takes the answer back: finished videos are confirmed again, the rest go back to staging."""
+    """None takes the answer back: finished and graded videos are confirmed again, the rest go back to staging."""
     _set(root, "leaving.json", ids, {"state": state} if state else None)
 
 
@@ -78,13 +78,18 @@ def to_review(root: Path) -> set[str]:
     return {v for v, e in load(root, "review.json").items() if not e.get("answer")}
 
 
+def _graded(r: dict) -> bool:
+    """Finished with a grade. A guess made before reading it (stage "pre") is not one."""
+    return bool(r.get("watched") and r.get("rating") and r.get("stage") == "post")
+
+
 def states(root: Path, ratings: dict, not_there: Iterable[str]) -> dict[str, str]:
     """Where each video stands. `not_there`: never on YouTube's list (phone saves), or already gone from it."""
     decided, away = load(root), set(not_there)
     out = {v: "removed" for v, e in decided.items() if e["state"] == "removed"}
     for v, r in ratings.items():
         if (r.get("watched") or r.get("dropped")) and v not in away and v not in out:
-            out[v] = decided[v]["state"] if v in decided else "confirmed" if r.get("watched") else "staged"
+            out[v] = decided[v]["state"] if v in decided else "confirmed" if _graded(r) else "staged"
     return out
 
 

@@ -14,8 +14,8 @@ Claude subscription, the same as a pasted link.
 and sends the new ones to Rundown, which summarizes them. It opens no video, so nothing lands in your watch
 history.
 
-**Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished,
-one every couple of seconds. Reload the page to see them gone. A video marked "Not for me" waits on the board's Clear
+**Removing what you're done with.** Open your Watch Later on YouTube and the extension takes off what you've finished and graded,
+one every couple of seconds. Reload the page to see them gone. A video marked "Not for me", or finished without a grade, waits on the board's Clear
 out tab until you press Remove. "Don't remove" there keeps a finished one on the list.
 
 ## Install

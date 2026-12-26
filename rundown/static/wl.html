@@ -1887,6 +1887,7 @@
     v.rating = letter;
     v.user_score = letter ? GRADE_MIDPOINT[letter] : null;
     v.stage = letter || stage === 'post' ? stage : null; // 'post' on a clear too, so the server files the guess first
+    setStanding(v);
     return { rating: v.rating, user_score: v.user_score, stage: v.stage };
   }
 
@@ -2277,11 +2278,11 @@
       review.map(v => outRow(v, ['you gave it ' + (guessBeforeReading(v) || '–'), agentGrade(v) && 'Claude ' + agentGrade(v), isGone(v) && 'gone from YouTube'].filter(Boolean).join(', '),
         '<button type="button" class="act" data-review="watched">Watched</button><button type="button" class="act" data-review="keep">Still want it</button><button type="button" class="act" data-review="drop">Not for me</button>')).join('') + '</ul>' : '') +
       '<h2>Take these off YouTube\'s Watch Later?</h2>' +
-      (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' not for you. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
+      (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' not for you, or finished without a grade. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
         '<div class="btns"><button type="button" class="first" data-leave="confirmed" data-all>Remove ' + (staged.length === 1 ? 'it' : staged.length > STAGE_SHOW ? 'these ' + STAGE_SHOW : 'all ' + staged.length) + '</button></div>' +
         '<ul>' + staged.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="confirmed">Remove</button><button type="button" class="act" data-leave="kept">Keep there</button>')).join('') + '</ul>' +
         (staged.length > STAGE_SHOW ? '<p class="dim">And ' + (staged.length - STAGE_SHOW).toLocaleString() + ' more, once these are answered.</p>' : '')
-      : '<p class="dim">Nothing is waiting. Videos you mark not for you show up here.</p>');
+      : '<p class="dim">Nothing is waiting. Videos marked not for you, or finished without a grade, show up here.</p>');
     if (going.length) html += '<h2>' + count(going.length, 'video') + ' to be removed</h2><p>They come off when you next open your Watch Later on YouTube in the browser with the Rundown extension.</p><ul>' +
       going.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="back">Don\'t remove</button>')).join('') + '</ul>';
     html += '<h2 id="oldVideos">Old videos, one topic at a time</h2>';
@@ -2300,16 +2301,17 @@
   }
 
   // Where a video stands after it was marked, or the mark was taken back; the server does the same.
+  const approved = v => !!(v.watched && v.rating && v.stage === 'post'); // finished with a grade, not a guess
   function setStanding(v) {
     v.leaving = !((v.watched || v.dropped) && v.on_list) ? null :
-      v.leaving && v.leaving !== 'staged' ? v.leaving : v.watched ? 'confirmed' : 'staged'; // finishing approves it
+      v.leaving && v.leaving !== 'staged' ? v.leaving : approved(v) ? 'confirmed' : 'staged';
   }
 
   async function setLeaving(ids, state) {
     let done;
     try { done = (await post('/api/wl/leaving', { ids, state })).ids; }
     catch (e) { sideFailed(e); return; }
-    done.forEach(id => { const v = byId(id); v.leaving = state || (v.watched ? 'confirmed' : 'staged'); });
+    done.forEach(id => { const v = byId(id); v.leaving = state || (approved(v) ? 'confirmed' : 'staged'); });
     if (done.length < ids.length) await loadData(); // this page was behind the server
     renderTabs();
     renderBoard({ keep: true });
@@ -2367,8 +2369,8 @@
       } else if (leave) {
         const list = 'all' in leave.dataset ? allVideos.filter(v => v.leaving === 'staged').slice(0, STAGE_SHOW) // the ones shown
           : [byId(leave.closest('[data-id]').dataset.id)];
-        // "Don't remove" on a finished video has to be said: no answer would approve it again
-        const back = list[0]?.watched ? 'kept' : null;
+        // "Don't remove" on an approved video has to be said: no answer would approve it again
+        const back = list[0] && approved(list[0]) ? 'kept' : null;
         await setLeaving(list.map(v => v.id), leave.dataset.leave === 'back' ? back : leave.dataset.leave);
       } else if (p) await answerPile(pile, p.dataset.pile);
     } finally { sideBusy = false; }

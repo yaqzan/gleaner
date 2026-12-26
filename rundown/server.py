@@ -1348,7 +1348,7 @@ def wl_sync_state():
 
 @app.get("/api/wl/leaving/next")
 def wl_leaving_next():
-    """The videos the extension may take off Watch Later: those the owner finished or said Remove for. It asks again
+    """The videos the extension may take off Watch Later: those the owner finished and graded, or said Remove for. It asks again
     after each one, so a "Don't remove" counts up to its turn. None while YouTube is being left alone."""
     going = [] if wlsync.quiet(_WL_ROOT) else [v["id"] for v in _wl_payload()["videos"] if v["leaving"] == "confirmed"]
     return {"ok": True, "ids": going}

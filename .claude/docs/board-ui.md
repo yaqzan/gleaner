@@ -125,9 +125,9 @@ Pages of their own that hide the list (a topic opened on its videos is the excep
 
 - **Clear out** opens with a review list while there is one (`wl/review.json`, by hand; used once, for the July ratings):
   Watched / Still want it / Not for me; finishing one answers it too.
-- Then, what is marked "Not for me" and still on YouTube's Watch Later (`leaving: staged`): it stays until the owner
-  says Remove. **Finished videos need no Remove** (owner, 2026-12-25: "finishing it just automatically approves it for
-  removal"): they are `confirmed` at once and listed under "to be removed". "Don't remove" (`kept`) and un-marking
+- Then, what is marked "Not for me", or finished without a grade, and still on YouTube's Watch Later (`leaving:
+  staged`): it stays until the owner says Remove. **Finished and graded needs no Remove** (owner, 2026-12-25: "if I rate
+  it, then just queue it for removal"; then asked for the ungraded ones back): those are `confirmed` at once and listed under "to be removed". "Don't remove" (`kept`) and un-marking
   take one back. How removal happens: watch-later.md "Taking videos off YouTube's list".
 - Bottom half: old videos (saved over two years ago) a tag at a time, one plain question. A video is asked about under
   its first tag only, so letting one go never takes what was kept under another. The first version, with
