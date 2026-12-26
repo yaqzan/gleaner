@@ -260,6 +260,12 @@
   .readscroll > * { flex: none; }
   .player { width: min(100%, 115vh); aspect-ratio: 16/9; /* sized by width only: a height cap puts black bars in it */ border-radius: 12px; background: #000; display: grid; place-items: center; overflow: hidden; color: var(--grey); font-size: 14px; }
   .player iframe { width: 100%; height: 100%; border: 0; display: block; }
+  /* Our own picture over the player until it plays. Clicks go through, so the tap that starts it is YouTube's. */
+  .player { position: relative; }
+  .poster { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; pointer-events: none; }
+  .poster img, .poster svg { grid-area: 1 / 1; }
+  .poster img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+  .poster svg { width: 68px; height: 48px; }
   /* The whole video as a bar, the parts worth watching lit; the same light as on the cards. */
   .parts { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--grey); }
   .partbar { display: flex; gap: 3px; }
@@ -1955,7 +1961,27 @@
         '" title="Video" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>';
     const frame = box.querySelector('iframe');
     if (frame) frame.addEventListener('load', () => tellPlayer({ event: 'listening' })); // asks it to report when it plays
+    if (frame) box.append(posterEl(id));
   }
+  // YouTube's embed draws a small picture blown up, mush at this size (owner, 2026-12-25). Not every video
+  // has the big one, and a missing size comes back as a 120px grey picture rather than an error.
+  function posterEl(id) {
+    const poster = document.createElement('div'), img = new Image(), sizes = ['maxresdefault', 'sddefault', 'hqdefault'];
+    const next = () => { if (sizes.length) img.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/' + sizes.shift() + '.jpg'; else poster.remove(); };
+    img.alt = '';
+    img.onload = () => { if (img.naturalWidth <= 120) next(); };
+    img.onerror = next;
+    next();
+    poster.className = 'poster';
+    poster.innerHTML = '<svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" rx="12" fill="#000" opacity=".72"/><path d="M27 14v20l18-10z" fill="#fff"/></svg>';
+    poster.prepend(img);
+    return poster;
+  }
+  function dropPoster() { const p = $('player').querySelector('.poster'); if (p) p.remove(); }
+  // Should the player never report playing: a click into it still takes the picture away.
+  window.addEventListener('blur', () => setTimeout(() => {
+    if (document.activeElement === $('player').querySelector('iframe')) dropPoster();
+  }, 1500));
   function tellPlayer(msg) {
     const frame = $('player').querySelector('iframe');
     if (frame) frame.contentWindow.postMessage(JSON.stringify(msg), 'https://www.youtube.com');
@@ -1969,6 +1995,7 @@
     try { m = JSON.parse(e.data); } catch (err) { return; }
     const state = m && (m.event === 'onStateChange' ? m.info : m.event === 'infoDelivery' && m.info ? m.info.playerState : null);
     playerReady = true;
+    if (state === 1 || state === 3 || (m && m.event === 'onError')) dropPoster(); // playing, about to, or it has something to say
     if (part && !part.sent) { startPart(); return; }
     followPart(m && m.info && m.info.currentTime);
     // A part played from the gist is still reading; only playing on past it is watching.

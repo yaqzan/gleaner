@@ -32,6 +32,10 @@ is very wide, so a column narrower than what it sits under or in must be centred
   outside `#readText`: redrawing an iframe restarts it, and saving a score redraws the text. Leaving the page
   empties it, which is what stops the sound. YouTube refuses to play without a referrer: keep the
   iframe's `referrerpolicy`. While the player has the keyboard, Escape goes to YouTube, not to us.
+- **Our picture until it plays** (owner, 2026-12-25: the embed's own was "so blurry"): `posterEl` lays YouTube's
+  1280x720 thumbnail (smaller ones if a video has none) and a play button over the iframe with `pointer-events: none`, so
+  the click is still a real one inside YouTube's frame (no autoplay rules to fight). It goes on the first "playing" report,
+  or 1.5 s after focus moves into the frame. Don't turn it into a button that sends `playVideo`: phones block that.
 - **Parts worth watching** (owner, 2026-12-22): when a gist names them (`watch_parts`), a bar
   under the player shows the whole video with those parts lit, and the same ranges in the gist text are buttons. A click
   plays the part and pauses at its end (`followPart`, from the player's own time reports). Playing a part doesn't count as
