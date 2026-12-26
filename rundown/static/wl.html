@@ -461,19 +461,26 @@
   @media (min-width: 900px) and (max-width: 1599px) {
     body.reading .reader, body.reading .readscroll { display: contents; }
     body.reading .split { grid-template-rows: auto auto auto auto 1fr; } /* a short gist leaves no gaps beside a tall list */
-    body.reading .split::before { content: ""; grid-column: 1 / -1; grid-row: 2; align-self: stretch; background: #000; }
+    body.reading .split::before { content: ""; grid-column: 1 / -1; grid-row: 2 / 4; align-self: stretch; background: #000; }
+    body.reading .split:has(#parts:not([hidden])) { --strip: 20px; }
     /* The first screen is the player with its title and sub-title under it: as tall as leaves them room (--under,
        measured), with Back on the stage beside it instead of a row of its own. The 480px floor is for very
        short windows. */
     body.reading .readertop { grid-column: 1 / -1; grid-row: 2; justify-self: start; align-self: start; padding: 10px 0 0 10px; z-index: 1; }
     body.reading .readertop button { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; }
     body.reading #readerPos { display: none; }
-    body.reading .player { grid-column: 1 / -1; grid-row: 2; justify-self: center; border-radius: 0; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - 28px) * 16 / 9)); }
-    body.reading #readHead, body.reading #parts, body.reading .readtext { grid-column: 1; justify-self: center; width: 100%; max-width: 816px; padding-inline: 28px; }
-    body.reading #readHead { grid-row: 3; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
-    body.reading #parts { grid-row: 4; margin-top: 16px; }
+    body.reading .player { grid-column: 1 / -1; grid-row: 2; justify-self: center; border-radius: 0; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); }
+    body.reading #readHead, body.reading .readtext { grid-column: 1; justify-self: center; width: 100%; max-width: 816px; padding-inline: 28px; }
+    body.reading #readHead { grid-row: 4; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
+    /* The parts bar is the video's timeline: same width, on the stage, to scale (no labels to stretch it; owner,
+       2026-12-25). 12px in at each end, about where YouTube draws its own. */
+    body.reading #parts { grid-column: 1 / -1; grid-row: 3; justify-self: center; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - var(--strip, 0px) - 28px) * 16 / 9)); padding: 6px 12px; }
+    body.reading .partbar { gap: 0; }
+    body.reading .partbar > * { height: 8px; min-width: 0; border-radius: 2px; }
+    body.reading .partbar button { position: relative; min-width: 3px; padding: 0; font-size: 0; }
+    body.reading .partbar button::after { content: ""; position: absolute; inset: -6px 0; } /* easier to hit */
     body.reading .readtext { grid-row: 5; padding-block: 16px 20px; }
-    body.reading .main { grid-column: 2; grid-row: 3 / 6; position: sticky; top: 0; height: 100vh; height: 100dvh; margin-top: 6px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+    body.reading .main { grid-column: 2; grid-row: 4 / 6; position: sticky; top: 0; height: 100vh; height: 100dvh; margin-top: 6px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
     body.reading #loadError { top: 8px; }
   }
   @media (max-width: 899px) {
@@ -2027,7 +2034,7 @@
     const gap = to => { if (to > at) bar += '<span style="flex-grow:' + (to - at) + '"></span>'; };
     parts.forEach((p, i) => {
       gap(p.start);
-      bar += '<button type="button" data-part="' + i + '" style="flex-grow:' + (p.end - p.start) + '" title="' + esc(p.why) + '" aria-label="Watch ' + partRange(p) + ': ' + esc(p.why) + '">' + fmtLength(p.start) + '</button>';
+      bar += '<button type="button" data-part="' + i + '" style="flex-grow:' + (p.end - p.start) + '" title="' + partRange(p) + ': ' + esc(p.why) + '" aria-label="Watch ' + partRange(p) + ': ' + esc(p.why) + '">' + fmtLength(p.start) + '</button>';
       at = p.end;
     });
     gap(v.duration_s);

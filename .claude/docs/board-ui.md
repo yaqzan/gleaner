@@ -15,7 +15,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Watch page, 900-1599px (the laptop)** (owner, 2026-12-25: the player was "tiny"; "primarily the video", "don't narrow
   any of those panes"; "title and subtitle in view without scrolling"; then, on a centred video over edge-to-edge
   columns, "jarring", "more seamless"): a theater layout. The player sits centred on a black stage the width of the
-  page; under it the title, sub-title, parts bar and gist (left) and Up next (right, same widths as before) start
+  page, with the parts bar on it as the video's timeline: thin, the player's width, to scale, times on hover (owner,
+  picking mock-up "A": the bar was "not really represented along the same video line"). Under the stage the title,
+  sub-title and gist (left) and Up next (right, same widths as before) start
   together. The player is as tall as leaves the title and sub-title on the first screen (`--under`, measured from
   `#readHead`, which `placeHead` moves them into). Back is an icon on the stage, and "n of m" is not shown. `.reader` and
   `.readscroll` are `display: contents` there so the iframe never moves in the DOM. The page scrolls; Up next pins to the top
