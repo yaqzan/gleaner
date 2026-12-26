@@ -53,6 +53,8 @@ Owner (2026-12-25): asked whether the extension ever removed watched videos, the
   `STATUS_SUCCEEDED`. Anything else leaves that one waiting and goes on; two in a row stops the run. Only a refusal
   is sent to the sync's error line. Refusals and the wrong-account quiet hold removals for hours.
 - The open page keeps showing removed rows until reloaded.
+- Known limits: it does not check which YouTube account is signed in beyond the wrong-account quiet; a video finished
+  and graded before it was put on the list is removed on the next visit.
 
 **Testing.** Load a copy with the port changed to 7779 in `background.js` and `manifest.json`, against a throwaway copy
 of the app and `wl/`, in Playwright: `launch_persistent_context(channel="msedge", headless=True)` with `--load-extension`.
