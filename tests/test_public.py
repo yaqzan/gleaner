@@ -65,9 +65,9 @@ class Public(unittest.TestCase):
         for path in ("/watch?v=" + VID + "&t=90s", "/shorts/" + VID, "/live/" + VID + "?si=x", "/" + VID):
             got = self.web.get(path)
             self.assertEqual(got.status_code, 200, path)
-            for shown in ("It opens here", "The launch", "start=60", "It ends here", "What to expect"):
+            for shown in ("It opens here", "The launch", "start=60", "A story", "It ends here", "What to expect"):
                 self.assertIn(shown, got.text)
-            for hidden in ("private-", "predicted_user", "RATINGS", "grade", "<script", "javascript:", "<b>title"):
+            for hidden in ("private-", "predicted_user", "RATINGS", "grade", "One more thing", "<script", "javascript:", "<b>title"):
                 self.assertNotIn(hidden, got.text)
         self.assertEqual(self.web.get("/watch?v=AAAAAAAAAAA").status_code, 404)
 

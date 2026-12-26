@@ -115,7 +115,8 @@ def _put(path: Path, text: str) -> None:
             time.sleep(0.2)
 
 
-def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = (), web: bool = False) -> dict:
+def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = (), web: bool = False,
+        effort: str | None = None) -> dict:
     """One call in an empty folder, with no settings and no MCP: the transcript is a stranger's text."""
     content = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                             "data": base64.b64encode(i).decode()}} for i in images]
@@ -125,7 +126,7 @@ def ask(system: str, user: str, schema: dict, model: str, images: list[bytes] = 
         prompt.write_text(system, encoding="utf-8")
         try:
             r = subprocess.run(
-                ["claude", "-p", "--model", model, "--system-prompt-file", str(prompt),
+                ["claude", "-p", "--model", model, *(["--effort", effort] if effort else []), "--system-prompt-file", str(prompt),
                  "--tools", "WebSearch" if web else "", *(["--allowedTools", "WebSearch"] if web else []),
                  "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands",
                  "--setting-sources", "", "--no-session-persistence", "--input-format", "stream-json",

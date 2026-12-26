@@ -125,6 +125,7 @@ def _story(gist: str, vid: str, post: dict) -> str:
             name = (head[1] or head[2]).strip()
             show = bool(_SECTIONS.fullmatch(name)) and not (name.lower() == "worth watching yourself" and not parts)
             if show and name.lower() != "gist":
+                name = re.sub(r"one more thing(?::\s*)?", "", name, count=1, flags=re.I) or "Beyond the video"  # as on the board
                 out.append(f"<h2>{_inline(name, vid, parts)}</h2>")
         elif not show:
             continue

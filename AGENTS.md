@@ -93,6 +93,7 @@ watch-later.md "Data location".
 - `rundown/saved.py` — the phone's share button and pasted links: one video onto the list (share: transcript in the background).
 - `scripts/gist_write.py` — summaries through `claude -p`; `rundown/summarize.py` runs it on a pasted or shared link,
   the "Rundown Gists" task daily on what that missed; each run also tags new videos.
+- `scripts/gist_voice.py` — moves older third-person summaries into the presenter's voice (`voice-edit.md`, `voice-read.md`).
 - `rundown/recelo.py` + `tests/test_recelo.py` — Bradley-Terry/Plackett-Luce
   Worth-Elo scorer.
 - `scripts/` — pipeline tooling (see watch-later.md for the run order).

@@ -46,7 +46,7 @@ Also in wl/: `taste.md` (the rubric — grade=appeal, mode, datedness,
 visual-necessity, already-known discount, fickle-human rule),
 `channels.md` (per-channel priors incl. `assess=prior-only` = skip gist).
 
-**Backups under `wl/`** (gitignored, from the 2026-12-23 rewrite): `summaries-old/` (July), `summaries-before-funnel3/`,
+**Backups under `wl/`** (gitignored, from the 2026-12-23 rewrite): `summaries-old/` (July), `summaries-before-funnel3/`, `summaries-before-voice1/`,
 `summaries-backup-20261223*/`, `ratings-before-*.json`, `evals-before-*.json`. Safe to delete once the owner is happy with what replaced them.
 
 ## Scripts (run order for a fresh corpus)
@@ -138,6 +138,13 @@ Per video, all through `claude -p` with no settings, no MCP and an empty folder:
   `wl/prose/voice1/`): the summary is first person, except that an interview
   (asked and answered, or a host with a guest) is told in the third person (owner, 2026-12-25); the extra paragraph is about the point the video makes, not a
   name it passes. Summaries without `voice` are the older third-person ones.
+- **Older ones move into that voice with `scripts/gist_voice.py`** (`--next N` or ids, dry run without `--apply`): Haiku settles
+  who speaks and returns small edits (`voice-edit.md`), Opus reads old and new whole and returns fixes (`voice-read.md`), code
+  makes the changes, so the writing the owner likes stays. Interviews, and videos where nobody speaks to the viewer, keep
+  their words. A line that is the summary writer's own opinion of the video is cut (one at most, about 7 in 100 pages; owner, 2026-12-25). The old page is in
+  `wl/summaries-before-voice1/`, every change in `wl/voice-log.jsonl`. To undo one, copy the old page back: `--next` then leaves it alone. $0.045 a video; about 2 in 100 have a
+  slip. Tested and no better: a second reader, more effort, Opus for every step (`wl/prose/voice1/`). It sets
+  `DISABLE_PROMPT_CACHING`: `claude -p` otherwise pays double for prompts sent once.
 - `funnel: 3` in the RATINGS json marks these. `--redo` replaces lower ones and keeps the old file in
   `wl/summaries-before-funnel3/` (July's are in `wl/summaries-old/`). Nothing else overwrites a summary.
 - Older transcripts have no times: they are worked out from each word's place (213 videos with known times: 7 s off in

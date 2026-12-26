@@ -96,7 +96,10 @@
       if (head) skip = noParts && /^worth watching yourself$/i.test(head[1] || head[2]);
       if (skip) continue;
       if (!line) open = null;
-      else if (head) { out.push(el('h3', {}, ...inline(head[1] || head[2], parts))); open = null; }
+      else if (head) { // "One more thing: <its own headline>" shows only the headline, as on the board
+        out.push(el('h3', {}, ...inline((head[1] || head[2]).replace(/^one more thing(:\s*|$)/i, '') || 'Beyond the video', parts)));
+        open = null;
+      }
       else if (item) {
         if (!open || open.tagName !== 'UL') out.push(open = el('ul'));
         open.append(el('li', {}, ...inline(item[1], parts)));
