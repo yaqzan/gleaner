@@ -226,8 +226,9 @@ if the user puts it back).
 Player, title, sub-title (`expect`), channel and age, **the verdict** (owner picked "4A" from mockups, 2026-12-24, over two tiles and two grey
 paragraphs: "slop paragraph word salad wall"): a round icon (shrinking lines = read, play = watch; **two, overlapped,
 when watching adds something**), "Read it, 4 min" / "Read 4 min, watch 16 min" / "Watch it, 34 min", then short
-dotted phrases ("No need to watch", "Worth watching too", "Summary isn’t enough"; "Title only partly delivers")
-whose detail (`watch_why` then `verdict_note`; `title_answer`) is **only a tooltip** (hover, focus, tap). No prose under it. Keep the icons' own class names (`wayicon`): with plain `.dot` something in the owner's browser positioned the
+dotted phrases ("No need to watch", "Worth watching too", "Summary isn’t enough"; "Title delivers" / "Title only partly delivers" / "Title doesn’t deliver")
+whose detail (`watch_why` then `verdict_note`; `title_says` or `title_answer`, the summary's one-line answer to the title) is **only a tooltip** (hover, focus, tap). No prose under it.
+The title phrase was once left off videos that deliver; the owner missed the line and picked this over printing it (2026-12-26). Keep the icons' own class names (`wayicon`): with plain `.dot` something in the owner's browser positioned the
 circle on top of the words (2026-12-24; a clean browser drew it right). Proximity matters to them: minutes set off to a side were refused. Then the gist, three meters (Claude's guess for you until you score), and last **Your review**. Pace, exact date and
 Claude's own score are only in the tooltip of the channel line.
 

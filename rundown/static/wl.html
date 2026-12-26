@@ -2936,8 +2936,9 @@
     s = esc(s.trim().charAt(0).toUpperCase() + s.trim().slice(1));
     return /[.!?]["”’)]?$/.test(s) ? s : s + '.';
   }
-  // Only when the video doesn't give what its title promises.
+  // Whether the video gives what its title promises; the answer opens on hover or tap.
   function titleHTML(post) {
+    if (post.title_says) return tipHTML('Title delivers', esc(post.title_says));
     if (!post.title_delivers) return '';
     return tipHTML(post.title_delivers === 'no' ? 'Title doesn’t deliver' : 'Title only partly delivers', post.title_answer ? esc(post.title_answer) : '');
   }

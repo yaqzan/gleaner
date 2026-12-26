@@ -736,6 +736,8 @@ def _wl_parse_gist_post(text: str) -> dict | None:
             "watch_parts": raw.get("watch_parts"),
             "title_delivers": raw.get("title_delivers") if raw.get("title_delivers") in ("partly", "no") else None,
             "title_answer": str(raw.get("title_answer") or "")[:300] if raw.get("title_delivers") in ("partly", "no") else None,
+            # The same answer where the title does deliver. Its own key: the extension prints the one above outright.
+            "title_says": str(raw.get("title_answer") or "")[:300] if raw.get("title_delivers") == "yes" else None,
         }
     except Exception:
         return None
