@@ -175,7 +175,7 @@ page, `ytdlp.py` sends no cookies, and the signed-in Edge opens only the Watch L
 ## Taking videos off YouTube's list
 
 YouTube's API can't reach Watch Later, so it happens in the owner's signed-in browser. It opens no video, so nothing lands
-in the history. The owner says Remove on the Clear out tab (`wl/leaving.json`; board-ui.md); the extension removes those
+in the history. Finishing a video approves it; "Not for me" needs Remove on the Clear out tab (`wl/leaving.json`; board-ui.md). The extension removes them
 when they next open their Watch Later (extension.md "Removals"). `python scripts/leaving.py` shows what waits.
 Without the extension, and only with the owner's OK for that run:
 1. Open youtube.com/playlist?list=WL in their Edge, paste `scripts/wl-remove.js`, `rundownRemove.run([ids], true)` for a dry

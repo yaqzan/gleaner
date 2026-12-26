@@ -1229,7 +1229,7 @@ class _WlShownBody(BaseModel):
 
 class _WlLeavingBody(BaseModel):
     ids: list[str]
-    state: str | None   # required: confirmed, kept, or an explicit null (back to staging)
+    state: str | None   # required: confirmed, kept, or an explicit null (no answer)
 
 
 class _WlLeftBody(BaseModel):
@@ -1348,7 +1348,7 @@ def wl_sync_state():
 
 @app.get("/api/wl/leaving/next")
 def wl_leaving_next():
-    """The videos the extension may take off Watch Later: those the owner said Remove for. It asks again
+    """The videos the extension may take off Watch Later: those the owner finished or said Remove for. It asks again
     after each one, so a "Don't remove" counts up to its turn. None while YouTube is being left alone."""
     going = [] if wlsync.quiet(_WL_ROOT) else [v["id"] for v in _wl_payload()["videos"] if v["leaving"] == "confirmed"]
     return {"ok": True, "ids": going}
@@ -1837,7 +1837,7 @@ def wl_leaving(body: _WlLeavingBody):
         return JSONResponse({"ok": False, "error": "bad_state", "message": "state must be confirmed, kept or null"},
                             status_code=400)
     now = {v["id"]: v["leaving"] for v in _wl_payload()["videos"]}
-    # Only from staging can a video be let go: a page left open must not turn a "keep" into a removal.
+    # Only from staging can a video be let go: a stale "Remove" must not override a "keep". (null is Undo.)
     ids = [v for v in body.ids if now.get(v) in (("staged",) if body.state == "confirmed" else ("staged", "confirmed", "kept"))]
     leaving.decide(_WL_ROOT, ids, body.state)
     return {"ok": True, "ids": ids}

@@ -1,6 +1,6 @@
 // Your Watch Later and Rundown. While a YouTube page is open it sends new adds to Rundown;
 // the server says when a read is due and when it has read enough (rundown/wlsync.py). When
-// you open the list itself, it takes off the videos you said Remove for on the Clear out tab.
+// you open the list itself, it takes off what you've finished, and what you said Remove for.
 // Both use the login the browser already has and open no video, so nothing lands in your history.
 (() => {
   const LIST = 'WL';

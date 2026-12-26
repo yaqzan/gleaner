@@ -46,7 +46,7 @@ const ASKS = {
   save,
   syncDue: () => call('/api/wl/sync/due', {}), // sync.js: new adds on Watch Later
   syncSend: (id, body) => call('/api/wl/sync', body),
-  leavingNext: () => call('/api/wl/leaving/next'), // sync.js: what you said Remove for
+  leavingNext: () => call('/api/wl/leaving/next'), // sync.js: finished, or said Remove for
   leavingDone: (id, body) => call('/api/wl/leaving/done', body),
 };
 

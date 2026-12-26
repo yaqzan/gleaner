@@ -2266,15 +2266,15 @@
     const piles = nextPiles();
     pile = piles[0] || null;
     pileIds = new Set(pile ? pile.list.map(v => v.id) : []);
-    let html = (review.length ? '<h2>' + count(review.length, 'video') + ' you rated in July</h2><p>Tap a title to read it first. Watched and not for you go to the question below. A still-want-it just stays on your list.</p><ul>' +
+    let html = (review.length ? '<h2>' + count(review.length, 'video') + ' you rated in July</h2><p>Tap a title to read it first. Watched ones come off YouTube\'s list; not for you goes to the question below. A still-want-it just stays on your list.</p><ul>' +
       review.map(v => outRow(v, ['you gave it ' + (guessBeforeReading(v) || '–'), agentGrade(v) && 'Claude ' + agentGrade(v), isGone(v) && 'gone from YouTube'].filter(Boolean).join(', '),
         '<button type="button" class="act" data-review="watched">Watched</button><button type="button" class="act" data-review="keep">Still want it</button><button type="button" class="act" data-review="drop">Not for me</button>')).join('') + '</ul>' : '') +
       '<h2>Take these off YouTube\'s Watch Later?</h2>' +
-      (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' watched or not for you. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
+      (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' not for you. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
         '<div class="btns"><button type="button" class="first" data-leave="confirmed" data-all>Remove ' + (staged.length === 1 ? 'it' : staged.length > STAGE_SHOW ? 'these ' + STAGE_SHOW : 'all ' + staged.length) + '</button></div>' +
         '<ul>' + staged.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="confirmed">Remove</button><button type="button" class="act" data-leave="kept">Keep there</button>')).join('') + '</ul>' +
         (staged.length > STAGE_SHOW ? '<p class="dim">And ' + (staged.length - STAGE_SHOW).toLocaleString() + ' more, once these are answered.</p>' : '')
-      : '<p class="dim">Nothing is waiting. Videos you mark watched show up here.</p>');
+      : '<p class="dim">Nothing is waiting. Videos you mark not for you show up here.</p>');
     if (going.length) html += '<h2>' + count(going.length, 'video') + ' to be removed</h2><p>They come off when you next open your Watch Later on YouTube in the browser with the Rundown extension.</p><ul>' +
       going.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="back">Don\'t remove</button>')).join('') + '</ul>';
     html += '<h2 id="oldVideos">Old videos, one topic at a time</h2>';
@@ -2293,13 +2293,16 @@
   }
 
   // Where a video stands after it was marked, or the mark was taken back; the server does the same.
-  function setStanding(v) { v.leaving = (v.watched || v.dropped) && v.on_list ? v.leaving || 'staged' : null; }
+  function setStanding(v) {
+    v.leaving = !((v.watched || v.dropped) && v.on_list) ? null :
+      v.leaving && v.leaving !== 'staged' ? v.leaving : v.watched ? 'confirmed' : 'staged'; // finishing approves it
+  }
 
   async function setLeaving(ids, state) {
     let done;
     try { done = (await post('/api/wl/leaving', { ids, state })).ids; }
     catch (e) { sideFailed(e); return; }
-    done.forEach(id => { byId(id).leaving = state || 'staged'; });
+    done.forEach(id => { const v = byId(id); v.leaving = state || (v.watched ? 'confirmed' : 'staged'); });
     if (done.length < ids.length) await loadData(); // this page was behind the server
     renderTabs();
     renderBoard({ keep: true });
@@ -2357,7 +2360,9 @@
       } else if (leave) {
         const list = 'all' in leave.dataset ? allVideos.filter(v => v.leaving === 'staged').slice(0, STAGE_SHOW) // the ones shown
           : [byId(leave.closest('[data-id]').dataset.id)];
-        await setLeaving(list.map(v => v.id), leave.dataset.leave === 'back' ? null : leave.dataset.leave);
+        // "Don't remove" on a finished video has to be said: no answer would approve it again
+        const back = list[0]?.watched ? 'kept' : null;
+        await setLeaving(list.map(v => v.id), leave.dataset.leave === 'back' ? back : leave.dataset.leave);
       } else if (p) await answerPile(pile, p.dataset.pile);
     } finally { sideBusy = false; }
   });

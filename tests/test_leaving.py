@@ -1,4 +1,5 @@
-"""Rule (owner, 2026-12-23): nothing comes off YouTube's Watch Later before they confirmed that video.
+"""Rule (owner): nothing comes off YouTube's Watch Later unless they finished that video (2026-12-25: finishing
+approves it) or said Remove for it (2026-12-23).
 
 Taking one off can't be undone from here: its place in the list is gone.
 """
@@ -11,17 +12,20 @@ from rundown import leaving, server, wlsync
 
 
 class TestLeaving(unittest.TestCase):
-    def test_only_a_confirmed_video_leaves(self):
+    def test_only_a_finished_or_confirmed_video_leaves(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         done = {"new": {"watched": True}, "yes": {"watched": True}, "no": {"dropped": True}, "phone": {"watched": True},
                 "open": {"rating": "S"}}
         leaving.decide(root, ["yes"], "confirmed")
         leaving.decide(root, ["no"], "kept")
-        self.assertEqual(leaving.states(root, done, ["phone"]), {"new": "staged", "yes": "confirmed", "no": "kept"})
+        self.assertEqual(leaving.states(root, done, ["phone"]), {"new": "confirmed", "yes": "confirmed", "no": "kept"})
+        self.assertEqual(leaving.states(root, {"aside": {"dropped": True}}, []), {"aside": "staged"})   # not finished
+        leaving.decide(root, ["new"], "kept")   # "Don't remove" outlasts the finish
+        self.assertEqual(leaving.states(root, done, [])["new"], "kept")
         # the mark taken back: whatever was said before, it stays on YouTube
         self.assertNotIn("yes", leaving.states(root, {**done, "yes": {"watched": False}}, []))
         leaving.decide(root, ["yes"], None)
-        self.assertEqual(leaving.states(root, done, [])["yes"], "staged")
+        self.assertEqual(leaving.states(root, done, [])["yes"], "confirmed")
 
     def test_the_extension_gets_and_reports_only_confirmed_videos(self):
         videos = [{"id": "staged", "leaving": "staged"}, {"id": "kept", "leaving": "kept"}, {"id": "yes", "leaving": "confirmed"}]
