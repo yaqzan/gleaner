@@ -72,7 +72,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
   every screen. Nothing pins below it: sticky things pin to the top edge, the desktop reader and (above the phone)
   the toast follow what is still showing of it (`--above`), and the phone keeps a strip behind the clock.
 - **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
-  whole feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab, and
+  whole feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab, not
   Read or Watch. **The feed has no tab of its own** (owner, 2026-12-26: "the All tab at the top should just be removed ...
   the Rundown icon beside it is going to represent that"): on it, no tab is underlined.
 - **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks
@@ -99,9 +99,11 @@ is very wide, so a column narrower than what it sits under or in must be centred
   (`location.replace` from a `?url=` visit, so Back doesn't bounce).
 - Tools row: Read, Watch, count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Read and Watch are toggles there, not tabs** (owner, 2026-12-26: they "look like filters of the same page. So why
-  don't we just migrate those down to the area with the sorts"). One at a time, pressing it again is everything. Shown on
-  the feed and a topic's videos, never on Done; they don't narrow Up next on the shelves or a page of names.
-  A header tab or the logo lets go of them.
+  don't we just migrate those down to the area with the sorts"). **Each toggles on its own** (owner, 2026-12-26), and
+  both are off when the page loads, which is no filter. They ask for the verdict on the video's page (`verdictOf`):
+  Read alone is "Read it", Watch alone "Watch it", both "Read it, then watch" (not either). Videos with no verdict yet,
+  and finished ones, show only with both off. Shown on the feed and a topic's videos, never on Done; they don't narrow
+  Up next on the shelves or a page of names. A header tab or the logo lets go of them.
 - **In a narrow list** (container under 560px: phone, Up next) the row stays on one line: the sort shrinks, Shuffle is
   its icon, and the count is shown only for a search, a filter or a sync problem, on a line of its own.
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come

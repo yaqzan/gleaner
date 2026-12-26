@@ -571,7 +571,7 @@
 <div class="split">
   <main class="main">
     <div class="tools">
-      <span class="axis" id="wayRow" role="group" aria-label="Show only"><button type="button" class="toolbtn" data-way="ready" aria-pressed="false">Read</button><button type="button" class="toolbtn" data-way="watch" aria-pressed="false">Watch</button></span>
+      <span class="axis" id="wayRow" role="group" aria-label="Show only"><button type="button" class="toolbtn" data-way="read" aria-pressed="false">Read</button><button type="button" class="toolbtn" data-way="watch" aria-pressed="false">Watch</button></span>
       <span class="dim" id="matchCount" role="status"></span>
       <span id="axisRow"></span>
       <button type="button" class="toolbtn" id="compareBtn" title="Put finished videos in order" hidden>Compare</button>
@@ -741,7 +741,7 @@
   }
 
   // -- tabs --------------------------------------------------------------------
-  // Each tab, and Read or Watch, narrows the same list and combines (AND) with search and filters.
+  // Each tab, and Read and Watch, narrows the same list and combines (AND) with search and filters.
   // The feed has no tab: it is where the logo goes. Compare is a mode of Done (its pool is finished videos),
   // opened from a button there. "Backfill" exists only while counts.backfill > 0.
   // Done also answers for what was marked "not for me" and still waits on YouTube's Watch Later: one line above the
@@ -751,12 +751,6 @@
   const TABS = [
     { key: 'consumed', label: 'Done', predicate: v => v.watched === true || (v.dropped === true && waiting(v)) },
   ];
-  // Toggles in the tools row, for the feed and a topic's videos; neither pressed is everything.
-  // "Watch" also catches videos whose gist says the video itself is needed.
-  const WAYS = {
-    ready: v => v.has_gist === true && !v.watched,
-    watch: v => !v.watched && !isGone(v) && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')),
-  };
   // Pages of their own beside the list. While one is open the list holds what it is about, for Up next.
   const SIDE_TABS = [
     { key: 'topics', label: 'Topics', box: 'topicPages', render: () => renderTopics(), predicate: v => topicName === null ? !pileIds.size || pileIds.has(v.id) : (showsTopicVideos() ? inTopic(v) : topicIds.has(v.id)) },
@@ -768,20 +762,17 @@
   // a link to the page you are on keeps history.state, so it would reopen the video you were watching.
   if (new URLSearchParams(location.search).has('home')) {
     localStorage.removeItem('rundown-wl-preset');
-    localStorage.removeItem('rundown-wl-way');
     history.replaceState(null, '', location.pathname);
   }
   let selectedPreset = localStorage.getItem('rundown-wl-preset') || 'all';
   if (![...TABS, ...SIDE_TABS].some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_TAB.key) selectedPreset = 'all';
-  let way = localStorage.getItem('rundown-wl-way');
-  if (!WAYS[way]) way = null;
-  function setWay(key) {
-    way = key;
-    if (key) localStorage.setItem('rundown-wl-way', key); else localStorage.removeItem('rundown-wl-way');
-  }
+  // Read and Watch, in the tools row of the feed and a topic's videos. Not kept: a page loads with neither
+  // pressed, which is everything.
+  const ways = new Set();
   function waysShown() { return (selectedPreset === 'all' || selectedPreset === 'topics') && !sideTab(); }
-  // Not on a page of its own, which only holds the list for Up next.
-  function activeWay() { return waysShown() ? way : null; }
+  // The verdict they ask for (verdictOf): one pressed is that one, both is 'both'. Null on a page of its own,
+  // which only holds the list for Up next.
+  function activeWay() { return !waysShown() || !ways.size ? null : ways.size === 2 ? 'both' : [...ways][0]; }
 
   // Private or deleted on YouTube (wl/left.json) - nothing left to play.
   function isGone(v) { return v.left === 'gone'; }
@@ -789,7 +780,7 @@
   function presetMatches(v) {
     const tab = selectedPreset === BACKFILL_TAB.key ? BACKFILL_TAB : TABS.concat(SIDE_TABS).find(p => p.key === selectedPreset);
     const only = activeWay();
-    return (!tab || !tab.predicate || tab.predicate(v)) && (!only || WAYS[only](v));
+    return (!tab || !tab.predicate || tab.predicate(v)) && (!only || (!v.watched && verdictOf(v) === only));
   }
 
   function countBackfill() { return allVideos.reduce((n, v) => n + (BACKFILL_TAB.predicate(v) ? 1 : 0), 0); }
@@ -815,7 +806,7 @@
     if (!leaveTopic()) closeReader();
     selectedPreset = btn.dataset.tab;
     localStorage.setItem('rundown-wl-preset', selectedPreset);
-    setWay(null);
+    ways.clear();
     setCompareMode(false);
     window.scrollTo(0, 0);
     if (selectedPreset === 'consumed') loadData(); // the server knows which of them YouTube's list has
@@ -896,11 +887,6 @@
   // The score the grade was cut from; for an unread video, the guess's.
   function gradeScore(v) { return isRead(v) && v.post.score != null ? v.post.score : v.score; }
 
-  function modeMatches(v, target) {
-    const m = effectiveMode(v);
-    return m === target || m === 'either';
-  }
-
   // Only on the reader's facts line.
   function paceLabel(wpm) {
     if (wpm == null) return '';
@@ -920,6 +906,12 @@
   // -- read or watch -------------------------------------------------------------
   function mustWatch(v) {
     return !!(v.post && v.post.watch_need === 'essential') || effectiveMode(v) === 'watch';
+  }
+  // The verdict a video's page gives: 'watch', 'both' (read, then watch) or 'read'. None until a summary gives one.
+  function verdictOf(v) {
+    if (!v.post || !v.post.watch_need) return null;
+    if (isGone(v)) return 'read';
+    return mustWatch(v) ? 'watch' : v.post.watch_need === 'adds' ? 'both' : 'read';
   }
   function minutes(v) { return v.duration_s > 0 ? Math.max(1, Math.round(v.duration_s / 60)) : null; }
   // Two numbers on the picture, the one to do lit. Both lit: read it, and it is
@@ -1386,7 +1378,7 @@
     const done = selectedPreset === 'consumed';
     $('wayRow').hidden = !waysShown();
     $('wayRow').querySelectorAll('[data-way]').forEach(b => {
-      const on = b.dataset.way === way;
+      const on = ways.has(b.dataset.way);
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -1410,7 +1402,7 @@
   $('wayRow').addEventListener('click', e => {
     const btn = e.target.closest('[data-way]');
     if (!btn) return;
-    setWay(way === btn.dataset.way ? null : btn.dataset.way);
+    if (!ways.delete(btn.dataset.way)) ways.add(btn.dataset.way);
     renderAxisRow();
     renderBoard();
   });
@@ -1811,7 +1803,7 @@
     empty.hidden = filtered.length > 0;
     if (!filtered.length) {
       empty.textContent = linkId || (searchesInside(term) && inside.term !== term) ? '' : selectedFilters.size > 0 || term ? 'Nothing matches. Clear the search or a filter.'
-        : { ready: 'No gists left to read.', watch: 'Nothing left to watch.', consumed: "Nothing done yet. Finished videos land here." }[activeWay() || selectedPreset] || 'Nothing here yet.';
+        : { read: 'Nothing left that only needs reading.', watch: 'Nothing left to watch.', both: 'Nothing left that needs both.', consumed: "Nothing done yet. Finished videos land here." }[activeWay() || selectedPreset] || 'Nothing here yet.';
     }
 
     renderPos();
@@ -2913,7 +2905,7 @@
   function needHTML(v) {
     const p = v.post;
     if (!p || !p.watch_need) return '';
-    const gone = isGone(v), watch = mustWatch(v) && !gone, both = !watch && !gone && p.watch_need === 'adds';
+    const gone = isGone(v), way = verdictOf(v), watch = way === 'watch', both = way === 'both';
     const read = p.read_min, seen = minutes(v), took = n => n ? ', ' + n + ' min' : '';
     // The reading page's link sits by the words about reading, YouTube's by those about watching (owner, 2026-12-26).
     const page = publicHost ? copyHTML('page', 'Copy the public link') : '', tube = gone ? '' : copyHTML('youtube', 'Copy the YouTube link');
@@ -3466,7 +3458,7 @@
     clearTimeout(searchTimer);
     if ($('search').value !== searchTerm) { closeReader(); showLetGo = false; } // results show in the feed
     searchTerm = $('search').value;
-    if (sideTab() && searchTerm) { leaveTopic(); selectedPreset = 'all'; setWay(null); renderTabs(); } // nor have these
+    if (sideTab() && searchTerm) { leaveTopic(); selectedPreset = 'all'; ways.clear(); renderTabs(); } // nor have these
     if (compareModeActive && searchTerm) { selectedPreset = 'all'; setCompareMode(false); } // Compare has no list to search
     else renderBoard();
     renderAxisRow();
