@@ -36,7 +36,7 @@ approach"), then "Build the sync".
   its unknown ones). Known limit: 10+ old videos saved again at once, above newer ones, hide the newer ones. Don't go back to "stop at the first known one" (an old video saved
   again sits on top) or "add every unknown id" (a test walked a 2,400-video list and queued all of it).
 - Added oldest first, so a restart half way leaves no gap. They are saved.json entries with `listed` (when first
-  read), which Clear out treats like grabbed ones. So does mark_left, unless the list it is given was copied before
+  read), which Done treats like grabbed ones. So does mark_left, unless the list it is given was copied before
   then: without that, an old `wl.txt` marks every synced video watched. The sync never removes anything.
 - Needs the first grab (INSTALL.md, step 4) and YouTube's list sorted by date added, newest first.
 - Continuation pages are signed with `SAPISIDHASH` from `document.cookie`. Only tested signed out; it runs only when

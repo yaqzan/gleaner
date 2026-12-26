@@ -80,8 +80,9 @@ is very wide, so a column narrower than what it sits under or in must be centred
   boxes; a topic page's sections use the same `.tab`. **One row from 1100px** (logo, tabs, search; narrower, the search box
   became a stub). On a phone (below 620px) the logo loses its wordmark and the tabs spread across the width, each count
   small and raised beside its word (a floating badge covered it). Nothing moved to the bottom.
-- Tabs: Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
-  waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
+- Tabs: Done (`consumed`; its number is how many wait for "Remove" or "Keep there"), Topics (once videos have
+  topics), plus Backfill only while it has videos. Compare is a mode of Done, opened by a button in Done's tools row
+  ("Compare (n)": how many still need placing); the Done tab leaves it.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
   "Summarize it" (queued on the spot), or "Get its transcript" (`/?url=&only=transcript`) once it has a summary.
 - **A pasted link goes at once** (owner, 2026-12-23: "there's nothing else to do with that paste"), here and on the
@@ -99,7 +100,7 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - Tools row: Read, Watch, count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
 - **Read and Watch are toggles there, not tabs** (owner, 2026-12-26: they "look like filters of the same page. So why
   don't we just migrate those down to the area with the sorts"). One at a time, pressing it again is everything. Shown on
-  the feed and a topic's videos, never on Done; they don't narrow Up next on the shelves, a page of names or Clear out.
+  the feed and a topic's videos, never on Done; they don't narrow Up next on the shelves or a page of names.
   A header tab or the logo lets go of them.
 - **In a narrow list** (container under 560px: phone, Up next) the row stays on one line: the sort shrinks, Shuffle is
   its icon, and the count is shown only for a search, a filter or a sync problem, on a line of its own.
@@ -127,20 +128,30 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - After the video count, one quiet sentence only while the last read of Watch Later failed or none has come for 3 days (`GET /api/wl/sync`,
   asked at each load; extension.md "Watch Later sync"). Nothing shows when it works.
 
-## Clear out and Topics (`SIDE_TABS`)
+## Done, and clearing Watch Later
 
-Pages of their own that hide the list (a topic opened on its videos is the exception); opening a video from one shows the reader as usual, with the page's videos as Up next.
+**Clear out is part of Done** (owner, 2026-12-26: "show the ones we finished and a visual indicator for which we haven't
+reviewed yet which is essentially what clear out is").
+- A video finished without the owner's grade or Enjoy / Learn / Use scores reads "Not reviewed" behind a dot, first in
+  its channel line, on Done only. Scored but ungraded has no dot and still waits for Remove / Keep there; the Done tab's
+  number counts those waiting, not the dots.
+- One marked "Not for me", or finished without a grade, and still on YouTube's Watch Later (`leaving: staged`), stays
+  there until the owner says so: "Remove" / "Keep there" on its card, or "Remove all n" above the list (**only the cards
+  drawn**, "Remove these n" while more are further down, so a search narrows it too). **Finished and graded needs no Remove** (owner, 2026-12-25: "if I rate it, then just queue it
+  for removal"; then asked for the ungraded ones back): those are `confirmed` at once. A confirmed card says "Coming off
+  Watch Later" with "Don't remove"; that and un-marking take one back. How removal happens: watch-later.md "Taking videos
+  off YouTube's list".
+- So "not for me" videos show on Done while they wait (not in Enjoy / Learn / Use: nothing to drag them by).
+- The buttons are hidden in Up next (watch page).
 
-- **Clear out** opens with a review list while there is one (`wl/review.json`, by hand; used once, for the July ratings):
-  Watched / Still want it / Not for me; finishing one answers it too.
-- Then, what is marked "Not for me", or finished without a grade, and still on YouTube's Watch Later (`leaving:
-  staged`): it stays until the owner says Remove. **Finished and graded needs no Remove** (owner, 2026-12-25: "if I rate
-  it, then just queue it for removal"; then asked for the ungraded ones back): those are `confirmed` at once and listed under "to be removed". "Don't remove" (`kept`) and un-marking
-  take one back. How removal happens: watch-later.md "Taking videos off YouTube's list".
-- Bottom half: old videos (saved over two years ago) a tag at a time, one plain question. A video is asked about under
-  its first tag only, so letting one go never takes what was kept under another. The first version, with
-  ticks and a list, confused the owner. Topics with the fewest S and A come first. Letting go is "Not for me", so it lands in
-  the top half; after an answer the page scrolls back to the question, because that half grew.
+## Topics (`SIDE_TABS`)
+
+A page of its own that hides the list (a topic opened on its videos is the exception); opening a video from it shows the reader as usual, with the page's videos as Up next.
+
+- **Old videos, one topic at a time** (saved over two years ago): a button at the head of the page; it asks one plain
+  question about one tag. A video is asked about under its first tag only, so letting one go never takes what was kept
+  under another. The first version, with ticks and a list, confused the owner. Topics with the fewest S and A come first.
+  Letting go is "Not for me", so those still on Watch Later turn up on Done to be removed.
 - **Topics are tags** (owner, 2026-12-24: "because there's so much overlap ... why dont we use tags instead?"). A fixed
   list of 54, picked from the library and approved by the owner (`wl/tag-list.json`, shelf -> tag -> what it covers;
   change it only on their word); each video carries every tag that fits, main one first (`wl/tags.json`, made by

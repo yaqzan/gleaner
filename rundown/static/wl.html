@@ -97,8 +97,8 @@
     #wayRow:not([hidden]) ~ #shuffleBtn span { display: none; }
   }
   .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 10px 12px; font-size: 15px; }
-  .strip button { min-height: 32px; padding: 2px 12px; border: 1px solid var(--edge); border-radius: 16px; background: transparent; font-size: 14px; }
-  .strip button:hover { border-color: var(--ink); }
+  .strip button, .out button { min-height: 32px; padding: 2px 12px; border: 1px solid var(--edge); border-radius: 16px; background: transparent; font-size: 14px; }
+  .strip button:hover, .out button:hover { border-color: var(--ink); }
   #jobs { padding: 12px 28px 0; }
   body.reading #jobs { display: none; }
 
@@ -124,8 +124,8 @@
 
   /* One column wherever the order is something you drag or follow: Done's
      draggable axes, and Up next on the watch page. */
-  .sheet.draggable { display: block; max-width: 800px; margin-inline: auto; }
-  body:not(.reading) .main:has(> .draggable) > :is(.tools, .strip, .empty) { max-width: 800px; margin-inline: auto; } /* count and axis buttons sit over their list; 800 keeps them on one line */
+  .sheet.draggable { display: block; max-width: 960px; margin-inline: auto; }
+  body:not(.reading) .main:has(> .draggable) > :is(.tools, .strip, .empty) { max-width: 960px; margin-inline: auto; } /* count and buttons sit over their list; 960 keeps them on one line */
   .sheet.draggable .row { grid-template: "no th body g" auto / 26px 168px minmax(0, 1fr) 40px; gap: 0 14px; padding: 8px 12px 8px 6px; -webkit-user-select: none; user-select: none; touch-action: pan-y; cursor: grab; }
   .sheet.draggable .no { display: block; }
   .sheet.draggable .rth, body.reading .rth { margin: 0; border-radius: 10px; }
@@ -150,31 +150,23 @@
   }
   body.reading .seen, .sheet.draggable .seen { display: none; }
 
-  /* -- Clear out and Topics: pages of their own, in one readable column -- */
+  /* -- Done: what is not reviewed yet, and what is still on YouTube's Watch Later -- */
+  .unreviewed { color: var(--ink); font-weight: 600; }
+  .unreviewed::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--fill); }
+  .out { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; color: var(--grey); font-size: 14px; }
+  body.reading .out, body.reading #outNote { display: none; }
+
+  /* -- Topics: a page of its own, in one readable column -- */
   .side { max-width: 860px; margin: 0 auto; padding: 14px 16px 48px; }
-  .side h2 { margin: 26px 0 6px; font-size: 21px; font-weight: 700; }
-  .side h2:first-child { margin-top: 4px; }
-  #oldVideos { scroll-margin-top: calc(env(safe-area-inset-top) + 12px); }
+  #pileStart { margin-left: auto; } /* beside "Find a topic" */
+  #oldPile { max-width: 860px; margin: 0 auto; } /* narrower than the shelves under it: centred */
   .side p { margin: 0 0 12px; font-size: 16px; line-height: 1.5; }
   .side ul { list-style: none; margin: 0; padding: 0; }
   body.side-on:not(.reading) .split, body.reading .side { display: none; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-  .btns button, .outrow button.act { min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 22px; background: transparent; font-size: 16px; font-weight: 500; }
-  .btns button.first { background: var(--fill); color: var(--onfill); border-color: transparent; }
-  .outrow { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
-  .outrow img { width: 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; filter: brightness(.88); }
-  .outrow .rowtitle { font-size: 15.5px; }
-  .outrow button.act { min-height: 40px; padding: 0 14px; font-size: 15px; }
-  .outrow .acts2 { display: flex; gap: 6px; }
+  .btns button { min-height: 44px; padding: 0 18px; border: 1px solid var(--edge); border-radius: 22px; background: transparent; font-size: 16px; font-weight: 500; }
+  .outrow { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
   .outrow .gbox { margin: 0; grid-area: auto; }
-  .pilerow { grid-template-columns: 40px minmax(0, 1fr); }
-  @media (max-width: 619px) {
-    .outrow { grid-template-columns: 96px minmax(0, 1fr); }
-    .outrow img { width: 96px; }
-    .outrow .acts2 { grid-column: 1 / -1; padding-bottom: 4px; }
-    .outrow .acts2 button { flex: 1; padding: 0 8px; }
-    .pilerow { grid-template-columns: 40px minmax(0, 1fr); }
-  }
 
   /* -- Topics: every topic on its shelf; one opens as the feed, under this bar -- */
   .topicbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 28px; }
@@ -575,6 +567,7 @@
       <span class="axis" id="wayRow" role="group" aria-label="Show only"><button type="button" class="toolbtn" data-way="ready" aria-pressed="false">Read</button><button type="button" class="toolbtn" data-way="watch" aria-pressed="false">Watch</button></span>
       <span class="dim" id="matchCount" role="status"></span>
       <span id="axisRow"></span>
+      <button type="button" class="toolbtn" id="compareBtn" title="Put finished videos in order" hidden>Compare</button>
       <label class="sr" for="sortSelect">Sort</label>
       <select id="sortSelect"></select>
       <button type="button" class="toolbtn" id="shuffleBtn" aria-label="Shuffle" title="A new set now, instead of tomorrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 3.900-3M13.500 9.500C14.400 8 15.600 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Shuffle</span></button>
@@ -582,6 +575,7 @@
     </div>
     <div class="strip" id="linkNote" hidden></div>
     <div class="strip" id="activeFilterSummary" hidden></div>
+    <div class="strip" id="outNote" hidden></div>
     <div class="error" id="loadError" role="alert" hidden></div>
     <ol class="sheet" id="board"></ol>
     <p class="empty" id="emptyState" hidden></p>
@@ -594,7 +588,6 @@
   </aside>
 </div>
 
-<section class="side" id="clearOut" aria-label="Clear out" hidden></section>
 <section class="side" id="topicPages" aria-label="Topics" hidden></section>
 
 <section class="compare" id="compareStudio" aria-label="Compare" hidden>
@@ -743,9 +736,11 @@
   // -- tabs --------------------------------------------------------------------
   // Each tab, and Read or Watch, narrows the same list and combines (AND) with search and filters.
   // The feed has no tab: it is where the logo goes. Compare is a mode of Done (its pool is finished videos),
-  // shown as its own tab. "Backfill" exists only while counts.backfill > 0.
+  // opened from a button there. "Backfill" exists only while counts.backfill > 0.
+  // Done also holds what was marked "not for me" while it waits on YouTube's Watch Later: it is answered there.
+  const waiting = v => v.leaving === 'staged' || v.leaving === 'confirmed';
   const TABS = [
-    { key: 'consumed', label: 'Done', predicate: v => v.watched === true },
+    { key: 'consumed', label: 'Done', predicate: v => v.watched === true || (v.dropped === true && waiting(v)) },
   ];
   // Toggles in the tools row, for the feed and a topic's videos; neither pressed is everything.
   // "Watch" also catches videos whose gist says the video itself is needed.
@@ -755,8 +750,7 @@
   };
   // Pages of their own beside the list. While one is open the list holds what it is about, for Up next.
   const SIDE_TABS = [
-    { key: 'topics', label: 'Topics', box: 'topicPages', render: () => renderTopics(), predicate: v => topicName === null || (showsTopicVideos() ? inTopic(v) : topicIds.has(v.id)) },
-    { key: 'clear', label: 'Clear out', box: 'clearOut', render: () => renderClear(), predicate: v => v.leaving === 'staged' || toReview(v) || pileIds.has(v.id) },
+    { key: 'topics', label: 'Topics', box: 'topicPages', render: () => renderTopics(), predicate: v => topicName === null ? !pileIds.size || pileIds.has(v.id) : (showsTopicVideos() ? inTopic(v) : topicIds.has(v.id)) },
   ];
   // A topic opened on its videos is not one: that is the feed itself, narrowed, under the topic's bar.
   function sideTab() { return compareModeActive || (selectedPreset === 'topics' && showsTopicVideos()) ? undefined : SIDE_TABS.find(t => t.key === selectedPreset); }
@@ -797,26 +791,30 @@
     const tabHTML = (key, label, n, active) =>
       '<button type="button" class="tab' + (active ? ' active' : '') + '" data-tab="' + key + '"' + (active ? ' aria-current="page"' : '') + '>' +
       label + (n ? '<span class="tab-n">' + n + '</span>' : '') + '</button>';
-    let html = TABS.map(t => tabHTML(t.key, t.label, 0, !compareModeActive && selectedPreset === t.key)).join('');
-    html += tabHTML('compare', 'Compare', countNeedsPlacement(), compareModeActive);
+    const toAnswer = allVideos.reduce((n, v) => n + (v.leaving === 'staged' ? 1 : 0), 0);
+    let html = TABS.map(t => tabHTML(t.key, t.label, toAnswer, selectedPreset === t.key)).join('');
+    const unplaced = countNeedsPlacement();
+    $('compareBtn').textContent = 'Compare' + (unplaced ? ' (' + unplaced + ')' : '');
     if (pages.length || allVideos.some(v => v.tags.length)) html += tabHTML('topics', 'Topics', 0, !compareModeActive && selectedPreset === 'topics');
-    html += tabHTML('clear', 'Clear out', allVideos.reduce((n, v) => n + (v.leaving === 'staged' || toReview(v) ? 1 : 0), 0), !compareModeActive && selectedPreset === 'clear');
     if (backfillN) html += tabHTML(BACKFILL_TAB.key, BACKFILL_TAB.label, backfillN, !compareModeActive && selectedPreset === BACKFILL_TAB.key);
     $('tabs').innerHTML = html;
   }
   $('tabs').addEventListener('click', e => {
     const btn = e.target.closest('[data-tab]');
     if (!btn) return;
-    const compare = btn.dataset.tab === 'compare';
-    if (compare && compareModeActive) return; // would drop the cards placed so far
     $('loadError').hidden = true;
     if (!leaveTopic()) closeReader();
-    selectedPreset = compare ? 'consumed' : btn.dataset.tab;
+    selectedPreset = btn.dataset.tab;
     localStorage.setItem('rundown-wl-preset', selectedPreset);
     setWay(null);
-    setCompareMode(compare);
+    setCompareMode(false);
     window.scrollTo(0, 0);
-    if (selectedPreset === 'clear') loadData(); // the server knows which of them YouTube's list has
+    if (selectedPreset === 'consumed') loadData(); // the server knows which of them YouTube's list has
+  });
+  $('compareBtn').addEventListener('click', () => {
+    $('loadError').hidden = true;
+    setCompareMode(true);
+    window.scrollTo(0, 0);
   });
 
   // -- data loading --------------------------------------------------------
@@ -1012,7 +1010,7 @@
   function isChipActive(key) { return selectedFilters.has(key); }
 
   // "Not for me" videos show up only under their own filter (or by pasted link).
-  function isHidden(v) { return v.dropped === true && !selectedFilters.has('dropped'); }
+  function isHidden(v) { return v.dropped === true && !selectedFilters.has('dropped') && !(selectedPreset === 'consumed' && waiting(v)); }
 
   function chipCount(key) {
     const ownDim = KEY_TO_DIM[key];
@@ -1383,6 +1381,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    $('compareBtn').hidden = !done;
     $('sortSelect').hidden = done;
     $('sortSelect').options[0].hidden = $('sortSelect').options[0].disabled = selectedPreset === 'topics';
     $('sortSelect').value = sortNow();
@@ -1676,6 +1675,7 @@
     compareModeActive = active;
     if (active) closeReader();
     renderTabs();
+    renderFilterRow(); // Done counts the "not for me" videos waiting there, other tabs don't
     renderAxisRow();
     if (active) loadNextCompareSet(anchorId); // also renders the studio once the set lands
     renderBoard();
@@ -1766,7 +1766,8 @@
 
     const term = currentTerm();
     let list = linkId ? allVideos.filter(v => v.id === linkId)
-      : allVideos.filter(v => !isHidden(v) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v));
+      : allVideos.filter(v => !isHidden(v) && matchesSearch(v, term) && matchesFilter(v) && presetMatches(v)
+        && !(v.dropped && consumedDragEnabled())); // never watched: nothing to drag it by
     if (selectedPreset === 'consumed' && consumedSortDim === 'worth') {
       list.sort((a, b) => cmpMissingLast(a.rec_elo, b.rec_elo, (x, y) => y - x));
     } else if (selectedPreset === 'consumed') {
@@ -1795,6 +1796,7 @@
       (!searchesInside(term) ? '' : inside.term !== term ? '. Searching inside the videos…'
         : inside.failed ? ". Couldn't search inside the videos." : '');
     $('matchCount').classList.toggle('plain', !term && !selectedFilters.size && !syncProblem);
+    renderOutNote();
     const empty = $('emptyState');
     empty.hidden = filtered.length > 0;
     if (!filtered.length) {
@@ -1837,6 +1839,7 @@
 
   function rowMetaHTML(v) {
     const parts = [];
+    if (selectedPreset === 'consumed' && v.watched && !approved(v) && !hasScores(v)) parts.push('<span class="unreviewed" title="Finished, with no grade or scores from you">Not reviewed</span>');
     if (v.channel) parts.push(esc(v.channel));
     const age = fmtAge(v.upload_date);
     if (age) parts.push(age);
@@ -1871,13 +1874,30 @@
     const say = v.watched ? 'Marked watched. Tap to put it back' : 'I\'ve already watched this';
     return '<button type="button" class="seen" data-action="seen" aria-pressed="' + !!v.watched + '" title="' + say + '" aria-label="' + say + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>';
   }
+  // On Done: what happens to it on YouTube's Watch Later.
+  function outHTML(v) {
+    if (selectedPreset !== 'consumed' || !waiting(v)) return '';
+    return '<span class="out">' + (v.leaving === 'staged'
+      ? '<button type="button" data-leave="confirmed" title="Take it off YouTube\'s Watch Later">Remove</button><button type="button" data-leave="kept" title="Leave it on YouTube\'s Watch Later">Keep there</button>'
+      : 'Coming off Watch Later<button type="button" data-leave="back">Don\'t remove</button>') + '</span>';
+  }
+  // The bulk button takes only what has been drawn: the list draws itself a batch at a time as it is scrolled.
+  function drawnStaged() { return filtered.slice(0, renderIndex).filter(v => v.leaving === 'staged'); }
+  function renderOutNote() {
+    const done = selectedPreset === 'consumed';
+    const staged = done ? filtered.filter(v => v.leaving === 'staged').length : 0, listed = done ? drawnStaged().length : 0, going = done ? filtered.filter(v => v.leaving === 'confirmed').length : 0;
+    $('outNote').hidden = !staged && !going;
+    $('outNote').innerHTML = (staged ? '<span>' + count(staged, 'video') + ' still on YouTube\'s Watch Later.</span>' + (listed ? '<button type="button" data-leave="confirmed">Remove ' + (staged === 1 ? 'it' : (listed < staged ? 'these ' : 'all ') + listed.toLocaleString()) + '</button>' : '') : '') +
+      (going ? '<span>' + going.toLocaleString() + (going === 1 ? ' comes' : ' come') + ' off when you next open Watch Later on YouTube, in the browser with the Rundown extension.</span>' : '');
+  }
+
   function rowHTML(v, i) {
     const cls = (v.watched ? ' done' : '') + (isGone(v) ? ' gone' : '') + (v.id === selectedId ? ' sel' : '');
     return '<li class="row' + cls + '" data-id="' + esc(v.id) + '">' +
       '<span class="no" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="rth">' + (isGone(v) ? 'gone' : '<img loading="lazy" alt="" src="' + thumbUrl(v.id) + '">') +
       tagsHTML(v) + seenHTML(v) + '</span>' + gradeBoxHTML(v, true) +
-      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + '</div>' + '</li>';
+      '<div class="rowbody"><button type="button" class="rowtitle">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + rowMetaHTML(v) + '</span>' + foundHTML(v) + outHTML(v) + '</div>' + '</li>';
   }
 
   function renderBoardMore() {
@@ -1887,6 +1907,7 @@
     renderIndex += slice.length;
     $('board').insertAdjacentHTML('beforeend', slice.map((v, k) => rowHTML(v, start + k)).join(''));
     Array.from($('board').children).slice(start).forEach(el => sightings.observe(el));
+    if (start) renderOutNote(); // more to take; renderBoard draws it for the first batch
   }
 
   function rowEl(id) { return Array.from($('board').children).find(el => el.dataset.id === id); }
@@ -1910,6 +1931,9 @@
     const guess = e.target.closest('[data-action="guess"]');
     if (guess) { e.stopPropagation(); openGuessPop(guess, row.dataset.id); return; }
     if (e.target.closest('[data-action="seen"]')) { toggleSeen(byId(row.dataset.id)); return; }
+    const leave = e.target.closest('[data-leave]');
+    if (leave) { answerLeave([byId(row.dataset.id)], leave.dataset.leave); return; }
+    if (e.target.closest('.out')) return; // a near miss on its buttons
     selectVideo(row.dataset.id, true);
   });
 
@@ -2278,18 +2302,13 @@
     if (on) showToast('Hidden: ' + (v.title || v.id), 'Undo', 8000, () => setDropped(byId(v.id), false));
   }
 
-  // -- Clear out: what leaves YouTube's own list, and old topics one at a time --------------------
-  const PILE_YEARS = 2, PILE_MIN = 3, STAGE_SHOW = 30, PILE_SHOW = 6;
+  // -- what leaves YouTube's own list (Done), and old topics one at a time (Topics) -------------
+  const PILE_YEARS = 2, PILE_MIN = 3, PILE_SHOW = 6;
   let cleared = {};          // topic -> answer, from the server
   let pileIds = new Set();   // the videos of the topic being asked about
-  let pile = null, pileOpen = false;
+  let pile = null, pileOpen = false, pileShown = false; // pileShown: the question is on the page
   const askLater = new Set();
 
-  function outRow(v, why, acts) {
-    return '<li class="outrow" data-id="' + esc(v.id) + '"><img loading="lazy" alt="" src="' + thumbUrl(v.id) + '"><div><button type="button" class="rowtitle" data-open="' + esc(v.id) + '">' + esc(v.title || v.id) + '</button>' +
-      '<span class="rowmeta">' + esc([v.channel, why].filter(Boolean).join(' · ')) + '</span></div><div class="acts2">' + acts + '</div></li>';
-  }
-  function why(v) { return v.watched ? 'watched' + (v.rating ? ', you gave it ' + v.rating : '') : 'not for me'; }
   function count(n, one, many) { return n.toLocaleString() + ' ' + (n === 1 ? one : many || one + 's'); }
 
   // Old enough, still open, and not asked about before. Topics with the least worth keeping come first.
@@ -2306,39 +2325,26 @@
       .map(([name, l]) => ({ name, list: l.sort(cmpGradeThenScore) })).sort((a, b) => good(a.list) - good(b.list) || b.list.length - a.list.length);
   }
 
-  // wl/review.json: watched and "Not for me" answer it too.
-  function toReview(v) { return v.review && !v.watched && !v.dropped; }
-
-  function renderClear() {
-    const review = allVideos.filter(toReview).sort(cmpGradeThenScore);
-    const staged = allVideos.filter(v => v.leaving === 'staged'), going = allVideos.filter(v => v.leaving === 'confirmed');
+  // At the head of the Topics page: a button until it is asked for.
+  function renderPiles() {
     const piles = nextPiles();
     pile = piles[0] || null;
-    pileIds = new Set(pile ? pile.list.map(v => v.id) : []);
-    let html = (review.length ? '<h2>' + count(review.length, 'video') + ' you rated in July</h2><p>Tap a title to read it first. Watched ones come off YouTube\'s list; not for you goes to the question below. A still-want-it just stays on your list.</p><ul>' +
-      review.map(v => outRow(v, ['you gave it ' + (guessBeforeReading(v) || '–'), agentGrade(v) && 'Claude ' + agentGrade(v), isGone(v) && 'gone from YouTube'].filter(Boolean).join(', '),
-        '<button type="button" class="act" data-review="watched">Watched</button><button type="button" class="act" data-review="keep">Still want it</button><button type="button" class="act" data-review="drop">Not for me</button>')).join('') + '</ul>' : '') +
-      '<h2>Take these off YouTube\'s Watch Later?</h2>' +
-      (staged.length ? '<p>You marked ' + (staged.length === 1 ? 'this' : 'these') + ' not for you, or finished without a grade. ' + (staged.length === 1 ? 'It stays' : 'They stay') + ' on YouTube until you say so here.</p>' +
-        '<div class="btns"><button type="button" class="first" data-leave="confirmed" data-all>Remove ' + (staged.length === 1 ? 'it' : staged.length > STAGE_SHOW ? 'these ' + STAGE_SHOW : 'all ' + staged.length) + '</button></div>' +
-        '<ul>' + staged.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="confirmed">Remove</button><button type="button" class="act" data-leave="kept">Keep there</button>')).join('') + '</ul>' +
-        (staged.length > STAGE_SHOW ? '<p class="dim">And ' + (staged.length - STAGE_SHOW).toLocaleString() + ' more, once these are answered.</p>' : '')
-      : '<p class="dim">Nothing is waiting. Videos marked not for you, or finished without a grade, show up here.</p>');
-    if (going.length) html += '<h2>' + count(going.length, 'video') + ' to be removed</h2><p>They come off when you next open your Watch Later on YouTube in the browser with the Rundown extension.</p><ul>' +
-      going.slice(0, STAGE_SHOW).map(v => outRow(v, why(v), '<button type="button" class="act" data-leave="back">Don\'t remove</button>')).join('') + '</ul>';
-    html += '<h2 id="oldVideos">Old videos, one topic at a time</h2>';
-    if (!pile) html += '<p class="dim">' + (askLater.size ? 'That was the last one. The ones you skipped come back when you reload.' : 'All done. Nothing older than ' + PILE_YEARS + ' years is left to ask about.') + '</p>';
-    else {
+    pileIds = new Set(pileShown && pile ? pile.list.map(v => v.id) : []);
+    $('pileStart').hidden = !pile || pileShown;
+    $('pileStart').textContent = 'Old videos: ' + count(piles.length, 'topic') + ' to go through';
+    let html = '';
+    if (pileShown && !pile) html = '<p class="dim">' + (askLater.size ? 'That was the last one. The ones you skipped come back when you reload.' : 'All done. Nothing older than ' + PILE_YEARS + ' years is left to ask about.') + '</p>';
+    else if (pileShown) {
       const l = pile.list, years = l.map(v => v.inferred_added.slice(0, 4)).sort(), n = l.length;
       const top = l.filter(v => 'SA'.includes(effectiveGrade(v) || '-')).length;
-      html += '<p><strong>' + esc(pile.name) + ': ' + count(n, 'video') + ' you saved ' + (years[0] === years[n - 1] ? 'in ' + years[0] : 'from ' + years[0] + ' to ' + years[n - 1]) + '.</strong> Still interested?</p>' +
+      html = '<p><strong>' + esc(pile.name) + ': ' + count(n, 'video') + ' you saved ' + (years[0] === years[n - 1] ? 'in ' + years[0] : 'from ' + years[0] + ' to ' + years[n - 1]) + '.</strong> Still interested?</p>' +
         '<div class="btns"><button type="button" data-pile="all">Keep them all</button>' + (n > 3 ? '<button type="button" data-pile="best">Keep the best 3</button>' : '') +
-        '<button type="button" data-pile="none">Let them go</button><button type="button" data-pile="later">Ask me later</button></div>' +
-        '<p class="dim">Letting go hides them here and adds them to the question above. You can undo it. ' + (top ? top + ' of the ' + n + ' got an S or A. ' : 'None of them got an S or A. ') + count(piles.length, 'topic') + ' left.</p>' +
-        '<ul>' + (pileOpen ? l : l.slice(0, PILE_SHOW)).map(v => '<li class="outrow pilerow" data-id="' + esc(v.id) + '">' + gradeBoxHTML(v, false) + '<div><button type="button" class="rowtitle" data-open="' + esc(v.id) + '">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + esc([v.channel, minutes(v) && minutes(v) + ' min', v.inferred_added.slice(0, 4)].filter(Boolean).join(' · ')) + '</span></div></li>').join('') + '</ul>' +
+        '<button type="button" data-pile="none">Let them go</button><button type="button" data-pile="later">Ask me later</button><button type="button" data-pile="close">Close</button></div>' +
+        '<p class="dim">Letting go hides them here; take them off YouTube\'s Watch Later from Done. You can undo it. ' + (top ? top + ' of the ' + n + ' got an S or A. ' : 'None of them got an S or A. ') + count(piles.length, 'topic') + ' left.</p>' +
+        '<ul>' + (pileOpen ? l : l.slice(0, PILE_SHOW)).map(v => '<li class="outrow" data-id="' + esc(v.id) + '">' + gradeBoxHTML(v, false) + '<div><button type="button" class="rowtitle" data-open="' + esc(v.id) + '">' + esc(v.title || v.id) + '</button><span class="rowmeta">' + esc([v.channel, minutes(v) && minutes(v) + ' min', v.inferred_added.slice(0, 4)].filter(Boolean).join(' · ')) + '</span></div></li>').join('') + '</ul>' +
         (!pileOpen && n > PILE_SHOW ? '<div class="btns"><button type="button" data-pile="open">Show all ' + n + '</button></div>' : '');
     }
-    $('clearOut').innerHTML = html;
+    setTopicHTML($('oldPile'), html);
   }
 
   // Where a video stands after it was marked, or the mark was taken back; the server does the same.
@@ -2360,6 +2366,19 @@
     const n = done.length, say = { confirmed: 'to be removed', kept: n === 1 ? 'stays on YouTube' : 'stay on YouTube' }[state];
     if (say) showToast(count(n, 'video') + ' ' + say, 'Undo', 8000, () => setLeaving(done, null));
   }
+  let sideBusy = false;
+  async function answerLeave(list, what) {
+    if (sideBusy) return;
+    sideBusy = true;
+    // "Don't remove" on an approved video has to be said: no answer would approve it again
+    const state = what === 'back' ? (list[0] && approved(list[0]) ? 'kept' : null) : what;
+    try { await setLeaving(list.map(v => v.id), state); } finally { sideBusy = false; }
+  }
+  $('outNote').addEventListener('click', e => {
+    if (!e.target.closest('[data-leave]') || e.detail > 1) return;
+    answerLeave(drawnStaged(), 'confirmed');
+  });
+
   function sideFailed(e) {
     $('loadError').textContent = "Couldn't save that: " + e.message + '. Try again.';
     $('loadError').hidden = false;
@@ -2374,48 +2393,11 @@
     const say = answer === 'all' ? 'Kept: ' + p.name : count(ids.length, 'video') + ' let go: ' + p.name;
     pileOpen = false;
     await loadData(); // which of them YouTube's list has, the server knows
-    toPiles();
     showToast(say, 'Undo', 10000, async () => {
       try { await post('/api/wl/clear', { topic: p.name, answer: null, ids }); } catch (e) { sideFailed(e); return; }
       loadData();
     });
   }
-
-  // The list above grows with every topic let go: keep the question in sight.
-  function toPiles() { if ($('oldVideos')) $('oldVideos').scrollIntoView(); }
-
-  async function keepReviewed(v, on) {
-    try { await post('/api/wl/review', { video_id: v.id, keep: on || null }); } catch (e) { sideFailed(e); return; }
-    v.review = !on;
-    renderTabs();
-    renderBoard({ keep: true });
-    if (on) showToast('Stays on your list: ' + (v.title || v.id), 'Undo', 8000, () => keepReviewed(byId(v.id), false));
-  }
-
-  let sideBusy = false;
-  $('clearOut').addEventListener('click', async e => {
-    const open = e.target.closest('[data-open]'), leave = e.target.closest('[data-leave]'), p = e.target.closest('[data-pile]');
-    if (open) { selectVideo(open.dataset.open, true); return; }
-    if (sideBusy || e.detail > 1) return; // the next topic slides under a double click
-    if (p && p.dataset.pile === 'open') { pileOpen = true; renderClear(); return; }
-    if (p && p.dataset.pile === 'later') { askLater.add(pile.name); pileOpen = false; renderBoard({ keep: true }); toPiles(); return; }
-    const said = e.target.closest('[data-review]');
-    sideBusy = true;
-    try {
-      if (said) {
-        const v = byId(said.closest('[data-id]').dataset.id), what = said.dataset.review;
-        if (what === 'keep') await keepReviewed(v, true);
-        else if (what === 'drop') await setDropped(v, true);
-        else if (!v.watched) await toggleSeen(v);
-      } else if (leave) {
-        const list = 'all' in leave.dataset ? allVideos.filter(v => v.leaving === 'staged').slice(0, STAGE_SHOW) // the ones shown
-          : [byId(leave.closest('[data-id]').dataset.id)];
-        // "Don't remove" on an approved video has to be said: no answer would approve it again
-        const back = list[0] && approved(list[0]) ? 'kept' : null;
-        await setLeaving(list.map(v => v.id), leave.dataset.leave === 'back' ? back : leave.dataset.leave);
-      } else if (p) await answerPile(pile, p.dataset.pile);
-    } finally { sideBusy = false; }
-  });
 
   // -- Topics: every tag (wl/tags.json) on its shelf (wl/tag-list.json), a video under each of its own ----
   const NO_TOPIC = 'No topic yet'; // no entry in wl/tags.json, or an empty one
@@ -2486,8 +2468,11 @@
     if (box.page !== 'all') {
       box.page = 'all';
       box.innerHTML = '<header class="tp-head"><div><h2>Topics</h2><p class="dim" id="dirCount"></p></div>' +
-        '<input type="search" class="tp-find" id="dirFind" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find a topic" placeholder="Find a topic" value="' + esc(dirFind) + '"></header><div id="topicShelves"></div>';
+        '<button type="button" class="toolbtn" id="pileStart" data-pile="start" hidden></button>' +
+        '<input type="search" class="tp-find" id="dirFind" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find a topic" placeholder="Find a topic" value="' + esc(dirFind) + '"></header><div id="oldPile"></div><div id="topicShelves"></div>';
+      $('oldPile').was = undefined;
     }
+    renderPiles();
     const topics = [...by.keys()].filter(n => n !== NO_TOPIC).length, videos = allVideos.filter(v => !isHidden(v)).length; // each once
     $('dirCount').textContent = count(topics, 'topic') + ', ' + count(videos, 'video');
     const term = dirFind.trim().toLowerCase();
@@ -2603,9 +2588,23 @@
     topicSection = 0; topicFind = ''; topicPicked = null;
     if (selectedPreset === 'topics') renderBoard();
   }
-  $('topicPages').addEventListener('click', e => {
+  $('topicPages').addEventListener('click', async e => {
     const open = e.target.closest('[data-open]'), card = e.target.closest('[data-card]'), section = e.target.closest('[data-section]'), row = e.target.closest('[data-row]');
+    const p = e.target.closest('[data-pile]');
     if (open) selectVideo(open.dataset.open, true);
+    else if (p) {
+      const what = p.dataset.pile;
+      if (sideBusy || e.detail > 1) return; // the next topic slides under a double click
+      if (what === 'start' || what === 'close') { pileShown = what === 'start'; pileOpen = false; }
+      else if (what === 'open') pileOpen = true;
+      else if (what === 'later') { askLater.add(pile.name); pileOpen = false; }
+      else {
+        sideBusy = true;
+        try { await answerPile(pile, what); } finally { sideBusy = false; }
+        return;
+      }
+      renderBoard({ keep: true });
+    }
     else if (card) {
       history.pushState({ topic: card.dataset.card }, ''); // Back, or a swipe, returns to them all
       showTopic(card.dataset.card);
@@ -3281,7 +3280,7 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const row = e.target.closest(itemSelector);
     if (!row) return;
-    if (e.target.closest('[data-action], a')) return;
+    if (e.target.closest('[data-action], a, .out')) return;
     const startX = e.clientX, startY = e.clientY;
     const pointerId = e.pointerId;
     let engaged = false, cancelled = false, moved = false;

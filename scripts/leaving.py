@@ -1,4 +1,4 @@
-"""The videos the owner said may leave YouTube's Watch Later list (the Clear out tab).
+"""The videos the owner said may leave YouTube's Watch Later list (finished, or "Remove" on Done).
 
     python scripts/leaving.py            # how many wait, and for what
     python scripts/leaving.py ids        # the confirmed ones, for rundownRemove.run([...])
