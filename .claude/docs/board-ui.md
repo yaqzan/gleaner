@@ -13,8 +13,10 @@ is very wide, so a column narrower than what it sits under or in must be centred
 - **Watch page (1600px and up, the desktop):** the player with the gist under it on the left, the same list is "Up next" on
   the right and keeps the open video in sight. Below 900px it covers the screen.
 - **Watch page, 900-1599px (the laptop)** (owner, 2026-12-25: the player was "tiny"; "primarily the video", "don't narrow
-  any of those panes"): the player is centred across the whole page, as tall as fits under the header and Back; the parts
-  bar, then the gist (left) and Up next (right, same widths as before) are under it, reached by scrolling. `.reader` and
+  any of those panes"; "title and subtitle in view without scrolling"): the player is centred across the page, as tall
+  as leaves the title and sub-title under it on the first screen (`--under`, measured from `#readHead`, which
+  `placeHead` moves them into). Back is an icon in the margin beside the player, no row of its own, and "n of m" is not
+  shown. The parts bar, then the gist (left) and Up next (right, same widths as before) follow, reached by scrolling. `.reader` and
   `.readscroll` are `display: contents` there so the iframe never moves in the DOM. The page scrolls; Up next pins under
   the header and scrolls by itself, so anything that moves "the list" or "the reader" uses `listEl()` / the window when
   `STACKED_MQ` matches. The CSS query and `STACKED_MQ` change together.

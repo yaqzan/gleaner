@@ -27,6 +27,7 @@
     --red: #C23B2E; --red-hover: #A93226; --onred: #FFF5F0; --red-text: #EC8B78; /* red as text needs the lighter one */
     --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
     --head: 112px; /* real header height, kept current by the script */
+    --under: 80px; /* the laptop's title and sub-title under the player, likewise */
   }
   :root[data-tint=grey] {
     --ground: #0F0F0F; --paper: #1A1A1A; --raised: #272727; --ink: #E6E6E6; --grey: #A5A5A5;
@@ -266,6 +267,7 @@
   .partbar button { min-width: 52px; padding: 0 4px; border: 0; background: var(--fill); color: var(--onfill); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .partchip { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: var(--fill); color: var(--onfill); font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .partbar button:hover, .partchip:hover { filter: brightness(1.12); }
+  #readHead:empty { display: none; }
   .readtext { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin-inline: auto; } /* centred under the player */
   .readtitle { font-size: 32px; line-height: 1.18; font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; outline: none; }
   .readmeta { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--grey); }
@@ -448,12 +450,18 @@
      column that pins under the header, so the open video stays in sight. STACKED_MQ says the same in the script. */
   @media (min-width: 900px) and (max-width: 1599px) {
     body.reading .reader, body.reading .readscroll { display: contents; }
-    body.reading .readertop { grid-column: 1 / -1; grid-row: 1; justify-self: stretch; }
-    body.reading .player, body.reading #parts { grid-column: 1 / -1; justify-self: center; width: min(100% - 32px, (100vh - var(--head) - 56px) * 16 / 9); width: min(100% - 32px, (100dvh - var(--head) - 56px) * 16 / 9); }
-    body.reading .player { grid-row: 2; }
-    body.reading #parts { grid-row: 3; margin-top: 12px; }
-    body.reading .readtext { grid-column: 1; grid-row: 4; width: 100%; max-width: 816px; justify-self: center; padding: 22px 28px 20px; }
-    body.reading .main { grid-row: 4; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); margin-top: 16px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
+    /* The first screen is the player with its title and sub-title under it: as tall as leaves them room (--under,
+       measured), with Back in the margin beside it instead of a row of its own (owner, 2026-12-25). The 480px floor
+       stops a short window looping to nothing: narrower player, longer title, more --under. */
+    body.reading .readertop { grid-column: 1 / -1; grid-row: 2; justify-self: start; align-self: start; padding: 10px 0 0 10px; }
+    body.reading .readertop button { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; }
+    body.reading #readerPos { display: none; }
+    body.reading .player, body.reading #readHead, body.reading #parts { grid-column: 1 / -1; justify-self: center; width: max(480px, min(100% - 128px, (100vh - var(--head) - var(--under) - 32px) * 16 / 9)); width: max(480px, min(100% - 128px, (100dvh - var(--head) - var(--under) - 32px) * 16 / 9)); }
+    body.reading .player { grid-row: 2; margin-top: 10px; }
+    body.reading #readHead { grid-row: 3; margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+    body.reading #parts { grid-row: 4; margin-top: 16px; }
+    body.reading .readtext { grid-column: 1; grid-row: 5; width: 100%; max-width: 816px; justify-self: center; padding: 20px 28px; }
+    body.reading .main { grid-row: 5; position: sticky; top: var(--head); height: calc(100vh - var(--head)); height: calc(100dvh - var(--head)); margin-top: 16px; padding-right: 7px; /* + the thin scrollbar = 18px, as before */ overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bar) transparent; }
     body.reading #loadError { top: 8px; }
   }
   @media (max-width: 899px) {
@@ -550,7 +558,7 @@
 
   <aside class="reader" id="reader" aria-label="Gist">
     <div class="readertop"><button type="button" id="readerBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span id="readerPos"></span></div>
-    <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div class="parts" id="parts" hidden></div><div class="readtext" id="readText"></div></div>
+    <div class="readscroll" id="readScroll"><div class="player" id="player"></div><div id="readHead"></div><div class="parts" id="parts" hidden></div><div class="readtext" id="readText"></div></div>
   </aside>
 </div>
 
@@ -2952,7 +2960,9 @@
     }
     html += '<section class="review" id="review" aria-label="Your review"><div id="reviewGrade"></div>' + scoresHTML(v) +
       '<div class="acts" id="reviewActs"></div><p class="status" id="readStatus" role="status"></p></section>';
+    $('readHead').replaceChildren();
     $('readText').innerHTML = html;
+    placeHead();
     renderParts(v);
     renderReview(v);
     if (v.has_gist) fillGist(id);
@@ -3243,6 +3253,18 @@
   function isMobileWidth() { return MOBILE_MQ.matches; }
   const STACKED_MQ = window.matchMedia('(min-width: 900px) and (max-width: 1599px)'); // the watch page's laptop shape
   function listEl() { return document.querySelector('.main'); }
+  // On the laptop the title and sub-title go straight under the player, across the page; elsewhere they head the gist.
+  function placeHead() {
+    const head = $('readHead'), text = $('readText');
+    if (!STACKED_MQ.matches) { text.prepend(...head.children); return; }
+    const title = text.querySelector(':scope > .readtitle'), lede = text.querySelector(':scope > .lede');
+    if (title) head.replaceChildren(...[title, lede].filter(Boolean));
+  }
+  STACKED_MQ.addEventListener('change', placeHead);
+  new ResizeObserver(() => {
+    const h = $('readHead').offsetHeight;
+    if (h) document.documentElement.style.setProperty('--under', h + 'px'); // the player takes what this leaves
+  }).observe($('readHead'));
   MOBILE_MQ.addEventListener('change', () => { closeFilterPanel(); renderBoard({ keep: true }); revealRow(); });
   // The header wraps at some widths; the reader pins right under wherever it ends.
   new ResizeObserver(() => {
