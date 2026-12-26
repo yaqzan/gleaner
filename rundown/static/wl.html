@@ -85,6 +85,17 @@
   #shuffleBtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .toolbtn.on { background: var(--fill); color: var(--onfill); }
   .axis { display: flex; flex-wrap: wrap; gap: 6px; }
+  #wayRow[hidden], #axisRow:empty { display: none; }
+  /* A narrow list (phone, Up next) keeps Read, Watch and the sort on one line: the sort gives way, Shuffle is its
+     icon, and the count shows only when it says something (a search, a filter, a problem), on its own line. */
+  .tools { container-type: inline-size; }
+  @container (max-width: 560px) {
+    #wayRow:not([hidden]) ~ #matchCount { order: 9; flex-basis: 100%; }
+    #wayRow:not([hidden]) ~ #matchCount.plain { display: none; }
+    #wayRow:not([hidden]) ~ #sortSelect { flex: 1 1 0; min-width: 72px; max-width: 122px; margin-left: auto; padding: 0 10px; }
+    #wayRow .toolbtn, #wayRow:not([hidden]) ~ .toolbtn { padding: 0 11px; }
+    #wayRow:not([hidden]) ~ #shuffleBtn span { display: none; }
+  }
   .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 10px 12px; font-size: 15px; }
   .strip button { min-height: 32px; padding: 2px 12px; border: 1px solid var(--edge); border-radius: 16px; background: transparent; font-size: 14px; }
   .strip button:hover { border-color: var(--ink); }
@@ -489,7 +500,7 @@
     #search { flex: 1 1 0; height: 40px; padding: 0 16px; }
     .iconbtn { margin: 0 -8px 0 -4px; }
     .main { padding: 0 0 calc(28px + env(safe-area-inset-bottom)); }
-    .tools { padding: 4px 14px 8px; }
+    .tools { padding: 4px 14px 8px; column-gap: 6px; }
     #shuffleBtn { padding: 0 11px; }
     #shuffleBtn span { display: none; }
     #axisRow { order: 1; }
@@ -561,6 +572,7 @@
 <div class="split">
   <main class="main">
     <div class="tools">
+      <span class="axis" id="wayRow" role="group" aria-label="Show only"><button type="button" class="toolbtn" data-way="ready" aria-pressed="false">Read</button><button type="button" class="toolbtn" data-way="watch" aria-pressed="false">Watch</button></span>
       <span class="dim" id="matchCount" role="status"></span>
       <span id="axisRow"></span>
       <label class="sr" for="sortSelect">Sort</label>
@@ -729,16 +741,18 @@
   }
 
   // -- tabs --------------------------------------------------------------------
-  // Each tab narrows the same list and combines (AND) with search and filters.
-  // Compare is a mode of Done (its pool is finished videos), shown as its own tab.
-  // "Watch" also catches videos whose gist says the video itself is needed.
-  // "Backfill" exists only while counts.backfill > 0.
+  // Each tab, and Read or Watch, narrows the same list and combines (AND) with search and filters.
+  // The feed has no tab: it is where the logo goes. Compare is a mode of Done (its pool is finished videos),
+  // shown as its own tab. "Backfill" exists only while counts.backfill > 0.
   const TABS = [
-    { key: 'all', label: 'All', predicate: null },
-    { key: 'ready', label: 'Read', predicate: v => v.has_gist === true && !v.watched },
-    { key: 'watch', label: 'Watch', predicate: v => !v.watched && !isGone(v) && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')) },
     { key: 'consumed', label: 'Done', predicate: v => v.watched === true },
   ];
+  // Toggles in the tools row, for the feed and a topic's videos; neither pressed is everything.
+  // "Watch" also catches videos whose gist says the video itself is needed.
+  const WAYS = {
+    ready: v => v.has_gist === true && !v.watched,
+    watch: v => !v.watched && !isGone(v) && (modeMatches(v, 'watch') || (v.post && v.post.watch_need === 'essential')),
+  };
   // Pages of their own beside the list. While one is open the list holds what it is about, for Up next.
   const SIDE_TABS = [
     { key: 'topics', label: 'Topics', box: 'topicPages', render: () => renderTopics(), predicate: v => topicName === null || (showsTopicVideos() ? inTopic(v) : topicIds.has(v.id)) },
@@ -747,28 +761,39 @@
   // A topic opened on its videos is not one: that is the feed itself, narrowed, under the topic's bar.
   function sideTab() { return compareModeActive || (selectedPreset === 'topics' && showsTopicVideos()) ? undefined : SIDE_TABS.find(t => t.key === selectedPreset); }
   const BACKFILL_TAB = { key: 'backfill', label: 'Backfill', predicate: v => hasEval(v) && !v.eval.consumed_via && !v.dropped };
-  // The logo (/wl?home) is the All feed, not the tab this device was last on. It needs its own address:
+  // The logo (/wl?home) is the whole feed, not the tab this device was last on. It needs its own address:
   // a link to the page you are on keeps history.state, so it would reopen the video you were watching.
   if (new URLSearchParams(location.search).has('home')) {
     localStorage.removeItem('rundown-wl-preset');
+    localStorage.removeItem('rundown-wl-way');
     history.replaceState(null, '', location.pathname);
   }
   let selectedPreset = localStorage.getItem('rundown-wl-preset') || 'all';
   if (![...TABS, ...SIDE_TABS].some(p => p.key === selectedPreset) && selectedPreset !== BACKFILL_TAB.key) selectedPreset = 'all';
+  let way = localStorage.getItem('rundown-wl-way');
+  if (!WAYS[way]) way = null;
+  function setWay(key) {
+    way = key;
+    if (key) localStorage.setItem('rundown-wl-way', key); else localStorage.removeItem('rundown-wl-way');
+  }
+  function waysShown() { return (selectedPreset === 'all' || selectedPreset === 'topics') && !sideTab(); }
+  // Not on a page of its own, which only holds the list for Up next.
+  function activeWay() { return waysShown() ? way : null; }
 
   // Private or deleted on YouTube (wl/left.json) - nothing left to play.
   function isGone(v) { return v.left === 'gone'; }
 
   function presetMatches(v) {
     const tab = selectedPreset === BACKFILL_TAB.key ? BACKFILL_TAB : TABS.concat(SIDE_TABS).find(p => p.key === selectedPreset);
-    return !tab || !tab.predicate || tab.predicate(v);
+    const only = activeWay();
+    return (!tab || !tab.predicate || tab.predicate(v)) && (!only || WAYS[only](v));
   }
 
   function countBackfill() { return allVideos.reduce((n, v) => n + (BACKFILL_TAB.predicate(v) ? 1 : 0), 0); }
 
   function renderTabs() {
     const backfillN = countBackfill();
-    if (backfillN === 0 && selectedPreset === BACKFILL_TAB.key && allVideos.length) selectedPreset = 'all';
+    if (backfillN === 0 && selectedPreset === BACKFILL_TAB.key && allVideos.length) { selectedPreset = 'all'; renderAxisRow(); }
     const tabHTML = (key, label, n, active) =>
       '<button type="button" class="tab' + (active ? ' active' : '') + '" data-tab="' + key + '"' + (active ? ' aria-current="page"' : '') + '>' +
       label + (n ? '<span class="tab-n">' + n + '</span>' : '') + '</button>';
@@ -788,6 +813,7 @@
     if (!leaveTopic()) closeReader();
     selectedPreset = compare ? 'consumed' : btn.dataset.tab;
     localStorage.setItem('rundown-wl-preset', selectedPreset);
+    setWay(null);
     setCompareMode(compare);
     window.scrollTo(0, 0);
     if (selectedPreset === 'clear') loadData(); // the server knows which of them YouTube's list has
@@ -1351,6 +1377,12 @@
   // Done gets the axis picker in place of the sort dropdown (which it ignores).
   function renderAxisRow() {
     const done = selectedPreset === 'consumed';
+    $('wayRow').hidden = !waysShown();
+    $('wayRow').querySelectorAll('[data-way]').forEach(b => {
+      const on = b.dataset.way === way;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     $('sortSelect').hidden = done;
     $('sortSelect').options[0].hidden = $('sortSelect').options[0].disabled = selectedPreset === 'topics';
     $('sortSelect').value = sortNow();
@@ -1366,6 +1398,14 @@
         return '<button type="button" class="chip' + (on ? ' active' : '') + '" aria-pressed="' + on + '" data-sortdim="' + dim + '">' + label + '</button>';
       }).join('') + '</div></div>';
   }
+
+  $('wayRow').addEventListener('click', e => {
+    const btn = e.target.closest('[data-way]');
+    if (!btn) return;
+    setWay(way === btn.dataset.way ? null : btn.dataset.way);
+    renderAxisRow();
+    renderBoard();
+  });
 
   $('axisRow').addEventListener('click', e => {
     const btn = e.target.closest('[data-axis]');
@@ -1754,11 +1794,12 @@
       (syncProblem ? '. Watch Later sync failed: ' + syncProblem + '.' : '') +
       (!searchesInside(term) ? '' : inside.term !== term ? '. Searching inside the videos…'
         : inside.failed ? ". Couldn't search inside the videos." : '');
+    $('matchCount').classList.toggle('plain', !term && !selectedFilters.size && !syncProblem);
     const empty = $('emptyState');
     empty.hidden = filtered.length > 0;
     if (!filtered.length) {
       empty.textContent = linkId || (searchesInside(term) && inside.term !== term) ? '' : selectedFilters.size > 0 || term ? 'Nothing matches. Clear the search or a filter.'
-        : { ready: 'No gists left to read.', watch: 'Nothing left to watch.', consumed: "Nothing done yet. Finished videos land here." }[selectedPreset] || 'Nothing here yet.';
+        : { ready: 'No gists left to read.', watch: 'Nothing left to watch.', consumed: "Nothing done yet. Finished videos land here." }[activeWay() || selectedPreset] || 'Nothing here yet.';
     }
 
     renderPos();
@@ -3395,7 +3436,7 @@
     clearTimeout(searchTimer);
     if ($('search').value !== searchTerm) closeReader(); // results show in the feed
     searchTerm = $('search').value;
-    if (sideTab() && searchTerm) { leaveTopic(); selectedPreset = 'all'; renderTabs(); } // nor have these
+    if (sideTab() && searchTerm) { leaveTopic(); selectedPreset = 'all'; setWay(null); renderTabs(); } // nor have these
     if (compareModeActive && searchTerm) { selectedPreset = 'all'; setCompareMode(false); } // Compare has no list to search
     else renderBoard();
     renderAxisRow();

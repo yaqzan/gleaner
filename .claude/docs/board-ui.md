@@ -72,13 +72,15 @@ is very wide, so a column narrower than what it sits under or in must be centred
   every screen. Nothing pins below it: sticky things pin to the top edge, the desktop reader and (above the phone)
   the toast follow what is still showing of it (`--above`), and the phone keeps a strip behind the clock.
 - **The logo is home** (owner, 2026-12-24: "like youtube homepage"), here and on the paste page: `/wl?home`, the
-  All feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab.
+  whole feed from the top, whatever tab or video you were on. A plain reload or the home-screen icon keeps the tab, and
+  Read or Watch. **The feed has no tab of its own** (owner, 2026-12-26: "the All tab at the top should just be removed ...
+  the Rundown icon beside it is going to represent that"): on it, no tab is underlined.
 - **Compact header** (owner, 2026-12-24, on two rows of boxy pills and a phone strip cut off at both ends: "that looks
   awful ... use best practices for ux and also be space optimal"). Tabs are words with a bar under the open one, no
   boxes; a topic page's sections use the same `.tab`. **One row from 1100px** (logo, tabs, search; narrower, the search box
-  became a stub). On a phone (below 620px) the logo loses its wordmark and all seven tabs fit, each count small and raised beside
-  its word (a floating badge covered it); a narrower screen or an eighth tab (Backfill) scrolls. Nothing moved to the bottom.
-- Tabs: All, Read (`ready`), Watch, Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
+  became a stub). On a phone (below 620px) the logo loses its wordmark and the tabs spread across the width, each count
+  small and raised beside its word (a floating badge covered it). Nothing moved to the bottom.
+- Tabs: Done (`consumed`), Compare, Topics (once videos have topics), Clear out (its number
   waits for an answer), plus Backfill only while it has videos. Compare is a mode of Done with its own tab; its number is how many still need placing.
 - One box for search and links. A YouTube link in it finds that video on any tab or filter, and offers
   "Summarize it" (queued on the spot), or "Get its transcript" (`/?url=&only=transcript`) once it has a summary.
@@ -94,7 +96,13 @@ is very wide, so a column narrower than what it sits under or in must be centred
   the toast says it is queued there.
 - `/wl#v=<id>` opens that video: the paste page's "Read it", and at once for a link that already has its summary
   (`location.replace` from a `?url=` visit, so Back doesn't bounce).
-- Tools row: count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
+- Tools row: Read, Watch, count, sort, Shuffle (For you only), Filter. New controls go in Filter, not the header (the flame is there because the owner asked).
+- **Read and Watch are toggles there, not tabs** (owner, 2026-12-26: they "look like filters of the same page. So why
+  don't we just migrate those down to the area with the sorts"). One at a time, pressing it again is everything. Shown on
+  the feed and a topic's videos, never on Done; they don't narrow Up next on the shelves, a page of names or Clear out.
+  A header tab or the logo lets go of them.
+- **In a narrow list** (container under 560px: phone, Up next) the row stays on one line: the sort shrinks, Shuffle is
+  its icon, and the count is shown only for a search, a filter or a sync problem, on a line of its own.
 - **Search looks inside too.** Titles and channels match as you type; words in summaries and transcripts come
   from `/api/wl/search` a moment later (3 letters and up, 500 at most), under the title matches: the exact phrase in a
   summary, its words there, then transcripts, best first within each (by closeness alone, D videos led). With
